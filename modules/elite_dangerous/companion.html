@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>Elite Dangerous — Companion Deck</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0d1525;
+      --surface-2: #121d33;
+      --inset: #080d18;
+      --border: rgba(56, 189, 248, 0.22);
+      --border-amber: rgba(245, 158, 11, 0.34);
+      --amber: #f59e0b;
+      --amber-bright: #fbbf24;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --crimson: #f87171;
+      --text: #e2e8f0;
+      --dim: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at top right, rgba(245, 158, 11, 0.08), transparent 48%),
+        radial-gradient(circle at bottom left, rgba(56, 189, 248, 0.08), transparent 48%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Top Telemetry Strip + Sub-Tabs */
+    .deck-header {
+      flex-shrink: 0;
+      background: rgba(9, 14, 26, 0.96);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px 0;
+    }
+
+    .deck-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.74rem;
+    }
+
+    .deck-sys {
+      font-weight: 700;
+      color: var(--amber-bright);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .deck-ship-pill {
+      flex-shrink: 0;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--inset);
+      color: var(--cyan);
+      max-width: 48%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .subtab-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 8px;
+    }
+    .subtab-strip::-webkit-scrollbar { display: none; }
+
+    .subtab-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: var(--inset);
+      color: var(--dim);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .subtab-btn.active {
+      border-color: rgba(245, 158, 11, 0.75);
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.16);
+    }
+
+    /* Scrollable Deck Viewport */
+    .deck-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .deck-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .card-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 20px 12px;
+      color: var(--dim);
+      font-size: 0.85rem;
+    }
+
+    /* Chit-Chat Card */
+    .chitchat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .chitchat-sub {
+      font-size: 0.76rem;
+      color: var(--dim);
+      margin-top: 2px;
+    }
+
+    .chitchat-btn {
+      padding: 9px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(248, 113, 113, 0.5);
+      background: rgba(248, 113, 113, 0.16);
+      color: #fecaca;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chitchat-btn.is-muted {
+      border-color: rgba(52, 211, 153, 0.55);
+      background: rgba(52, 211, 153, 0.16);
+      color: #6ee7b7;
+    }
+
+    /* Controls Grid — scales cleanly to phone viewport without vertical scroll */
+    #pane-controls:not(.hidden) {
+      flex: 1 1 auto;
+      min-height: 100%;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .chitchat-card {
+      padding: 7px 10px;
+      flex-shrink: 0;
+    }
+
+    .ctrl-section {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .ctrl-section.rows-2 { flex: 2 1 0; }
+    .ctrl-section.rows-3 { flex: 3 1 0; }
+
+    .ctrl-sec-title {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--amber);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.22);
+      padding-bottom: 2px;
+      flex-shrink: 0;
+    }
+
+    .ctrl-grid {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      align-items: stretch;
+    }
+
+    .ctrl-btn {
+      position: relative;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: clamp(48px, 6.4dvh, 66px);
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-amber);
+      background: rgba(245, 158, 11, 0.09);
+      color: #fde68a;
+      font-size: clamp(0.82rem, 3.3vw, 0.92rem);
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, background 0.14s ease, border-color 0.14s ease;
+    }
+    .ctrl-btn-main {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .ctrl-btn:active,
+    .ctrl-btn.is-firing {
+      transform: translateY(2px) scale(0.97);
+      background: rgba(245, 158, 11, 0.24);
+    }
+    .ctrl-btn.active-toggle {
+      transform: translateY(1px);
+      border-color: rgba(56, 189, 248, 0.85);
+      background: linear-gradient(180deg, rgba(14, 116, 144, 0.44), rgba(56, 189, 248, 0.2));
+      color: #e0f2fe;
+      box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.55), 0 0 10px rgba(56, 189, 248, 0.2);
+    }
+    .ctrl-btn.warn.active-toggle {
+      border-color: rgba(248, 113, 113, 0.88);
+      background: linear-gradient(180deg, rgba(153, 27, 27, 0.48), rgba(248, 113, 113, 0.22));
+      color: #fee2e2;
+      box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.55), 0 0 10px rgba(248, 113, 113, 0.22);
+    }
+
+    .state-pill {
+      flex-shrink: 0;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+    .state-pill.on {
+      background: rgba(16, 185, 129, 0.22);
+      border: 1px solid rgba(52, 211, 153, 0.7);
+      color: #6ee7b7;
+    }
+    .ctrl-btn.warn .state-pill.on {
+      background: rgba(248, 113, 113, 0.22);
+      border-color: rgba(248, 113, 113, 0.7);
+      color: #fecaca;
+    }
+    .state-pill.off {
+      background: rgba(148, 163, 184, 0.1);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: var(--dim);
+    }
+
+    .ctrl-icon { font-size: 1.22rem; line-height: 1; flex-shrink: 0; }
+    .ctrl-label { line-height: 1.15; min-width: 0; overflow-wrap: break-word; }
+
+    /* Ship Tab */
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .kv-box {
+      background: var(--inset);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-width: 0;
+    }
+    .kv-k {
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+    .kv-v {
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .vital-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .vital-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--inset);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--amber), var(--amber-bright));
+      transition: width 0.22s ease;
+    }
+    .progress-fill.cyan {
+      background: linear-gradient(90deg, #0284c7, var(--cyan));
+    }
+    .progress-fill.emerald {
+      background: linear-gradient(90deg, #059669, var(--emerald));
+    }
+
+    .shield-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: var(--inset);
+      color: var(--dim);
+    }
+    .shield-pill.online {
+      border-color: rgba(56, 189, 248, 0.65);
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+    }
+    .shield-pill.offline {
+      border-color: rgba(248, 113, 113, 0.65);
+      background: rgba(248, 113, 113, 0.16);
+      color: #fecaca;
+    }
+
+    .pips-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .pip-col {
+      background: var(--inset);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 8px;
+      padding: 7px 6px;
+      text-align: center;
+    }
+    .pip-lbl {
+      font-size: 0.66rem;
+      font-weight: 800;
+      color: var(--amber);
+      margin-bottom: 5px;
+    }
+    .pip-blocks {
+      display: flex;
+      justify-content: center;
+      gap: 3px;
+    }
+    .pip-block {
+      width: 9px;
+      height: 13px;
+      border-radius: 2px;
+      background: rgba(148, 163, 184, 0.18);
+    }
+    .pip-block.lit { background: var(--amber-bright); }
+    .pip-block.half {
+      background: linear-gradient(90deg, var(--amber-bright) 50%, rgba(148, 163, 184, 0.18) 50%);
+    }
+
+    .flag-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .flag-chip {
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: var(--inset);
+      color: var(--dim);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .flag-chip.active {
+      border-color: rgba(56, 189, 248, 0.7);
+      background: rgba(56, 189, 248, 0.18);
+      color: #e0f2fe;
+    }
+    .flag-chip.warn.active {
+      border-color: rgba(248, 113, 113, 0.75);
+      background: rgba(248, 113, 113, 0.2);
+      color: #fecaca;
+    }
+
+    /* Cargo */
+    .inv-controls {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: var(--inset);
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+    .btn-sm {
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 0.86rem;
+    }
+    .item-count {
+      font-weight: 800;
+      color: var(--amber-bright);
+    }
+
+    /* Route */
+    .route-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+    .route-pill {
+      padding: 8px 6px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: var(--surface);
+      color: var(--dim);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .route-pill.active {
+      border-color: rgba(56, 189, 248, 0.78);
+      background: rgba(56, 189, 248, 0.16);
+      color: #e0f2fe;
+    }
+    .next-hop-sys {
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: var(--amber-bright);
+      margin: 4px 0;
+    }
+    .next-hop-meta {
+      font-size: 0.76rem;
+      color: var(--dim);
+      margin-bottom: 10px;
+    }
+    .hop-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .btn-action {
+      flex: 1 1 auto;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-amber);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-action.primary {
+      border-color: rgba(56, 189, 248, 0.65);
+      background: rgba(56, 189, 248, 0.18);
+      color: #e0f2fe;
+    }
+    .hop-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      font-size: 0.82rem;
+    }
+    .hop-row.current {
+      border-color: rgba(245, 158, 11, 0.68);
+      background: rgba(245, 158, 11, 0.1);
+    }
+    .hop-row.passed {
+      opacity: 0.46;
+    }
+
+    /* Collapsible Auto-Renumbering Construction Accordion */
+    .project-accordion {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .project-accordion > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .project-accordion > summary::-webkit-details-marker { display: none; }
+    .proj-sum-left { min-width: 0; flex: 1; }
+    .proj-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .proj-sub {
+      font-size: 0.74rem;
+      color: var(--dim);
+      margin-top: 2px;
+    }
+    .proj-sum-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .proj-pct {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--emerald);
+    }
+    .proj-chev {
+      font-size: 0.95rem;
+      color: var(--dim);
+      transition: transform 0.15s ease;
+    }
+    .project-accordion[open] .proj-chev {
+      transform: rotate(180deg);
+    }
+    .proj-body {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .commodity-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      align-items: center;
+      padding: 7px 9px;
+      border-radius: 7px;
+      background: var(--inset);
+      font-size: 0.8rem;
+    }
+    .commodity-row.done { opacity: 0.45; }
+    .commodity-rem { font-weight: 700; color: var(--amber-bright); }
+    .commodity-row.done .commodity-rem { color: var(--emerald); }
+
+    /* System Explorer (Phone) */
+    .sys-pill-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 8px 0 6px;
+    }
+    .sys-filter-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: var(--inset);
+      color: var(--dim);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sys-filter-pill.active {
+      border-color: rgba(245, 158, 11, 0.78);
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+    }
+    .sys-entity-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px;
+      padding: 9px 11px;
+      color: var(--text);
+      font-size: 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .sys-entity-btn.expanded {
+      border-color: rgba(245, 158, 11, 0.7);
+      background: rgba(245, 158, 11, 0.11);
+    }
+    .sys-entity-btn.indent-1 { margin-left: 12px; width: calc(100% - 12px); }
+    .sys-entity-btn.indent-2 { margin-left: 22px; width: calc(100% - 22px); }
+    .sys-mini-tag {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.1);
+      color: var(--cyan);
+    }
+    .sys-mini-tag.bio { border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7; background: rgba(52, 211, 153, 0.12); }
+    .sys-mini-tag.geo { border-color: rgba(245, 158, 11, 0.45); color: var(--amber-bright); background: rgba(245, 158, 11, 0.12); }
+    .sys-inline-detail {
+      margin-top: -2px;
+      margin-bottom: 4px;
+      padding: 9px 11px;
+      border-radius: 0 0 10px 10px;
+      background: var(--inset);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      border-top: none;
+      font-size: 0.76rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sys-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+    .sys-chip {
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 0.68rem;
+      background: var(--surface-2);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <header class="deck-header">
+    <div class="deck-status-row">
+      <div id="hdrSystem" class="deck-sys">STANDBY — MILKY WAY</div>
+      <div id="hdrShip" class="deck-ship-pill">—</div>
+    </div>
+    <nav class="subtab-strip" role="tablist" aria-label="Elite Dangerous Screens">
+      <button type="button" class="subtab-btn active" data-subtab="controls">🎛️ Controls</button>
+      <button type="button" class="subtab-btn" data-subtab="ship">🚀 Ship</button>
+      <button type="button" class="subtab-btn" data-subtab="cargo">📦 Cargo</button>
+      <button type="button" class="subtab-btn" data-subtab="system">🪐 System</button>
+      <button type="button" class="subtab-btn" data-subtab="route">🗺️ Route</button>
+      <button type="button" class="subtab-btn" data-subtab="construction">🏗️ Construction</button>
+    </nav>
+  </header>
+
+  <main class="deck-body">
+    <section id="pane-controls" class="deck-pane"></section>
+
+    <section id="pane-ship" class="deck-pane hidden"></section>
+
+    <section id="pane-cargo" class="deck-pane hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+          <span class="card-title" style="margin:0;">Ship Cargo Hold</span>
+          <span id="cargoCapText" style="font-size:0.78rem;font-weight:700;color:var(--amber-bright);">0 / 0 t</span>
+        </div>
+        <div class="progress-track"><div id="cargoBarFill" class="progress-fill cyan"></div></div>
+        <div class="inv-controls">
+          <input id="cargoSearchInput" type="search" class="search-input" placeholder="Search cargo…" autocomplete="off" />
+          <button id="cargoSortBtn" type="button" class="btn-sm">Sort: Count</button>
+        </div>
+      </div>
+      <div id="cargoList" class="item-list"></div>
+    </section>
+
+    <section id="pane-system" class="deck-pane hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+          <span id="sysNameTitle" style="font-size:0.96rem;font-weight:800;color:var(--amber-bright);">—</span>
+          <span id="sysSourcePill" class="sys-mini-tag">STANDBY</span>
+        </div>
+        <div id="sysCountsLine" style="font-size:0.72rem;color:var(--dim);margin-bottom:8px;">Bodies: — • Stations: — • Settlements: —</div>
+        <div id="sysMetaKv" class="kv-grid"></div>
+        <div class="route-actions" style="margin-top:8px;">
+          <button type="button" class="btn-action" id="btnSysGalaxyMap">🌌 Galaxy Map</button>
+          <button type="button" class="btn-action primary" id="btnSysSystemMap">🪐 System Map</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:2px;">Bodies &amp; Ports</div>
+        <div class="sys-pill-row">
+          <button type="button" class="sys-filter-pill active" data-sys-filter="all">All</button>
+          <button type="button" class="sys-filter-pill" data-sys-filter="bodies">Bodies</button>
+          <button type="button" class="sys-filter-pill" data-sys-filter="stations">Stations &amp; Settlements</button>
+        </div>
+        <input id="sysPhoneSearch" type="search" class="search-input" style="margin:0 0 8px;" placeholder="Search bodies, stations, species..." autocomplete="off" />
+        <div id="sysPhoneList" class="item-list"></div>
+      </div>
+    </section>
+
+    <section id="pane-route" class="deck-pane hidden">
+      <div class="route-pills" role="tablist">
+        <button type="button" class="route-pill active" data-route="neutron">Neutron</button>
+        <button type="button" class="route-pill" data-route="cargo">Cargo Vector</button>
+        <button type="button" class="route-pill" data-route="xeno">Xeno-Survey</button>
+      </div>
+      <div id="routeNextCard" class="card"></div>
+      <div id="routeSummary" style="font-size:0.76rem;color:var(--dim);padding:0 2px;"></div>
+      <div id="routeHops" class="item-list"></div>
+    </section>
+
+    <section id="pane-construction" class="deck-pane hidden">
+      <div id="constructionList" class="item-list"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const SHIP_TITLE_MAP = {
+        adder: 'Adder', anaconda: 'Anaconda', asp: 'Asp Explorer', asp_scout: 'Asp Scout',
+        belugaliner: 'Beluga Liner', caspian: 'Caspian Explorer', challenger: 'Alliance Challenger',
+        chieftain: 'Alliance Chieftain', cobra_mkiii: 'Cobra Mark III', cobramkiii: 'Cobra Mark III',
+        cobramkiv: 'Cobra Mark IV', cobramkv: 'Cobra Mark V', corsair: 'Corsair',
+        crusader: 'Alliance Crusader', cutter: 'Imperial Cutter', diamondback: 'Diamondback Scout',
+        diamondbackxl: 'Diamondback Explorer', dolphin: 'Dolphin', eagle: 'Eagle',
+        empire_courier: 'Imperial Courier', empire_eagle: 'Imperial Eagle', empire_trader: 'Imperial Clipper',
+        federation_corvette: 'Federal Corvette', federation_dropship: 'Federal Dropship',
+        federation_dropship_mkii: 'Federal Assault Ship', federation_gunship: 'Federal Gunship',
+        ferdelance: 'Fer-de-Lance', hauler: 'Hauler', independant_trader: 'Keelback',
+        krait_light: 'Krait Phantom', krait_mkii: 'Krait Mark II', mamba: 'Mamba',
+        mandalay: 'Mandalay', orca: 'Orca', panther_clipper: 'Panther Clipper',
+        pantherlx: 'Panther Clipper', panthermkii: 'Panther Clipper', python: 'Python',
+        python_nx: 'Python Mark II', sidewinder: 'Sidewinder', type6: 'Type-6 Transporter',
+        type6_military: 'Keelback', type7: 'Type-7 Transporter', type8: 'Type-8 Transporter',
+        type9: 'Type-9 Heavy', type9_military: 'Type-10 Defender', viper: 'Viper Mark III',
+        viper_mkiv: 'Viper Mark IV', vulture: 'Vulture', empire_fighter: 'Imperial Fighter',
+        federation_fighter: 'F63 Condor', independent_fighter: 'Taipan',
+        gdn_hybrid_fighter_v1: 'Trident', gdn_hybrid_fighter_v2: 'Javelin', gdn_hybrid_fighter_v3: 'Lance'
+      };
+
+      const TAB_ALIASES = {
+        controls: 'controls',
+        bridge: 'controls',
+        ship: 'ship',
+        loadout: 'ship',
+        cargo: 'cargo',
+        inventory: 'cargo',
+        route: 'route',
+        plotter: 'route',
+        system: 'system',
+        nav: 'system',
+        navigation: 'system',
+        construction: 'construction',
+        projects: 'construction'
+      };
+
+      const deckState = {
+        activeTab: 'controls',
+        selectedRouteType: 'neutron',
+        cargoSearch: '',
+        cargoSortByCount: true,
+        sysFilter: 'all',
+        sysSearch: '',
+        expandedSysId: null,
+        expandedProjectIds: new Set(),
+        latestMsg: { telemetry: {}, flags: {}, tab_data: {}, status: 'standby', game_id: 'elite_dangerous' }
+      };
+      const _lastRenderedHtml = new WeakMap();
+
+      function setHtmlIfChanged(el, html) {
+        if (!el) return false;
+        if (_lastRenderedHtml.get(el) === html) return false;
+        _lastRenderedHtml.set(el, html);
+        el.innerHTML = html;
+        return true;
+      }
+
+      function esc(v) {
+        return String(v == null ? '' : v)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatShipType(rawType, displayType) {
+        if (displayType && String(displayType).trim()) {
+          const disp = String(displayType).trim();
+          return SHIP_TITLE_MAP[disp.toLowerCase()] || disp;
+        }
+        const raw = String(rawType || '').trim();
+        if (!raw) return '';
+        return SHIP_TITLE_MAP[raw.toLowerCase()] || raw.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+      }
+
+      function sendAction(action, payload) {
+        try {
+          window.parent.postMessage({
+            type: 'soleneth:action',
+            request_id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            action,
+            payload: payload || {}
+          }, '*');
+        } catch (_) {}
+      }
+
+      function switchSubTab(rawTab) {
+        const key = TAB_ALIASES[String(rawTab || '').trim().toLowerCase()] || 'controls';
+        deckState.activeTab = key;
+        document.querySelectorAll('.subtab-btn').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-subtab') === key);
+        });
+        ['controls', 'ship', 'cargo', 'system', 'route', 'construction'].forEach((id) => {
+          const el = document.getElementById(`pane-${id}`);
+          if (el) el.classList.toggle('hidden', id !== key);
+        });
+        renderActiveTab();
+      }
+
+      function renderHeader() {
+        const t = deckState.latestMsg.telemetry || {};
+        const isLive = deckState.latestMsg.status === 'live' || Boolean(t.active);
+        const sysEl = document.getElementById('hdrSystem');
+        const shipEl = document.getElementById('hdrShip');
+        if (sysEl) {
+          const sysName = t.star_system || 'Milky Way';
+          const station = t.station || t.body || '';
+          sysEl.textContent = (isLive ? '🟢 ' : '⏳ ') + sysName + (station ? ` • ${station}` : '');
+        }
+        if (shipEl) {
+          const shipTitle = formatShipType(t.ship_type, t.ship_display_name);
+          shipEl.textContent = t.ship_name ? `${t.ship_name} (${shipTitle || 'Ship'})` : (shipTitle || 'Standby');
+        }
+      }
+
+      function renderControls() {
+        const pane = document.getElementById('pane-controls');
+        if (!pane) return;
+        const tabData = deckState.latestMsg.tab_data || {};
+        const d = tabData.controls || {};
+        const f = deckState.latestMsg.flags || (deckState.latestMsg.telemetry || {}).state_flags || {};
+        const cc = d.chitchat && typeof d.chitchat === 'object' ? d.chitchat : { frequency: 'off', paused: true };
+        const isPaused = Boolean(cc.paused || String(cc.frequency || 'off').toLowerCase() === 'off');
+        const freqLabel = isPaused ? 'MUTED' : String(cc.frequency || 'occasional').toUpperCase();
+        const gid = d.game_id || deckState.latestMsg.game_id || 'elite_dangerous';
+
+        const controls = Array.isArray(d.controls) ? d.controls : [];
+        const sectionOrder = [];
+        const grouped = new Map();
+        controls.forEach((c) => {
+          const sec = String(c.section || 'Controls').trim() || 'Controls';
+          if (!grouped.has(sec)) {
+            grouped.set(sec, []);
+            sectionOrder.push(sec);
+          }
+          grouped.get(sec).push(c);
+        });
+
+        const sectionsHtml = sectionOrder.map((sec) => {
+          const secItems = grouped.get(sec) || [];
+          const rowCls = Math.ceil(secItems.length / 2) <= 2 ? 'rows-2' : 'rows-3';
+          const btns = secItems.map((c) => {
+            const flagKey = c.state_flag || '';
+            const active = Boolean(c.active) || (flagKey ? Boolean(f[flagKey]) : false);
+            const label = active && c.active_label ? c.active_label : (c.label || c.id);
+            const phrase = active && c.active_phrase ? c.active_phrase : (c.phrase || '');
+            const pillHtml = flagKey
+              ? `<span class="state-pill ${active ? 'on' : 'off'}">${active ? '● ON' : '○ OFF'}</span>`
+              : '';
+            return `
+              <button
+                type="button"
+                class="ctrl-btn ${c.warn ? 'warn' : ''} ${active ? 'active-toggle' : ''}"
+                data-phrase="${esc(phrase)}"
+              >
+                <span class="ctrl-btn-main">
+                  <span class="ctrl-icon">${esc(c.icon || '⚡')}</span>
+                  <span class="ctrl-label">${esc(label)}</span>
+                </span>
+                ${pillHtml}
+              </button>`;
+          }).join('');
+          return `
+            <div class="ctrl-section ${rowCls}">
+              <div class="ctrl-sec-title">${esc(sec)}</div>
+              <div class="ctrl-grid">${btns}</div>
+            </div>`;
+        }).join('');
+
+        pane.innerHTML = `
+          <div class="card chitchat-card">
+            <div class="chitchat-row">
+              <div>
+                <div class="card-title" style="margin:0;">Crew Chit-Chat</div>
+                <div class="chitchat-sub">Status: <strong>${esc(freqLabel)}</strong></div>
+              </div>
+              <button type="button" id="edChitChatBtn" class="chitchat-btn ${isPaused ? 'is-muted' : ''}">
+                ${isPaused ? '🔊 Resume Chit-Chat' : '🔇 Kill Chit-Chat'}
+              </button>
+            </div>
+          </div>
+          ${sectionsHtml || '<div class="empty-state">Waiting for bridge control bindings…</div>'}`;
+
+        const ccBtn = document.getElementById('edChitChatBtn');
+        if (ccBtn) {
+          ccBtn.addEventListener('click', () => {
+            sendAction('toggle_chitchat', { paused: !isPaused, game_id: gid });
+          });
+        }
+        pane.querySelectorAll('.ctrl-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const phrase = btn.getAttribute('data-phrase');
+            if (!phrase) return;
+            btn.classList.add('is-firing');
+            setTimeout(() => btn.classList.remove('is-firing'), 240);
+            sendAction('trigger_bind', { phrase, game_id: gid });
+          });
+        });
+      }
+
+      function renderPipCols(pips) {
+        const arr = Array.isArray(pips) ? pips : [2, 2, 2];
+        const names = ['SYS', 'ENG', 'WEP'];
+        return names.map((nm, idx) => {
+          const halfPips = Math.max(0, Math.min(8, Math.round((Number(arr[idx]) || 0) * 2)));
+          let blocks = '';
+          for (let i = 0; i < 4; i++) {
+            const fullT = (i + 1) * 2;
+            const halfT = fullT - 1;
+            let cls = 'pip-block';
+            if (halfPips >= fullT) cls += ' lit';
+            else if (halfPips >= halfT) cls += ' half';
+            blocks += `<span class="${cls}"></span>`;
+          }
+          return `<div class="pip-col"><div class="pip-lbl">${nm}</div><div class="pip-blocks">${blocks}</div></div>`;
+        }).join('');
+      }
+
+      function renderShip() {
+        const pane = document.getElementById('pane-ship');
+        if (!pane) return;
+        const t = deckState.latestMsg.telemetry || {};
+        const f = deckState.latestMsg.flags || t.state_flags || {};
+        const hullRaw = typeof t.hull_health === 'number' ? t.hull_health : null;
+        const hullPct = hullRaw !== null ? Math.round(hullRaw <= 1 ? hullRaw * 100 : hullRaw) : null;
+
+        let shieldText = '—';
+        let shieldCls = 'shield-pill';
+        if (t.in_menu_or_loading) {
+          shieldText = 'LOADING';
+        } else if (t.shields_up === true || f.shields_up === true) {
+          shieldText = 'ONLINE';
+          shieldCls += ' online';
+        } else if (t.shields_up === false || f.shields_up === false) {
+          shieldText = 'OFFLINE';
+          shieldCls += ' offline';
+        }
+
+        const fMain = typeof t.fuel_main === 'number' ? t.fuel_main : null;
+        const fCap = typeof t.fuel_capacity === 'number' ? t.fuel_capacity : null;
+        let fPct = typeof t.fuel_pct === 'number' ? Math.round(t.fuel_pct <= 1 ? t.fuel_pct * 100 : t.fuel_pct) : null;
+        if (fPct === null && fMain !== null && fCap && fCap > 0) fPct = Math.round((fMain / fCap) * 100);
+        const fText = fMain !== null && fCap ? `${fMain.toFixed(1)} / ${fCap.toFixed(1)} t` : (fPct !== null ? `${fPct}%` : '—');
+
+        const indicators = [
+          ['Docked', Boolean(t.docked || f.docked), false],
+          ['Supercruise', Boolean(t.supercruise || f.supercruise), false],
+          ['Landing Gear', Boolean(f.landing_gear_down), false],
+          ['Hardpoints', Boolean(f.hardpoints_deployed), true],
+          ['Cargo Scoop', Boolean(f.cargo_scoop_open), false],
+          ['Night Vision', Boolean(f.night_vision), false],
+          ['Silent Running', Boolean(f.silent_running), true],
+          ['Overheating', Boolean(f.overheating), true],
+        ].map(([lbl, on, warn]) =>
+          `<span class="flag-chip ${warn ? 'warn' : ''} ${on ? 'active' : ''}">${esc(lbl)}</span>`
+        ).join('');
+
+        pane.innerHTML = `
+          <div class="card">
+            <div class="card-title">Commander &amp; Vessel</div>
+            <div class="kv-grid">
+              <div class="kv-box"><div class="kv-k">Ship</div><div class="kv-v">${esc(formatShipType(t.ship_type, t.ship_display_name) || '—')}</div></div>
+              <div class="kv-box"><div class="kv-k">Name</div><div class="kv-v">${esc(t.ship_name || '—')}</div></div>
+              <div class="kv-box"><div class="kv-k">Pad Size</div><div class="kv-v">${esc(t.ship_pad_size || (t.needs_large_pad ? 'L' : '—'))}</div></div>
+              <div class="kv-box"><div class="kv-k">Legal</div><div class="kv-v">${esc(t.legal_status || '—')}</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Vitals, Fuel &amp; Power Pips</div>
+            <div class="vital-row">
+              <div class="vital-meta"><span>Hull Integrity</span><strong>${hullPct !== null ? `${hullPct}%` : '—'}</strong></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${hullPct || 0}%"></div></div>
+            </div>
+            <div class="vital-meta" style="margin-bottom:10px;">
+              <span>Shield Generator</span>
+              <span class="${shieldCls}">${shieldText}</span>
+            </div>
+            <div class="vital-row">
+              <div class="vital-meta"><span>Main Fuel</span><strong>${esc(fText)}</strong></div>
+              <div class="progress-track"><div class="progress-fill cyan" style="width:${fPct || 0}%"></div></div>
+            </div>
+            <div class="pips-grid">${renderPipCols(t.pips)}</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Ship Status Flags</div>
+            <div class="flag-chips">${indicators}</div>
+          </div>`;
+      }
+
+      function renderCargo() {
+        const tabData = deckState.latestMsg.tab_data || {};
+        const inv = tabData.inventory || {};
+        const used = Number(inv.used != null ? inv.used : inv.count || 0);
+        const cap = Number(inv.max != null ? inv.max : inv.capacity || 0);
+        const capEl = document.getElementById('cargoCapText');
+        const fillEl = document.getElementById('cargoBarFill');
+        const listEl = document.getElementById('cargoList');
+        if (capEl) capEl.textContent = cap > 0 ? `${used} / ${cap} t` : `${used} items`;
+        if (fillEl) fillEl.style.width = cap > 0 ? `${Math.min(100, Math.round((used / cap) * 100))}%` : '0%';
+        let items = Array.isArray(inv.items) ? [...inv.items] : [];
+        const q = deckState.cargoSearch.trim().toLowerCase();
+        if (q) items = items.filter((it) => String(it.name || '').toLowerCase().includes(q));
+        if (deckState.cargoSortByCount) {
+          items.sort((a, b) => Number(b.count || 0) - Number(a.count || 0) || String(a.name).localeCompare(String(b.name)));
+        } else {
+          items.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+        }
+        if (listEl) {
+          listEl.innerHTML = items.length
+            ? items.map((it) => `<div class="item-row"><span>${esc(it.name)}</span><span class="item-count">${Number(it.count || 0)} t</span></div>`).join('')
+            : `<div class="empty-state">${q ? 'No matching cargo.' : 'Cargo hold is empty.'}</div>`;
+        }
+      }
+
+      function renderRoute() {
+        const tabData = deckState.latestMsg.tab_data || {};
+        const plotter = tabData.plotter || {};
+        const routes = plotter.routes || {};
+        if (plotter.active_route_type && !deckState.routeUserPicked && routes[plotter.active_route_type]) {
+          deckState.selectedRouteType = plotter.active_route_type;
+        }
+        document.querySelectorAll('.route-pill').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-route') === deckState.selectedRouteType);
+        });
+        const nextCard = document.getElementById('routeNextCard');
+        const sumEl = document.getElementById('routeSummary');
+        const hopsEl = document.getElementById('routeHops');
+        const route = routes[deckState.selectedRouteType];
+        if (!route || !Array.isArray(route.hops) || route.hops.length === 0) {
+          if (nextCard) nextCard.innerHTML = '<div class="empty-state">No plotted route in this mode.</div>';
+          if (sumEl) sumEl.textContent = '';
+          if (hopsEl) hopsEl.innerHTML = '';
+          return;
+        }
+        const hops = route.hops;
+        const curIdx = Number(route.current_hop_index || 0);
+        const nextHop = hops[curIdx] || null;
+        const remHops = Math.max(0, hops.length - curIdx);
+        const isActive = plotter.active_route_type === deckState.selectedRouteType;
+        if (sumEl) sumEl.textContent = `${remHops} / ${hops.length} hops remaining`;
+
+        if (nextCard) {
+          if (nextHop) {
+            const sysName = String(nextHop.system || 'Unknown');
+            const meta = [
+              nextHop.star_class || (nextHop.neutron ? 'Neutron' : ''),
+              nextHop.distance_ly != null ? `${Number(nextHop.distance_ly).toFixed(1)} ly` : '',
+              nextHop.remaining_ly != null ? `${Number(nextHop.remaining_ly).toFixed(1)} ly rem` : '',
+            ].filter(Boolean).join(' • ');
+            nextCard.innerHTML = `
+              <div class="card-title" style="margin:0;">Next Waypoint ${isActive ? '• Active Route' : ''}</div>
+              <div class="next-hop-sys">${esc(sysName)}</div>
+              <div class="next-hop-meta">${esc(meta || `${remHops} jumps left`)}</div>
+              <div class="hop-actions">
+                <button type="button" id="edCopyHopBtn" class="btn-action">Copy System</button>
+                <button type="button" id="edPlotHopBtn" class="btn-action">Plot Next Jump</button>
+                <button type="button" id="edSetRouteBtn" class="btn-action primary">${isActive ? 'Active' : 'Set Active'}</button>
+              </div>`;
+            document.getElementById('edCopyHopBtn').onclick = () => {
+              sendAction('copy_next_system', { system_name: sysName, route_type: deckState.selectedRouteType });
+            };
+            document.getElementById('edPlotHopBtn').onclick = () => {
+              sendAction('trigger_bind', { phrase: 'plot next jump', game_id: deckState.latestMsg.game_id || 'elite_dangerous' });
+            };
+            document.getElementById('edSetRouteBtn').onclick = () => {
+              sendAction('set_active_plotter_route', { route_type: deckState.selectedRouteType });
+            };
+          } else {
+            nextCard.innerHTML = '<div class="empty-state">Route complete!</div>';
+          }
+        }
+        if (hopsEl) {
+          hopsEl.innerHTML = hops.map((h, idx) => {
+            const cls = idx < curIdx ? 'passed' : idx === curIdx ? 'current' : '';
+            const dist = h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)} ly` : '';
+            return `<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}</span><span style="color:var(--dim);font-size:0.74rem;">${esc(dist)}</span></div>`;
+          }).join('');
+        }
+      }
+
+      function renderConstruction() {
+        const listEl = document.getElementById('constructionList');
+        if (!listEl) return;
+        const tabData = deckState.latestMsg.tab_data || {};
+        const projWrap = tabData.projects || {};
+        const rawList = Array.isArray(projWrap) ? projWrap : (Array.isArray(projWrap.projects) ? projWrap.projects : []);
+        const projects = rawList.filter((p) => {
+          if (!p || typeof p !== 'object') return false;
+          if (p.complete || p.failed) return false;
+          const req = Number(p.total_required || 0);
+          const rem = Number(p.remaining_total || 0);
+          return !(req > 0 && rem <= 0);
+        });
+        if (!projects.length) {
+          listEl.innerHTML = '<div class="empty-state">No active construction projects detected.</div>';
+          return;
+        }
+        listEl.innerHTML = projects.map((proj, idx) => {
+          const pid = String(proj.id || `proj_${idx + 1}`);
+          const num = Number(proj.site_number || (idx + 1));
+          const pct = Number(proj.progress_pct || 0).toFixed(1);
+          const title = proj.name ? `Project #${num} — ${proj.name}` : `Project #${num}`;
+          const isOpen = projects.length === 1 || deckState.expandedProjectIds.has(pid);
+          const resources = Array.isArray(proj.resources) ? [...proj.resources] : [];
+          resources.sort((a, b) => {
+            const ad = Number(a.remaining || 0) <= 0 ? 1 : 0;
+            const bd = Number(b.remaining || 0) <= 0 ? 1 : 0;
+            return ad !== bd ? ad - bd : Number(b.remaining || 0) - Number(a.remaining || 0);
+          });
+          const rowsHtml = resources.map((r) => {
+            const done = Number(r.remaining || 0) <= 0;
+            return `
+              <div class="commodity-row ${done ? 'done' : ''}">
+                <span>${esc(r.name)}</span>
+                <span style="color:var(--dim);">${Number(r.delivered || 0)} / ${Number(r.required || 0)}</span>
+                <span class="commodity-rem">${done ? 'Done' : `${Number(r.remaining || 0)} t`}</span>
+              </div>`;
+          }).join('');
+          return `
+            <details class="project-accordion" data-proj-id="${esc(pid)}" ${isOpen ? 'open' : ''}>
+              <summary>
+                <div class="proj-sum-left">
+                  <div class="proj-title">${esc(title)}</div>
+                  <div class="proj-sub">${esc(proj.system || '')} • ${Number(proj.remaining_total || 0)} t remaining</div>
+                </div>
+                <div class="proj-sum-right">
+                  <span class="proj-pct">${pct}%</span>
+                  <span class="proj-chev" aria-hidden="true">▾</span>
+                </div>
+              </summary>
+              <div class="proj-body">
+                <div class="progress-track"><div class="progress-fill emerald" style="width:${Math.min(100, Number(proj.progress_pct || 0))}%"></div></div>
+                ${rowsHtml}
+              </div>
+            </details>`;
+        }).join('');
+
+        listEl.querySelectorAll('.project-accordion').forEach((det) => {
+          det.addEventListener('toggle', () => {
+            const pid = det.getAttribute('data-proj-id');
+            if (!pid) return;
+            if (det.open) deckState.expandedProjectIds.add(pid);
+            else deckState.expandedProjectIds.delete(pid);
+          });
+        });
+      }
+
+      function renderPhoneBodyDetail(b) {
+        const kv = [];
+        if (b.distance_ls != null) kv.push(['Arrival', `${Math.round(Number(b.distance_ls)).toLocaleString()} Ls`]);
+        if (b.kind !== 'star') kv.push(['Landable', b.landable ? 'Yes' : 'No']);
+        if (b.gravity_g != null) kv.push(['Gravity', `${Number(b.gravity_g).toFixed(2)} g`]);
+        if (b.temp_k != null) {
+          const k = Math.round(Number(b.temp_k));
+          kv.push(['Temp', `${k} K (${Math.round(k - 273.15)}°C)`]);
+        }
+        if (b.radius_km != null) kv.push(['Radius', `${Math.round(Number(b.radius_km)).toLocaleString()} km`]);
+        if (b.atmosphere) kv.push(['Atmo', b.atmosphere]);
+        if (b.volcanism) kv.push(['Volcanism', b.volcanism]);
+        const bioSp = Array.isArray(b.bio_species) ? b.bio_species : [];
+        const mats = Array.isArray(b.materials) ? b.materials : [];
+        const rings = Array.isArray(b.rings) ? b.rings : [];
+        return `
+          <div class="sys-inline-detail">
+            <div class="kv-grid">${kv.map(([k, v]) => `<div class="kv-box"><div class="kv-k">${esc(k)}</div><div class="kv-v" style="font-size:0.78rem;">${esc(v)}</div></div>`).join('')}</div>
+            ${(Number(b.bio_signals || 0) > 0 || Number(b.geo_signals || 0) > 0) ? `<div><strong>Signals:</strong> ${Number(b.bio_signals || 0)} Bio • ${Number(b.geo_signals || 0)} Geo</div>` : ''}
+            ${bioSp.length ? `<div class="sys-chips">${bioSp.map((sp) => `<span class="sys-chip" style="color:#6ee7b7;">🌱 ${esc(sp)}</span>`).join('')}</div>` : ''}
+            ${mats.length ? `<div class="sys-chips">${mats.slice(0, 6).map((m) => `<span class="sys-chip">${esc(m.name)}: ${Number(m.pct).toFixed(1)}%</span>`).join('')}</div>` : ''}
+            ${rings.length ? `<div class="sys-chips">${rings.map((r) => `<span class="sys-chip">◎ ${esc(r.name)} (${esc(r.class)})</span>`).join('')}</div>` : ''}
+          </div>`;
+      }
+
+      function renderPhoneStationDetail(st) {
+        const svcs = Array.isArray(st.services) ? st.services : [];
+        return `
+          <div class="sys-inline-detail">
+            <div class="kv-grid">
+              <div class="kv-box"><div class="kv-k">Type</div><div class="kv-v" style="font-size:0.78rem;">${esc(st.type || '—')}</div></div>
+              <div class="kv-box"><div class="kv-k">Max Pad</div><div class="kv-v" style="font-size:0.78rem;">${esc(st.max_pad || '—')}</div></div>
+              <div class="kv-box"><div class="kv-k">Parent</div><div class="kv-v" style="font-size:0.78rem;">${esc(st.body_name || '—')}</div></div>
+              <div class="kv-box"><div class="kv-k">Economy</div><div class="kv-v" style="font-size:0.78rem;">${esc(st.economy || '—')}</div></div>
+            </div>
+            ${svcs.length ? `<div class="sys-chips">${svcs.map((sv) => `<span class="sys-chip">${esc(sv)}</span>`).join('')}</div>` : ''}
+          </div>`;
+      }
+
+      function renderSystemPane() {
+        const t = deckState.latestMsg.telemetry || {};
+        const intel = t.system_intel || {};
+        const info = intel.system_info || {};
+        const bodies = Array.isArray(intel.bodies) ? intel.bodies : [];
+        const stations = Array.isArray(intel.stations) ? intel.stations : [];
+
+        const titleEl = document.getElementById('sysNameTitle');
+        const srcEl = document.getElementById('sysSourcePill');
+        const cntEl = document.getElementById('sysCountsLine');
+        const metaEl = document.getElementById('sysMetaKv');
+        const listEl = document.getElementById('sysPhoneList');
+
+        if (titleEl) titleEl.textContent = intel.star_system || t.star_system || 'Unknown';
+        if (srcEl) srcEl.textContent = intel.loading ? 'SYNCING...' : String(intel.source || 'STANDBY').toUpperCase();
+        if (cntEl) {
+          const totalB = intel.body_count != null ? intel.body_count : bodies.length;
+          const stC = intel.station_count != null ? intel.station_count : stations.filter((s) => !s.is_settlement).length;
+          const setC = intel.settlement_count != null ? intel.settlement_count : stations.filter((s) => s.is_settlement).length;
+          cntEl.textContent = `Bodies: ${bodies.length}/${totalB} • Stations: ${stC} • Settlements: ${setC}`;
+        }
+        if (metaEl) {
+          const hasInfo = Object.keys(info).length > 0;
+          const powerTxt = info.controlling_power
+            ? (info.power_state ? `${info.controlling_power} (${info.power_state})` : info.controlling_power)
+            : (info.power_state || (hasInfo ? 'Unoccupied' : '—'));
+          const pairs = [
+            ['Allegiance', info.allegiance || '—'],
+            ['Economy', info.economy || '—'],
+            ['Security', info.security || '—'],
+            ['Powerplay', powerTxt],
+            ['Population', info.population != null ? Number(info.population).toLocaleString() : '—'],
+            ['Faction', info.controlling_faction || '—'],
+          ];
+          setHtmlIfChanged(metaEl, pairs.map(([k, v]) => `
+            <div class="kv-box">
+              <div class="kv-k">${esc(k)}</div>
+              <div class="kv-v" style="font-size:0.78rem;">${esc(v)}</div>
+            </div>`).join(''));
+        }
+        if (!listEl) return;
+
+        const q = deckState.sysSearch.trim().toLowerCase();
+        const stMatch = (st) => !q || [st.name, st.type, st.body_name, st.economy, ...(st.services || [])].join(' ').toLowerCase().includes(q);
+        const bMatch = (b) => {
+          if (!q) return true;
+          const stBlob = (b.stations || []).map((s) => `${s.name} ${s.type}`).join(' ');
+          return [b.name, b.type, b.subtype, b.spectral_class, ...(b.bio_species || []), stBlob].join(' ').toLowerCase().includes(q);
+        };
+
+        const renderStationRow = (st, indentCls) => {
+          const open = deckState.expandedSysId === st.id;
+          const distStr = st.distance_ls != null ? `${Math.round(Number(st.distance_ls)).toLocaleString()} Ls` : '';
+          return `
+            <button type="button" class="sys-entity-btn ${indentCls} ${open ? 'expanded' : ''}" data-sys-id="${esc(st.id)}">
+              <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                ${indentCls ? '↳ ' : ''}${st.is_settlement ? '🏭' : '🛰️'} <strong>${esc(st.name || '')}</strong>
+              </span>
+              <span style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
+                ${st.max_pad ? `<span class="sys-mini-tag">${esc(st.max_pad)}</span>` : ''}
+                <span style="font-size:0.72rem;color:var(--dim);">${esc(distStr)}</span>
+              </span>
+            </button>${open ? renderPhoneStationDetail(st) : ''}`;
+        };
+
+        const htmlParts = [];
+        if (deckState.sysFilter === 'stations') {
+          stations.filter(stMatch).forEach((st) => htmlParts.push(renderStationRow(st, '')));
+        } else {
+          const shownIds = new Set();
+          bodies.filter(bMatch).forEach((b) => {
+            const isMoon = b.kind === 'moon';
+            const icon = b.kind === 'star' ? '☀️' : (isMoon ? '🌑' : '🪐');
+            const open = deckState.expandedSysId === b.id;
+            const bioB = Number(b.bio_signals || 0) > 0 ? `<span class="sys-mini-tag bio">🌱${b.bio_signals}</span>` : '';
+            const geoB = Number(b.geo_signals || 0) > 0 ? `<span class="sys-mini-tag geo">🌋${b.geo_signals}</span>` : '';
+            const landB = b.landable ? '<span class="sys-mini-tag">🛬</span>' : '';
+            const distStr = b.distance_ls != null ? `${Math.round(Number(b.distance_ls)).toLocaleString()} Ls` : '';
+            htmlParts.push(`
+              <button type="button" class="sys-entity-btn ${isMoon ? 'indent-1' : ''} ${open ? 'expanded' : ''}" data-sys-id="${esc(b.id)}">
+                <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                  ${icon} <strong>${esc(b.name || '')}</strong> <span style="font-size:0.7rem;color:var(--dim);">${esc(b.spectral_class || b.subtype || '')}</span>
+                </span>
+                <span style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">
+                  ${landB}${bioB}${geoB}
+                  <span style="font-size:0.72rem;color:var(--dim);">${esc(distStr)}</span>
+                </span>
+              </button>${open ? renderPhoneBodyDetail(b) : ''}`);
+            if (deckState.sysFilter === 'all' && Array.isArray(b.stations)) {
+              b.stations.filter(stMatch).forEach((st) => {
+                shownIds.add(st.id);
+                htmlParts.push(renderStationRow(st, isMoon ? 'indent-2' : 'indent-1'));
+              });
+            }
+          });
+          if (deckState.sysFilter === 'all') {
+            stations.filter((s) => !shownIds.has(s.id) && stMatch(s)).forEach((st) => htmlParts.push(renderStationRow(st, '')));
+          }
+        }
+        setHtmlIfChanged(listEl, htmlParts.length
+          ? htmlParts.join('')
+          : `<div class="empty-state">${intel.loading ? 'Querying EDSM & Spansh EDDN…' : 'No matching bodies or stations.'}</div>`);
+      }
+
+      function renderActiveTab() {
+        renderHeader();
+        if (deckState.activeTab === 'controls') renderControls();
+        else if (deckState.activeTab === 'ship') renderShip();
+        else if (deckState.activeTab === 'cargo') renderCargo();
+        else if (deckState.activeTab === 'system') renderSystemPane();
+        else if (deckState.activeTab === 'route') renderRoute();
+        else if (deckState.activeTab === 'construction') renderConstruction();
+      }
+
+      document.querySelectorAll('.subtab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchSubTab(btn.getAttribute('data-subtab')));
+      });
+      document.querySelectorAll('.route-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          deckState.routeUserPicked = true;
+          deckState.selectedRouteType = btn.getAttribute('data-route') || 'neutron';
+          renderRoute();
+        });
+      });
+      const cargoSearch = document.getElementById('cargoSearchInput');
+      if (cargoSearch) {
+        cargoSearch.addEventListener('input', () => {
+          deckState.cargoSearch = cargoSearch.value || '';
+          renderCargo();
+        });
+      }
+      const cargoSort = document.getElementById('cargoSortBtn');
+      if (cargoSort) {
+        cargoSort.addEventListener('click', () => {
+          deckState.cargoSortByCount = !deckState.cargoSortByCount;
+          cargoSort.textContent = deckState.cargoSortByCount ? 'Sort: Count' : 'Sort: A–Z';
+          renderCargo();
+        });
+      }
+
+      document.querySelectorAll('.sys-filter-pill[data-sys-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          deckState.sysFilter = btn.getAttribute('data-sys-filter') || 'all';
+          document.querySelectorAll('.sys-filter-pill[data-sys-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+          renderSystemPane();
+        });
+      });
+
+      const sysPhoneSearch = document.getElementById('sysPhoneSearch');
+      if (sysPhoneSearch) {
+        sysPhoneSearch.addEventListener('input', () => {
+          deckState.sysSearch = sysPhoneSearch.value || '';
+          renderSystemPane();
+        });
+      }
+
+      const sysPhoneList = document.getElementById('sysPhoneList');
+      if (sysPhoneList) {
+        sysPhoneList.addEventListener('click', (event) => {
+          const btn = event.target && event.target.closest ? event.target.closest('[data-sys-id]') : null;
+          if (!btn) return;
+          const sid = btn.getAttribute('data-sys-id');
+          deckState.expandedSysId = deckState.expandedSysId === sid ? null : sid;
+          renderSystemPane();
+        });
+      }
+
+      const btnSysGalaxy = document.getElementById('btnSysGalaxyMap');
+      if (btnSysGalaxy) {
+        btnSysGalaxy.addEventListener('click', () => {
+          const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+          sendAction('trigger_bind', { phrase: 'open galaxy map', game_id: gid });
+        });
+      }
+
+      const btnSysSystem = document.getElementById('btnSysSystemMap');
+      if (btnSysSystem) {
+        btnSysSystem.addEventListener('click', () => {
+          const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+          sendAction('trigger_bind', { phrase: 'open system map', game_id: gid });
+        });
+      }
+
+      window.addEventListener('message', (event) => {
+        const msg = event.data;
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'soleneth:state') {
+          deckState.latestMsg = msg;
+          renderActiveTab();
+        } else if (msg.type === 'soleneth:switch_panel_tab') {
+          if (msg.tab) switchSubTab(msg.tab);
+        } else if (msg.type === 'soleneth:action_result' && msg.action === 'toggle_chitchat' && msg.result?.ok) {
+          const ctrl = (deckState.latestMsg.tab_data || {}).controls;
+          if (ctrl && typeof ctrl === 'object') {
+            ctrl.chitchat = {
+              ...(ctrl.chitchat || {}),
+              paused: Boolean(msg.result.paused),
+              frequency: String(msg.result.frequency || (msg.result.paused ? 'off' : 'occasional')),
+            };
+            renderActiveTab();
+          }
+        }
+      });
+
+      renderActiveTab();
+    })();
+  </script>
+</body>
+</html>

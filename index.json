@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "modules": [
+    {
+      "id": "crimson_desert",
+      "name": "Crimson Desert",
+      "version": "1.0.0",
+      "description": "Vision HUD health/stamina/spirit monitoring, starter keybinds, Pywel map controls, lore resources, and Current Quest Companion Deck tab for Crimson Desert.",
+      "author": "Soleneth",
+      "process_names": [
+        "CrimsonDesert.exe"
+      ],
+      "download_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/crimson_desert/module.json",
+      "has_panel": false,
+      "has_companion_panel": false
+    },
+    {
+      "id": "elite_dangerous",
+      "name": "Elite Dangerous",
+      "version": "1.0.0",
+      "description": "Live journal and status telemetry, XML keybind scanner, Spansh/Inara/EDSM intel, voice macros, GalNet news, VR presets, and Companion Deck tabs for Elite Dangerous.",
+      "author": "Soleneth",
+      "process_names": [
+        "EliteDangerous64.exe",
+        "EDLaunch.exe"
+      ],
+      "download_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/module.json",
+      "has_panel": true,
+      "has_companion_panel": true,
+      "panel_label": "Bridge",
+      "panel_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/panel.html",
+      "companion_panel_label": "Bridge",
+      "companion_panel_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/companion.html"
+    },
+    {
+      "id": "msfs",
+      "name": "Microsoft Flight Simulator",
+      "version": "1.0.0",
+      "description": "Localhost HTTP flight telemetry (altitude, speed, heading, fuel alerts) and SkyVector/SimBrief companion resources for Microsoft Flight Simulator.",
+      "author": "Soleneth",
+      "process_names": [
+        "FlightSimulator.exe",
+        "FlightSimulator2024.exe"
+      ],
+      "download_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/msfs/module.json",
+      "has_panel": false,
+      "has_companion_panel": false
+    }
+  ]
+}

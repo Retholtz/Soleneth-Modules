@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "module_id": "crimson_desert",
+  "display_name": "Crimson Desert",
+  "version": "1.0.0",
+  "author": "Soleneth",
+  "description": "Vision HUD health/stamina/spirit monitoring, starter keybinds, Pywel map controls, lore resources, and Current Quest Companion Deck tab for Crimson Desert.",
+  "game_ids": [
+    "crimson_desert"
+  ],
+  "executables": [
+    "CrimsonDesert.exe"
+  ],
+  "steam_appid": 3321460,
+  "universe_name": "Pywel",
+  "input_mode": "autonomous",
+  "navigation_mode": "co_pilot_spotter",
+  "suppress_alerts_when_running": [],
+  "companion_resources": {
+    "lore": {
+      "name": "fextralife.com",
+      "domain": "fextralife.com"
+    }
+  },
+  "map_controls": {
+    "preferred_input": "gamepad",
+    "pan_method": "left_drag",
+    "marker_method": "right_click",
+    "zoom_method": "mouse_wheel"
+  },
+  "keybinds": {
+    "open inventory": {
+      "key": "i",
+      "modifiers": [],
+      "description": "Open equipment and inventory screen"
+    },
+    "open map": {
+      "key": "m",
+      "modifiers": [],
+      "description": "Open world map"
+    },
+    "move forward": {
+      "key": "w",
+      "modifiers": [],
+      "description": "Move character forward"
+    },
+    "move backward": {
+      "key": "s",
+      "modifiers": [],
+      "description": "Move character backward"
+    },
+    "move left": {
+      "key": "a",
+      "modifiers": [],
+      "description": "Move character left"
+    },
+    "move right": {
+      "key": "d",
+      "modifiers": [],
+      "description": "Move character right"
+    },
+    "sprint": {
+      "key": "shift",
+      "modifiers": [],
+      "description": "Sprint or dash"
+    },
+    "jump": {
+      "key": "space",
+      "modifiers": [],
+      "description": "Jump or vault over obstacles"
+    },
+    "crouch": {
+      "key": "c",
+      "modifiers": [],
+      "description": "Crouch or enter stealth posture"
+    },
+    "dodge": {
+      "key": "e",
+      "modifiers": [],
+      "description": "Perform an evasive roll or step"
+    },
+    "primary attack": {
+      "key": "mouse_left",
+      "modifiers": [],
+      "description": "Perform light or primary melee attack"
+    },
+    "secondary attack": {
+      "key": "mouse_right",
+      "modifiers": [],
+      "description": "Perform heavy attack or special combat action"
+    },
+    "guard": {
+      "key": "q",
+      "modifiers": [],
+      "description": "Block incoming attacks or ready shield"
+    },
+    "kick": {
+      "key": "f",
+      "modifiers": [],
+      "description": "Execute a kick to break guard or stagger enemies"
+    },
+    "interact": {
+      "key": "r",
+      "modifiers": [],
+      "description": "Interact with objects, NPCs, or loot"
+    },
+    "lock on": {
+      "key": "mouse_middle",
+      "modifiers": [],
+      "description": "Lock camera onto targeted enemy"
+    },
+    "call mount": {
+      "key": "h",
+      "modifiers": [],
+      "description": "Whistle to call mount"
+    },
+    "pause menu": {
+      "key": "escape",
+      "modifiers": [],
+      "description": "Open main system menu or pause game"
+    },
+    "use potion": {
+      "key": "1",
+      "modifiers": [],
+      "description": "Consume primary healing item"
+    },
+    "quick slot 1": {
+      "key": "1",
+      "modifiers": [],
+      "description": "Use assigned item in quick slot 1"
+    },
+    "quick slot 2": {
+      "key": "2",
+      "modifiers": [],
+      "description": "Use assigned item in quick slot 2"
+    },
+    "quick slot 3": {
+      "key": "3",
+      "modifiers": [],
+      "description": "Use assigned item in quick slot 3"
+    },
+    "quick slot 4": {
+      "key": "4",
+      "modifiers": [],
+      "description": "Use assigned item in quick slot 4"
+    }
+  },
+  "telemetry": {
+    "adapter": "none",
+    "provider_type": "vision_hud",
+    "poll_interval_sec": 0.4,
+    "hud_bars": [
+      {
+        "name": "health",
+        "bbox_pct": [
+          0.04,
+          0.05,
+          0.18,
+          0.015
+        ],
+        "color_profile": "red"
+      },
+      {
+        "name": "stamina",
+        "bbox_pct": [
+          0.04,
+          0.072,
+          0.15,
+          0.012
+        ],
+        "color_profile": "green"
+      },
+      {
+        "name": "spirit",
+        "bbox_pct": [
+          0.04,
+          0.092,
+          0.14,
+          0.012
+        ],
+        "color_profile": "yellow"
+      }
+    ],
+    "alert_rules": {
+      "spirit_pct": {
+        "key": "spirit_low",
+        "warn_below": 0.08,
+        "min_visible": 0.03,
+        "reset_above": 0.35,
+        "priority": 55,
+        "critical": false,
+        "prompt": "Co-pilot alert: Spirit energy depleted. Mention briefly in 6 words."
+      }
+    }
+  },
+  "ui_capabilities": {
+    "economy_mode": true,
+    "multiple_main_characters": true,
+    "chat_window": [],
+    "target_scan": false
+  },
+  "companion_tabs": [
+    {
+      "id": "quest",
+      "label": "Current Quest",
+      "icon": "📜",
+      "widget": "objectives",
+      "source": "active_quests_and_scratchpad"
+    }
+  ]
+}

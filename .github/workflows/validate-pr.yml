@@ -1,0 +1,26 @@
+name: Validate Module PR
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate modules and panels
+        run: python scripts/validate_modules.py
+
+      - name: Dry-run index build
+        run: python scripts/build_index.py

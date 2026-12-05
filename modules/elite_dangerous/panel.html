@@ -1,0 +1,3499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elite Dangerous — Bridge</title>
+  <style>
+    :root {
+      --bg-void: #070b14;
+      --bg-card: rgba(13, 21, 37, 0.92);
+      --bg-inset: rgba(8, 13, 24, 0.85);
+      --border-dim: rgba(245, 158, 11, 0.22);
+      --border-cyan: rgba(56, 189, 248, 0.25);
+      --amber: #f59e0b;
+      --amber-bright: #fbbf24;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --crimson: #ef4444;
+      --text-main: #e2e8f0;
+      --text-dim: #94a3b8;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at top right, rgba(245, 158, 11, 0.08), transparent 45%),
+        radial-gradient(circle at bottom left, rgba(56, 189, 248, 0.07), transparent 45%),
+        var(--bg-void);
+      color: var(--text-main);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow-y: auto;
+    }
+
+    .hidden { display: none !important; }
+
+    .bridge-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 14px;
+      min-height: 100%;
+    }
+
+    .standby-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.10);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--amber-bright);
+      font-size: 0.8rem;
+      letter-spacing: 0.03em;
+    }
+
+    .standby-banner.live {
+      background: rgba(16, 185, 129, 0.10);
+      border-color: rgba(16, 185, 129, 0.38);
+      color: #34d399;
+    }
+
+    .header-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 8px;
+      padding: 9px 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-dim);
+      border-radius: 10px;
+    }
+
+    .header-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .cell-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+
+    .cell-value {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Icarus-Style Top Navigation Tabs */
+    .icarus-tab-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 4px;
+      border-radius: 9px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-cyan);
+    }
+
+    .icarus-tab-btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .icarus-tab-btn:hover {
+      color: var(--text-main);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .icarus-tab-btn.active {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: var(--amber-bright);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.14);
+    }
+
+    .tab-view {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bridge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 10px;
+    }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 12px;
+    }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-cyan);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+      padding-bottom: 6px;
+    }
+
+    .vital-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .vital-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .fill-hull { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .fill-fuel { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .fill-emerald { background: linear-gradient(90deg, #059669, #34d399); }
+
+    .shields-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: var(--text-dim);
+      background: var(--bg-inset);
+    }
+
+    .shields-pill.online {
+      border-color: rgba(56, 189, 248, 0.6);
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.15);
+    }
+
+    .shields-pill.offline {
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.14);
+    }
+
+    .pips-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .pip-col {
+      background: var(--bg-inset);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 7px;
+      padding: 7px;
+      text-align: center;
+    }
+
+    .pip-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      margin-bottom: 5px;
+    }
+
+    .pip-blocks {
+      display: flex;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .pip-block {
+      width: 10px;
+      height: 13px;
+      border-radius: 2px;
+      background: rgba(148, 163, 184, 0.16);
+    }
+
+    .pip-block.lit {
+      background: var(--amber-bright);
+      box-shadow: 0 0 6px rgba(251, 191, 36, 0.45);
+    }
+
+    .pip-block.half {
+      background: linear-gradient(90deg, var(--amber-bright) 50%, rgba(148, 163, 184, 0.16) 50%);
+    }
+
+    .flags-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 7px;
+    }
+
+    .flag-badge {
+      padding: 7px 8px;
+      border-radius: 7px;
+      background: var(--bg-inset);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      color: var(--text-dim);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-align: center;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition: all 0.15s ease;
+    }
+
+    .flag-badge.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.6);
+      color: #e0f2fe;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.16);
+    }
+
+    .flag-badge.warn.active {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.65);
+      color: #fecaca;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.22);
+    }
+
+    .nav-cargo-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: var(--bg-inset);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 7px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .deck-controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .deck-section-label {
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-top: 2px;
+      margin-bottom: 1px;
+    }
+
+    .deck-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      background: rgba(245, 158, 11, 0.10);
+      color: #fde68a;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .deck-btn-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .deck-state-pill {
+      flex-shrink: 0;
+      font-size: 0.58rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: var(--text-dim);
+    }
+
+    .deck-btn.active-toggle .deck-state-pill {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: rgba(52, 211, 153, 0.68);
+      color: #6ee7b7;
+    }
+
+    .deck-btn.warn.active-toggle .deck-state-pill {
+      background: rgba(239, 68, 68, 0.24);
+      border-color: rgba(248, 113, 113, 0.75);
+      color: #fecaca;
+    }
+
+    .deck-btn:hover {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber-bright);
+      color: #fffbeb;
+    }
+
+    .deck-btn:active {
+      transform: scale(0.98);
+    }
+
+    .deck-btn.active-toggle {
+      border-color: rgba(56, 189, 248, 0.8);
+      background: rgba(56, 189, 248, 0.20);
+      color: #e0f2fe;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .deck-btn.warn.active-toggle {
+      border-color: rgba(239, 68, 68, 0.8);
+      background: rgba(239, 68, 68, 0.20);
+      color: #fecaca;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    /* List & Accordion Views (Ship / System / Engineering / Construction) */
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .filter-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: var(--bg-inset);
+      color: var(--text-dim);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .filter-pill.active {
+      border-color: rgba(56, 189, 248, 0.75);
+      background: rgba(56, 189, 248, 0.16);
+      color: #e0f2fe;
+    }
+
+    .search-box {
+      flex: 1 1 180px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: var(--bg-inset);
+      color: var(--text-main);
+      font-size: 0.8rem;
+    }
+
+    .scroll-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 390px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .list-row {
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: var(--bg-inset);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      font-size: 0.8rem;
+      line-height: 1.35;
+      color: var(--text-main);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .list-row.current {
+      border-color: rgba(245, 158, 11, 0.65);
+      background: rgba(245, 158, 11, 0.11);
+    }
+
+    .list-row.passed {
+      opacity: 0.45;
+    }
+
+    .empty-msg {
+      padding: 16px;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.82rem;
+    }
+
+    .proj-accordion {
+      background: var(--bg-inset);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+
+    .proj-accordion > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .proj-accordion > summary::-webkit-details-marker { display: none; }
+
+    .proj-chev {
+      transition: transform 0.15s ease;
+      color: var(--text-dim);
+    }
+
+    .proj-accordion[open] .proj-chev {
+      transform: rotate(180deg);
+    }
+
+    .commodity-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .commodity-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(13, 21, 37, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 0.76rem;
+    }
+
+    .commodity-row.done { opacity: 0.45; }
+
+    /* ---- ICARUS SYSTEM EXPLORER ---- */
+    .sys-summary-banner {
+      display: grid;
+      grid-template-columns: minmax(180px, 1.3fr) minmax(240px, 2fr) auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 900px) {
+      .sys-summary-banner {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sys-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 6px 10px;
+    }
+
+    .sys-source-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.68rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.1);
+      color: var(--cyan);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .sys-explorer-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 1.15fr) minmax(260px, 1fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 860px) {
+      .sys-explorer-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sys-filter-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: var(--bg-inset);
+      color: var(--text-dim);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sys-filter-pill.active {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .sys-list-scroll {
+      max-height: 410px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-right: 4px;
+    }
+
+    .sys-tree-row {
+      width: 100%;
+      text-align: left;
+      background: rgba(13, 21, 37, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 7px;
+      padding: 7px 10px;
+      color: var(--text-main);
+      font-size: 0.78rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .sys-tree-row:hover {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .sys-tree-row.selected {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.18);
+      box-shadow: inset 3px 0 0 var(--amber);
+    }
+
+    .sys-tree-row.indent-1 {
+      margin-left: 16px;
+      width: calc(100% - 16px);
+    }
+
+    .sys-tree-row.indent-2 {
+      margin-left: 30px;
+      width: calc(100% - 30px);
+      background: rgba(10, 17, 30, 0.9);
+    }
+
+    .sys-row-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .sys-row-name {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sys-row-sub {
+      font-size: 0.69rem;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    .sys-row-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      font-size: 0.7rem;
+      color: var(--text-dim);
+    }
+
+    .sys-mini-tag {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      background: rgba(56, 189, 248, 0.1);
+      color: var(--cyan);
+    }
+
+    .sys-mini-tag.bio {
+      border-color: rgba(34, 197, 94, 0.4);
+      background: rgba(34, 197, 94, 0.12);
+      color: #4ade80;
+    }
+
+    .sys-mini-tag.geo {
+      border-color: rgba(245, 158, 11, 0.4);
+      background: rgba(245, 158, 11, 0.12);
+      color: var(--amber);
+    }
+
+    .sys-mini-tag.pad {
+      border-color: rgba(148, 163, 184, 0.35);
+      background: rgba(148, 163, 184, 0.1);
+      color: var(--text-main);
+    }
+
+    .sys-inspector-box {
+      max-height: 410px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+    }
+
+    .sys-insp-section {
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      padding-top: 8px;
+    }
+
+    .sys-insp-kv {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 6px;
+    }
+
+    .sys-service-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .sys-service-chip {
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 0.7rem;
+      background: var(--bg-inset);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: var(--text-main);
+    }
+
+    /* ---- DEDICATED ROUTE PLOTTER TAB ---- */
+    .plotter-header-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+
+    .plotter-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .plotter-btn {
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.14);
+      color: #e0f2fe;
+      cursor: pointer;
+      transition: background 0.12s ease, opacity 0.12s ease;
+    }
+
+    .plotter-btn:hover { background: rgba(56, 189, 248, 0.24); }
+
+    .plotter-btn.amber {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.14);
+      color: var(--amber);
+    }
+
+    .plotter-btn.danger {
+      border-color: rgba(239, 68, 68, 0.42);
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+    }
+
+    .plotter-table-wrap {
+      overflow-x: auto;
+      max-height: 390px;
+      overflow-y: auto;
+    }
+
+    .plotter-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.77rem;
+    }
+
+    .plotter-table th {
+      text-align: left;
+      padding: 7px 8px;
+      font-size: 0.67rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      position: sticky;
+      top: 0;
+      background: var(--bg-panel);
+      z-index: 1;
+    }
+
+    .plotter-table td {
+      padding: 8px 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      vertical-align: middle;
+    }
+
+    .plotter-row-current {
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .plotter-row-passed {
+      opacity: 0.45;
+    }
+
+    .plotter-copy-btn {
+      margin-left: 6px;
+      padding: 2px 6px;
+      font-size: 0.66rem;
+      border-radius: 4px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: var(--bg-inset);
+      color: var(--cyan);
+      cursor: pointer;
+    }
+
+    /* ---- MATERIALS GRADE PILLS & BADGES ---- */
+    .grade-filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-top: 6px;
+      margin-bottom: 6px;
+    }
+
+    .grade-filter-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: var(--bg-inset);
+      color: var(--text-dim);
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+    }
+
+    .grade-filter-pill.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .mat-grade-badge {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text-dim);
+    }
+
+    .mat-grade-badge.g1 { color: #cbd5e1; border-color: rgba(148, 163, 184, 0.3); }
+    .mat-grade-badge.g2 { color: #86efac; border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.1); }
+    .mat-grade-badge.g3 { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.1); }
+    .mat-grade-badge.g4 { color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.12); }
+    .mat-grade-badge.g5 { color: #f9a8d4; border-color: rgba(244, 114, 182, 0.48); background: rgba(244, 114, 182, 0.14); }
+
+    /* ---- ENGINEERS DIRECTORY & BLUEPRINT PIPS ---- */
+    .eng-scope-bar {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .eng-scope-pill,
+    .eng-cat-pill,
+    .trader-filter-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: var(--bg-inset);
+      color: var(--text-dim);
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .eng-scope-pill.active,
+    .eng-cat-pill.active,
+    .trader-filter-pill.active {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .eng-status-pill {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(148, 163, 184, 0.1);
+      color: var(--text-dim);
+    }
+
+    .eng-status-pill.unlocked {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.14);
+      color: #4ade80;
+    }
+
+    .eng-status-pill.known,
+    .eng-status-pill.invited {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+      color: var(--amber);
+    }
+
+    .eng-bp-group {
+      margin-bottom: 10px;
+    }
+
+    .eng-bp-group-title {
+      font-size: 0.71rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 4px;
+    }
+
+    .eng-bp-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: rgba(13, 21, 37, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 0.74rem;
+      margin-bottom: 3px;
+    }
+
+    .eng-grade-pips {
+      display: inline-flex;
+      gap: 2px;
+      align-items: center;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+    }
+
+    .eng-pip-on { color: var(--amber); }
+    .eng-pip-off { color: rgba(148, 163, 184, 0.28); }
+
+    /* ---- NEARBY MATERIAL TRADERS ---- */
+    .trader-type-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+    }
+
+    .trader-type-pill.raw {
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.42);
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .trader-type-pill.manufactured {
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .trader-type-pill.encoded {
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.42);
+      background: rgba(56, 189, 248, 0.12);
+    }
+  </style>
+</head>
+<body>
+  <div class="bridge-shell">
+    <div id="standbyBanner" class="standby-banner">
+      <span id="standbyText">⏳ Waiting for Elite Dangerous Telemetry...</span>
+      <span id="lastUpdateText" style="font-size: 0.72rem; opacity: 0.85;">STANDBY</span>
+    </div>
+
+    <div class="header-strip">
+      <div class="header-cell">
+        <span class="cell-label">Star System</span>
+        <span class="cell-value" id="valSystem">—</span>
+      </div>
+      <div class="header-cell">
+        <span class="cell-label">Body / Station</span>
+        <span class="cell-value" id="valStation">—</span>
+      </div>
+      <div class="header-cell">
+        <span class="cell-label">Ship</span>
+        <span class="cell-value" id="valShip">—</span>
+      </div>
+      <div class="header-cell">
+        <span class="cell-label">Pad Size</span>
+        <span class="cell-value" id="valPad">—</span>
+      </div>
+      <div class="header-cell">
+        <span class="cell-label">Legal Status</span>
+        <span class="cell-value" id="valLegal">—</span>
+      </div>
+    </div>
+
+    <nav class="icarus-tab-bar" role="tablist" aria-label="Elite Dangerous Panels">
+      <button type="button" class="icarus-tab-btn active" data-tab="bridge">Bridge</button>
+      <button type="button" class="icarus-tab-btn" data-tab="ship">Ship</button>
+      <button type="button" class="icarus-tab-btn" data-tab="system">System</button>
+      <button type="button" class="icarus-tab-btn" data-tab="route">Route Plotter</button>
+      <button type="button" class="icarus-tab-btn" data-tab="engineering">Engineers</button>
+      <button type="button" class="icarus-tab-btn" data-tab="materials">Materials</button>
+      <button type="button" class="icarus-tab-btn" data-tab="construction">Construction</button>
+    </nav>
+
+    <!-- TAB 1: BRIDGE -->
+    <div id="pane-bridge" class="tab-view">
+      <div class="bridge-grid">
+        <div class="panel-card">
+          <h3 class="card-title">Vitals, Fuel &amp; Power Pips</h3>
+          <div class="vital-row">
+            <div class="vital-meta">
+              <span>Hull Integrity</span>
+              <strong id="valHullPct">—</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill fill-hull" id="barHull"></div>
+            </div>
+          </div>
+
+          <div class="vital-row">
+            <div class="vital-meta">
+              <span>Shield Generator</span>
+              <span id="badgeShields" class="shields-pill">—</span>
+            </div>
+          </div>
+
+          <div class="vital-row">
+            <div class="vital-meta">
+              <span>Main Fuel Reserve</span>
+              <strong id="valFuelText">—</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill fill-fuel" id="barFuel"></div>
+            </div>
+          </div>
+
+          <div class="pips-grid">
+            <div class="pip-col">
+              <div class="pip-label">SYS</div>
+              <div class="pip-blocks" id="pipsSys"></div>
+            </div>
+            <div class="pip-col">
+              <div class="pip-label">ENG</div>
+              <div class="pip-blocks" id="pipsEng"></div>
+            </div>
+            <div class="pip-col">
+              <div class="pip-label">WEP</div>
+              <div class="pip-blocks" id="pipsWep"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3 class="card-title">Ship Status Indicators</h3>
+          <div class="flags-grid">
+            <div class="flag-badge" id="flagDocked">Docked</div>
+            <div class="flag-badge" id="flagSupercruise">Supercruise</div>
+            <div class="flag-badge" id="flagGear">Landing Gear</div>
+            <div class="flag-badge warn" id="flagHardpoints">Hardpoints</div>
+            <div class="flag-badge" id="flagScoop">Cargo Scoop</div>
+            <div class="flag-badge" id="flagNightVision">Night Vision</div>
+            <div class="flag-badge warn" id="flagSilent">Silent Running</div>
+            <div class="flag-badge warn" id="flagOverheat">Overheating</div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3 class="card-title">Navigation &amp; Cargo</h3>
+          <div class="nav-cargo-stats">
+            <div class="stat-box">
+              <span class="cell-label">Route Destination</span>
+              <span class="cell-value" id="valRouteDest">—</span>
+            </div>
+            <div class="stat-box">
+              <span class="cell-label">Jumps Remaining</span>
+              <span class="cell-value" id="valRouteJumps">—</span>
+            </div>
+            <div class="stat-box">
+              <span class="cell-label">Cargo Hold</span>
+              <span class="cell-value" id="valCargo">—</span>
+            </div>
+            <div class="stat-box">
+              <span class="cell-label">Max Jump Range</span>
+              <span class="cell-value" id="valJumpRange">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3 class="card-title">Quick Bridge Controls</h3>
+
+          <div class="deck-section-label">Ship State</div>
+          <div class="deck-controls">
+            <button type="button" class="deck-btn" id="btnNightVision" data-phrase="toggle night vision">
+              <span class="deck-btn-label">Night Vision</span>
+              <span class="deck-state-pill">○ OFF</span>
+            </button>
+            <button type="button" class="deck-btn" id="btnLights" data-phrase="toggle ship lights">
+              <span class="deck-btn-label">Ship Lights</span>
+              <span class="deck-state-pill">○ OFF</span>
+            </button>
+            <button type="button" class="deck-btn" id="btnGear" data-phrase="deploy landing gear">
+              <span class="deck-btn-label">Landing Gear</span>
+              <span class="deck-state-pill">○ OFF</span>
+            </button>
+            <button type="button" class="deck-btn" id="btnScoop" data-phrase="toggle cargo scoop">
+              <span class="deck-btn-label">Cargo Scoop</span>
+              <span class="deck-state-pill">○ OFF</span>
+            </button>
+          </div>
+
+          <div class="deck-section-label">Navigation</div>
+          <div class="deck-controls">
+            <button type="button" class="deck-btn" id="btnFsd" data-phrase="frame shift drive">
+              <span class="deck-btn-label">Enable FSD Drive</span>
+              <span class="deck-state-pill">○ OFF</span>
+            </button>
+            <button type="button" class="deck-btn" id="btnSupercruise" data-phrase="enter supercruise">
+              <span class="deck-btn-label">Supercruise</span>
+              <span class="deck-state-pill">○ OFF</span>
+            </button>
+            <button type="button" class="deck-btn" id="btnGalaxyMap" data-phrase="open galaxy map">
+              <span class="deck-btn-label">Galaxy Map</span>
+            </button>
+            <button type="button" class="deck-btn" id="btnSystemMap" data-phrase="open system map">
+              <span class="deck-btn-label">System Map</span>
+            </button>
+            <button type="button" class="deck-btn" id="btnDocking" data-phrase="request docking">
+              <span class="deck-btn-label">Request Docking</span>
+            </button>
+            <button type="button" class="deck-btn" id="btnPlotNextJump" data-phrase="plot next jump">
+              <span class="deck-btn-label">Plot Next Jump</span>
+            </button>
+          </div>
+
+          <div class="deck-section-label">Combat / Heat</div>
+          <div class="deck-controls">
+            <button type="button" class="deck-btn warn" id="btnHardpoints" data-phrase="deploy hardpoints">
+              <span class="deck-btn-label">Deploy Hardpoints</span>
+              <span class="deck-state-pill">○ OFF</span>
+            </button>
+            <button type="button" class="deck-btn warn" id="btnFlightAssist" data-phrase="toggle flight assist">
+              <span class="deck-btn-label">Flight Assist</span>
+              <span class="deck-state-pill">○ OFF</span>
+            </button>
+            <button type="button" class="deck-btn warn" id="btnSilent" data-phrase="silent running">
+              <span class="deck-btn-label">Silent Running</span>
+              <span class="deck-state-pill">○ OFF</span>
+            </button>
+            <button type="button" class="deck-btn" id="btnShieldCell" data-phrase="use shield cell">
+              <span class="deck-btn-label">Use Shield Cell</span>
+            </button>
+            <button type="button" class="deck-btn" id="btnHeatsink" data-phrase="deploy heat sink">
+              <span class="deck-btn-label">Deploy Heatsink</span>
+            </button>
+            <button type="button" class="deck-btn" id="btnChaff" data-phrase="fire chaff">
+              <span class="deck-btn-label">Deploy Chaff</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: SHIP & LOADOUT -->
+    <div id="pane-ship" class="tab-view hidden">
+      <div class="two-col-grid">
+        <div class="panel-card">
+          <h3 class="card-title">Active Loadout &amp; Modules</h3>
+          <div id="shipLoadoutList" class="scroll-list">
+            <div class="empty-msg">No journal Loadout event indexed yet.</div>
+          </div>
+        </div>
+        <div class="panel-card">
+          <h3 class="card-title">Stored Fleet</h3>
+          <div id="shipFleetList" class="scroll-list">
+            <div class="empty-msg">No stored ships indexed yet.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: ICARUS-STYLE SYSTEM EXPLORER -->
+    <div id="pane-system" class="tab-view hidden">
+      <div class="sys-summary-banner">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="sysIntelSystemName" style="font-size:1.05rem;font-weight:700;color:var(--amber);">—</span>
+            <span id="sysIntelSourcePill" class="sys-source-pill">STANDBY</span>
+          </div>
+          <div id="sysIntelCountsLine" class="cell-label" style="margin-top:4px;text-transform:none;letter-spacing:0.02em;">Bodies: — • Stations: — • Settlements: —</div>
+        </div>
+        <div id="sysIntelMetaGrid" class="sys-meta-grid"></div>
+        <div class="plotter-actions-row">
+          <button type="button" class="deck-btn" data-phrase="open galaxy map"><span class="deck-btn-label">Galaxy Map</span></button>
+          <button type="button" class="deck-btn" data-phrase="open system map"><span class="deck-btn-label">System Map</span></button>
+        </div>
+      </div>
+
+      <div class="sys-explorer-grid">
+        <div class="panel-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h3 class="card-title" style="border:none;padding:0;">System Bodies &amp; Ports</h3>
+            <div class="filter-row" style="gap:5px;">
+              <button type="button" class="sys-filter-pill active" data-sys-filter="all">All</button>
+              <button type="button" class="sys-filter-pill" data-sys-filter="bodies">Bodies</button>
+              <button type="button" class="sys-filter-pill" data-sys-filter="stations">Stations &amp; Settlements</button>
+            </div>
+          </div>
+          <input id="sysSearchInput" class="search-input" type="search" placeholder="Search bodies, stations, settlements, services, species..." />
+          <div id="sysTreeList" class="sys-list-scroll">
+            <div class="empty-msg">Jump to a system or wait for ED telemetry / EDSM lookup...</div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3 class="card-title" id="sysInspectorHeader">Inspector</h3>
+          <div id="sysInspectorPane" class="sys-inspector-box">
+            <div class="empty-msg">Select a star, planet, moon, station, or settlement to inspect its telemetry.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: DEDICATED ROUTE PLOTTER (SINGLE ACTIVE ROUTE) -->
+    <div id="pane-route" class="tab-view hidden">
+      <div class="plotter-header-strip">
+        <div style="display:flex;flex-wrap:wrap;gap:22px;align-items:center;">
+          <div>
+            <span class="cell-label">Current Location</span>
+            <div class="cell-value" id="routeLocValue">—</div>
+            <div id="routeShipSub" style="font-size:0.72rem;color:var(--text-dim);">—</div>
+          </div>
+          <div>
+            <span class="cell-label">Active Autopilot Target</span>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
+              <span id="routeModeBadge" class="sys-mini-tag">NONE</span>
+              <span id="routeTargetValue" class="cell-value">—</span>
+            </div>
+          </div>
+        </div>
+        <div class="plotter-actions-row">
+          <button type="button" class="deck-btn" data-phrase="plot next jump"><span class="deck-btn-label">Plot Next Jump</span></button>
+          <button type="button" class="plotter-btn" id="btnRouteCopyNext">Copy Next Hop</button>
+          <button type="button" class="plotter-btn amber" id="btnRouteSkipHop">Skip Hop</button>
+          <button type="button" class="plotter-btn danger" id="btnRouteClear">Clear Active Route</button>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h3 class="card-title" id="routeActiveTitle" style="border:none;padding:0;">Active Route Plotter</h3>
+          <span id="routeSummaryMeta" style="font-size:0.76rem;color:var(--text-dim);">No active route loaded</span>
+        </div>
+        <div id="routeActiveSubBanner" class="stat-box" style="margin:6px 0;font-size:0.78rem;color:var(--text-dim);">
+          No active route plotted. Ask Soleneth or plot a Neutron, Cargo, or Xeno route in Settings.
+        </div>
+        <div class="plotter-table-wrap">
+          <table class="plotter-table">
+            <thead id="routeTableHead"></thead>
+            <tbody id="routeTableBody">
+              <tr><td colspan="5" class="empty-msg">No route plotted yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: ENGINEERS DIRECTORY & BLUEPRINTS INSPECTOR -->
+    <div id="pane-engineering" class="tab-view hidden">
+      <div class="sys-explorer-grid">
+        <div class="panel-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h3 class="card-title" style="border:none;padding:0;">Engineers</h3>
+            <div class="eng-scope-bar">
+              <button type="button" class="eng-scope-pill active" data-eng-scope="all">All</button>
+              <button type="button" class="eng-scope-pill" data-eng-scope="ship">Ship</button>
+              <button type="button" class="eng-scope-pill" data-eng-scope="suit">Suit (Odyssey)</button>
+            </div>
+          </div>
+          <div id="engFilterPills" class="filter-row" style="gap:4px;"></div>
+          <input id="engSearchInput" class="search-input" type="search" placeholder="Search engineers, systems, blueprints..." />
+          <div id="engProgressList" class="sys-list-scroll">
+            <div class="empty-msg">Loading engineer directory...</div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3 class="card-title" id="engInspectorHeader">Engineer Inspector</h3>
+          <div id="engInspectorPane" class="sys-inspector-box">
+            <div class="empty-msg">Select an engineer on the left to view location, unlock requirements, and blueprints.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6: MATERIALS INVENTORY & NEARBY TRADERS -->
+    <div id="pane-materials" class="tab-view hidden">
+      <div class="two-col-grid">
+        <div class="panel-card">
+          <h3 class="card-title">Materials Inventory</h3>
+          <div class="filter-row">
+            <button type="button" class="filter-pill active" data-mat-cat="all">All</button>
+            <button type="button" class="filter-pill" data-mat-cat="raw">Raw</button>
+            <button type="button" class="filter-pill" data-mat-cat="manufactured">Manufactured</button>
+            <button type="button" class="filter-pill" data-mat-cat="encoded">Encoded</button>
+            <input id="matSearchInput" type="search" class="search-box" placeholder="Search materials…" />
+          </div>
+          <div class="grade-filter-row" aria-label="Filter materials by grade">
+            <button type="button" class="grade-filter-pill active" data-mat-grade="all">All Grades</button>
+            <button type="button" class="grade-filter-pill" data-mat-grade="1">G1</button>
+            <button type="button" class="grade-filter-pill" data-mat-grade="2">G2</button>
+            <button type="button" class="grade-filter-pill" data-mat-grade="3">G3</button>
+            <button type="button" class="grade-filter-pill" data-mat-grade="4">G4</button>
+            <button type="button" class="grade-filter-pill" data-mat-grade="5">G5</button>
+          </div>
+          <div id="matList" class="scroll-list" style="max-height:380px;">
+            <div class="empty-msg">No materials indexed yet.</div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h3 class="card-title" style="border:none;padding:0;">Nearby Material Traders</h3>
+            <span id="traderSourcePill" class="sys-source-pill">STANDBY</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0;">
+            <div class="filter-row" style="gap:5px;">
+              <button type="button" class="trader-filter-pill active" data-trader-type="all">All</button>
+              <button type="button" class="trader-filter-pill" data-trader-type="raw">Raw</button>
+              <button type="button" class="trader-filter-pill" data-trader-type="manufactured">Manufactured</button>
+              <button type="button" class="trader-filter-pill" data-trader-type="encoded">Encoded</button>
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.72rem;color:var(--text-dim);cursor:pointer;">
+              <input type="checkbox" id="chkTraderLargePad" /> Large Pad Only
+            </label>
+          </div>
+          <div class="plotter-table-wrap" style="max-height:395px;">
+            <table class="plotter-table">
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Station</th>
+                  <th>Star System</th>
+                  <th>St. Dist</th>
+                  <th>Dist (Ly)</th>
+                </tr>
+              </thead>
+              <tbody id="matTraderList">
+                <tr><td colspan="5" class="empty-msg">Searching nearest Material Traders...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: CONSTRUCTION -->
+    <div id="pane-construction" class="tab-view hidden">
+      <div class="panel-card">
+        <h3 class="card-title">Colonisation Construction Projects</h3>
+        <div id="constructionAccordionList" class="scroll-list" style="max-height: 460px;">
+          <div class="empty-msg">No active construction projects detected.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      let currentFlags = {};
+      let activeTab = 'bridge';
+      let latestStateMsg = { status: 'standby', telemetry: {}, flags: {} };
+      let matFilterCat = 'all';
+      let matFilterGrade = 'all';
+      let matSearchText = '';
+      let traderTypeFilter = 'all';
+      let traderLargePadOnly = false;
+      let engScope = 'all';
+      let engCatFilter = 'all';
+      let engSearchText = '';
+      let selectedEngineerName = null;
+      let sysFilterMode = 'all';
+      let sysSearchText = '';
+      let selectedSysEntityId = null;
+      const expandedProjIds = new Set();
+      const _lastRenderedHtml = new WeakMap();
+
+      function setHtmlIfChanged(el, html) {
+        if (!el) return false;
+        if (_lastRenderedHtml.get(el) === html) return false;
+        _lastRenderedHtml.set(el, html);
+        el.innerHTML = html;
+        return true;
+      }
+
+      const TAB_ALIASES = {
+        bridge: 'bridge',
+        controls: 'bridge',
+        ship: 'ship',
+        loadout: 'ship',
+        cargo: 'ship',
+        inventory: 'ship',
+        system: 'system',
+        nav: 'system',
+        navigation: 'system',
+        route: 'route',
+        plotter: 'route',
+        engineering: 'engineering',
+        engineers: 'engineering',
+        materials: 'materials',
+        traders: 'materials',
+        construction: 'construction',
+        projects: 'construction'
+      };
+
+      const SHIP_TITLE_MAP = {
+        adder: 'Adder', anaconda: 'Anaconda', asp: 'Asp Explorer', asp_scout: 'Asp Scout',
+        belugaliner: 'Beluga Liner', caspian: 'Caspian Explorer', challenger: 'Alliance Challenger',
+        chieftain: 'Alliance Chieftain', cobra_mkiii: 'Cobra Mark III', cobramkiii: 'Cobra Mark III',
+        cobramkiv: 'Cobra Mark IV', cobramkv: 'Cobra Mark V', corsair: 'Corsair',
+        crusader: 'Alliance Crusader', cutter: 'Imperial Cutter', diamondback: 'Diamondback Scout',
+        diamondbackxl: 'Diamondback Explorer', dolphin: 'Dolphin', eagle: 'Eagle',
+        empire_courier: 'Imperial Courier', empire_eagle: 'Imperial Eagle', empire_trader: 'Imperial Clipper',
+        federation_corvette: 'Federal Corvette', federation_dropship: 'Federal Dropship',
+        federation_dropship_mkii: 'Federal Assault Ship', federation_gunship: 'Federal Gunship',
+        ferdelance: 'Fer-de-Lance', hauler: 'Hauler', independant_trader: 'Keelback',
+        krait_light: 'Krait Phantom', krait_mkii: 'Krait Mark II', mamba: 'Mamba',
+        mandalay: 'Mandalay', orca: 'Orca', panther_clipper: 'Panther Clipper',
+        pantherlx: 'Panther Clipper', panthermkii: 'Panther Clipper', python: 'Python',
+        python_nx: 'Python Mark II', sidewinder: 'Sidewinder', type6: 'Type-6 Transporter',
+        type6_military: 'Keelback', type7: 'Type-7 Transporter', type8: 'Type-8 Transporter',
+        type9: 'Type-9 Heavy', type9_military: 'Type-10 Defender', viper: 'Viper Mark III',
+        viper_mkiv: 'Viper Mark IV', vulture: 'Vulture', empire_fighter: 'Imperial Fighter',
+        federation_fighter: 'F63 Condor', independent_fighter: 'Taipan',
+        gdn_hybrid_fighter_v1: 'Trident', gdn_hybrid_fighter_v2: 'Javelin', gdn_hybrid_fighter_v3: 'Lance'
+      };
+
+      function esc(v) {
+        return String(v == null ? '' : v)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatShipType(rawType, displayType) {
+        if (displayType && String(displayType).trim()) {
+          const disp = String(displayType).trim();
+          const dispMapped = SHIP_TITLE_MAP[disp.toLowerCase()];
+          return dispMapped || disp;
+        }
+        const raw = String(rawType || '').trim();
+        if (!raw) return '';
+        const key = raw.toLowerCase();
+        if (SHIP_TITLE_MAP[key]) return SHIP_TITLE_MAP[key];
+        return raw.replace(/_/g, ' ').replace(/\bmk\s*(i+|iv|v|vi+)\b/gi, (_, r) => `Mark ${r.toUpperCase()}`).replace(/\b\w/g, (c) => c.toUpperCase());
+      }
+
+      function switchPanelTab(rawTab) {
+        const key = TAB_ALIASES[String(rawTab || '').trim().toLowerCase()] || 'bridge';
+        activeTab = key;
+        document.querySelectorAll('.icarus-tab-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-tab') === key);
+        });
+        ['bridge', 'ship', 'system', 'route', 'engineering', 'materials', 'construction'].forEach((id) => {
+          const el = document.getElementById(`pane-${id}`);
+          if (el) el.classList.toggle('hidden', id !== key);
+        });
+        renderActiveSecondaryTab();
+      }
+
+      function setToggleButtonState(btnId, isActive, onLabel, offLabel, activePhrase, idlePhrase) {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        const active = Boolean(isActive);
+        btn.classList.toggle('active-toggle', active);
+        const lblEl = btn.querySelector('.deck-btn-label');
+        if (lblEl) {
+          lblEl.textContent = active && onLabel ? onLabel : offLabel;
+        }
+        const pillEl = btn.querySelector('.deck-state-pill');
+        if (pillEl) {
+          pillEl.textContent = active ? '● ON' : '○ OFF';
+        }
+        if (activePhrase && idlePhrase) {
+          btn.dataset.phrase = active ? activePhrase : idlePhrase;
+        }
+      }
+
+      function renderPipColumn(elId, pipsVal) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        const halfPips = Math.max(0, Math.min(8, Math.round((Number(pipsVal) || 0) * 2)));
+        let html = '';
+        for (let i = 0; i < 4; i++) {
+          const fullThreshold = (i + 1) * 2;
+          const halfThreshold = fullThreshold - 1;
+          let cls = 'pip-block';
+          if (halfPips >= fullThreshold) cls += ' lit';
+          else if (halfPips >= halfThreshold) cls += ' half';
+          html += `<span class="${cls}"></span>`;
+        }
+        el.innerHTML = html;
+      }
+
+      function setFlag(id, active) {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('active', Boolean(active));
+      }
+
+      const LOADOUT_SLOT_MAP = {
+        powerplant: 'Power Plant',
+        mainengines: 'Thrusters',
+        frameshiftdrive: 'Frame Shift Drive',
+        lifesupport: 'Life Support',
+        powerdistributor: 'Power Distributor',
+        radar: 'Sensors',
+        fueltank: 'Fuel Tank',
+        armour: 'Bulkheads',
+        planetaryapproachsuite: 'Planetary Approach Suite',
+        cargohatch: 'Cargo Hatch',
+        shipcockpit: 'Cockpit',
+        paintjob: 'Paint Job',
+        weaponcolour: 'Weapon Colour',
+        enginecolour: 'Engine Colour',
+        vesselvoice: 'Voice Pack'
+      };
+
+      const CLASS_RATING_MAP = { '1': 'E', '2': 'D', '3': 'C', '4': 'B', '5': 'A' };
+      const SIZE_WORD_MAP = { tiny: 'Tiny', small: 'Small', medium: 'Medium', large: 'Large', huge: 'Huge' };
+      const MOUNT_WORD_MAP = { fixed: 'Fixed', gimbal: 'Gimballed', gimballed: 'Gimballed', gimbled: 'Gimballed', turret: 'Turreted', turreted: 'Turreted' };
+      const WEAPON_WORD_MAP = {
+        multicannon: 'Multi-Cannon',
+        beamlaser: 'Beam Laser',
+        pulselaser: 'Pulse Laser',
+        pulselaserburst: 'Burst Laser',
+        cannon: 'Cannon',
+        railgun: 'Rail Gun',
+        plasmaaccelerator: 'Plasma Accelerator',
+        fragcannon: 'Fragment Cannon',
+        dumbfiremissilerack: 'Dumbfire Missile Rack',
+        basicmissilerack: 'Seeker Missile Rack',
+        torpedopylon: 'Torpedo Pylon',
+        minelauncher: 'Mine Launcher',
+        abrasionblaster: 'Abrasion Blaster',
+        subsurfacedisplacementmissile: 'Sub-Surface Displacement Missile',
+        seismicchargelauncher: 'Seismic Charge Launcher',
+        mininglaser: 'Mining Laser',
+        atmulticannon: 'AX Multi-Cannon',
+        atdumbfiremissilerack: 'AX Missile Rack'
+      };
+      const INTERNAL_MODULE_MAP = {
+        int_powerplant: 'Power Plant',
+        int_engine: 'Thrusters',
+        int_hyperdrive_overcharge: 'Frame Shift Drive (SCO)',
+        int_hyperdrive: 'Frame Shift Drive',
+        int_lifesupport: 'Life Support',
+        int_powerdistributor: 'Power Distributor',
+        int_sensors: 'Sensors',
+        int_fueltank: 'Fuel Tank',
+        int_shieldgenerator: 'Shield Generator',
+        int_fuelscoop: 'Fuel Scoop',
+        int_guardianfsdbooster: 'Guardian FSD Booster',
+        int_fighterbay: 'Fighter Hangar',
+        int_buggybay: 'Planetary Vehicle Hangar',
+        int_cargorack: 'Cargo Rack',
+        int_corrosionproofcargorack: 'Corrosion Resistant Cargo Rack',
+        int_dronecontrol_collection: 'Collector Limpet Controller',
+        int_dronecontrol_prospector: 'Prospector Limpet Controller',
+        int_dronecontrol_repair: 'Repair Limpet Controller',
+        int_dronecontrol_fueltransfer: 'Fuel Transfer Limpet Controller',
+        int_dronecontrol_multipurpose: 'Multi Limpet Controller',
+        int_dockingcomputer_advanced: 'Advanced Docking Computer',
+        int_dockingcomputer_standard: 'Standard Docking Computer',
+        int_supercruiseassist: 'Supercruise Assist',
+        int_detailedsurfacescanner: 'Detailed Surface Scanner',
+        int_planetapproachsuite_advanced: 'Planetary Approach Suite',
+        int_planetapproachsuite: 'Planetary Approach Suite',
+        int_hullreinforcement: 'Hull Reinforcement Package',
+        int_modulereinforcement: 'Module Reinforcement Package',
+        int_shieldcellbank: 'Shield Cell Bank',
+        int_refinery: 'Refinery',
+        int_fsdinterdictor: 'FSD Interdictor',
+        hpt_shieldbooster: 'Shield Booster',
+        hpt_heatsinklauncher: 'Heat Sink Launcher',
+        hpt_chafflauncher: 'Chaff Launcher',
+        hpt_pointdefence: 'Point Defence',
+        hpt_electroniccountermeasure: 'Electronic Countermeasure',
+        hpt_killwarrantscanner: 'Kill Warrant Scanner',
+        hpt_cargoscanner: 'Cargo Scanner',
+        hpt_manifestscanner: 'Manifest Scanner',
+        hpt_fsdwakescanner: 'Frame Shift Wake Scanner',
+        hpt_causticsinklauncher: 'Caustic Sink Launcher',
+        hpt_xenoscanner: 'Xeno Scanner',
+        hpt_shutdownfieldneutraliser: 'Shutdown Field Neutraliser'
+      };
+      const ARMOUR_GRADE_MAP = {
+        lightweight: 'Lightweight Alloy',
+        reinforced: 'Reinforced Alloy',
+        military: 'Military Grade Composite',
+        mirrored: 'Mirrored Surface Composite',
+        reactive: 'Reactive Surface Composite'
+      };
+
+      function titleWords(str) {
+        return String(str || '')
+          .replace(/_/g, ' ')
+          .replace(/\bmk\s*(i+|iv|v|vi+)\b/gi, (_, r) => `Mark ${r.toUpperCase()}`)
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+      }
+
+      function formatLoadoutSlot(slotRaw) {
+        const clean = String(slotRaw || '').trim();
+        if (!clean) return '';
+        const low = clean.toLowerCase();
+        if (LOADOUT_SLOT_MAP[low]) return LOADOUT_SLOT_MAP[low];
+        const optMatch = clean.match(/^Slot0*(\d+)_Size(\d+)$/i);
+        if (optMatch) return `Size ${optMatch[2]} Slot #${optMatch[1]}`;
+        const numMatch = clean.match(/^([A-Za-z_]+?)(\d+)$/);
+        if (numMatch) {
+          const base = numMatch[1].replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').trim();
+          return `${base} #${numMatch[2]}`;
+        }
+        return clean.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').trim();
+      }
+
+      function formatLoadoutItem(itemRaw) {
+        const clean = String(itemRaw || '').trim();
+        if (!clean) return '';
+        const low = clean.toLowerCase();
+
+        // Armour: e.g. krait_mkii_armour_reactive
+        const armourMatch = low.match(/_armour_(lightweight|reinforced|military|mirrored|reactive)$/);
+        if (armourMatch && ARMOUR_GRADE_MAP[armourMatch[1]]) {
+          return ARMOUR_GRADE_MAP[armourMatch[1]];
+        }
+
+        // Size / Class / Special Shield Variant modules
+        const sizeMatch = low.match(/_size(\d+)/);
+        const classMatch = low.match(/_class(\d+)/);
+        if (sizeMatch || INTERNAL_MODULE_MAP[low]) {
+          let baseKey = low
+            .replace(/_size\d+/g, '')
+            .replace(/_class\d+/g, '')
+            .replace(/_(fast|strong)$/g, '');
+          let modName = INTERNAL_MODULE_MAP[baseKey];
+          if (modName) {
+            if (low.endsWith('_fast') && baseKey === 'int_shieldgenerator') modName = 'Bi-Weave Shield Generator';
+            if (low.endsWith('_strong') && baseKey === 'int_shieldgenerator') modName = 'Prismatic Shield Generator';
+            const sizeNum = sizeMatch ? sizeMatch[1] : '';
+            const rating = classMatch ? (CLASS_RATING_MAP[classMatch[1]] || '') : '';
+            if (sizeNum && rating) return `${sizeNum}${rating} ${modName}`;
+            if (sizeNum && baseKey.includes('guardian')) return `${sizeNum}H ${modName}`;
+            if (sizeNum) return `Size ${sizeNum} ${modName}`;
+            return modName;
+          }
+        }
+
+        // Weapons: e.g. hpt_multicannon_gimbal_large
+        if (low.startsWith('hpt_')) {
+          const parts = low.slice(4).split('_').filter(Boolean);
+          let sizeWord = '';
+          let mountWord = '';
+          const rem = [];
+          parts.forEach((p) => {
+            if (!sizeWord && SIZE_WORD_MAP[p]) sizeWord = SIZE_WORD_MAP[p];
+            else if (!mountWord && MOUNT_WORD_MAP[p]) mountWord = MOUNT_WORD_MAP[p];
+            else rem.push(WEAPON_WORD_MAP[p] || titleWords(p));
+          });
+          const assembled = [sizeWord, mountWord, ...rem].filter(Boolean).join(' ');
+          if (assembled) return assembled;
+        }
+
+        // Cosmetics & misc ship parts
+        if (low === 'modularcargobaydoor') return 'Standard Cargo Hatch';
+        if (low.endsWith('_cockpit')) return `${formatShipType(low.replace(/_cockpit$/, ''), '')} Cockpit`;
+        if (low.startsWith('paintjob_')) {
+          let rest = low.slice('paintjob_'.length);
+          for (const shipKey of Object.keys(SHIP_TITLE_MAP)) {
+            if (rest.startsWith(shipKey + '_')) {
+              return `${SHIP_TITLE_MAP[shipKey]} ${titleWords(rest.slice(shipKey.length + 1))}`;
+            }
+          }
+          return titleWords(rest);
+        }
+        if (low.startsWith('decal_')) return titleWords(low.slice(6));
+        if (low.startsWith('voicepack_')) return titleWords(low.slice(10));
+        if (low.startsWith('weaponcustomisation_')) return titleWords(low.slice(20));
+        if (low.startsWith('enginecustomisation_')) return titleWords(low.slice(20));
+        if (low.startsWith('nameplate_')) return titleWords(low.slice(10));
+
+        return titleWords(clean);
+      }
+
+      function formatLoadoutEntry(line) {
+        const raw = String(line || '').trim();
+        if (!raw) return '';
+        let body = raw;
+        let engSuffix = '';
+        const engMatch = raw.match(/\s*(\([^()]+\))\s*$/);
+        if (engMatch) {
+          engSuffix = ` ${engMatch[1]}`;
+          body = raw.slice(0, engMatch.index).trim();
+        }
+        const colonIdx = body.indexOf(': ');
+        if (colonIdx === -1) return raw;
+        const slotFmt = formatLoadoutSlot(body.slice(0, colonIdx));
+        const itemFmt = formatLoadoutItem(body.slice(colonIdx + 2));
+        return `${slotFmt}: ${itemFmt}${engSuffix}`;
+      }
+
+      function formatFleetEntry(line) {
+        const raw = String(line || '').trim();
+        const m = raw.match(/^([a-z0-9_]+)(\s+(?:"|—).*)$/);
+        if (m && SHIP_TITLE_MAP[m[1].toLowerCase()]) {
+          return `${SHIP_TITLE_MAP[m[1].toLowerCase()]}${m[2]}`;
+        }
+        return raw;
+      }
+
+      function renderShipTab(t) {
+        const lp = t.local_profile_panels || {};
+        const loadoutEl = document.getElementById('shipLoadoutList');
+        const fleetEl = document.getElementById('shipFleetList');
+        if (loadoutEl) {
+          const items = Array.isArray(lp.loadout) ? lp.loadout : [];
+          loadoutEl.innerHTML = items.length
+            ? items.map((line) => `<div class="list-row"><span>${esc(formatLoadoutEntry(line))}</span></div>`).join('')
+            : '<div class="empty-msg">No journal Loadout event indexed yet.</div>';
+        }
+        if (fleetEl) {
+          const items = Array.isArray(lp.fleet) ? lp.fleet : [];
+          fleetEl.innerHTML = items.length
+            ? items.map((line) => `<div class="list-row"><span>${esc(formatFleetEntry(line))}</span></div>`).join('')
+            : '<div class="empty-msg">No stored ships indexed yet.</div>';
+        }
+      }
+
+      function postAction(action, payload) {
+        const reqId = `ed-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        window.parent.postMessage({
+          type: 'soleneth:action',
+          request_id: reqId,
+          action,
+          payload: payload || {}
+        }, '*');
+      }
+
+      function formatTempK(tempK) {
+        const k = Number(tempK);
+        if (!Number.isFinite(k) || k <= 0) return '—';
+        const c = Math.round(k - 273.15);
+        const f = Math.round((k - 273.15) * 9 / 5 + 32);
+        return `${Math.round(k)} K (${c}°C / ${f}°F)`;
+      }
+
+      function renderInspectorBody(body, allBodies, selectCb) {
+        const hdr = document.getElementById('sysInspectorHeader');
+        const insp = document.getElementById('sysInspectorPane');
+        if (!insp) return;
+        const kindTag = String(body.kind || 'planet').toUpperCase();
+        const sub = body.spectral_class || body.subtype || body.type || '';
+        if (hdr) hdr.textContent = `${kindTag} INSPECTOR`;
+
+        const parts = [];
+        parts.push(`
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="sys-mini-tag">${esc(kindTag)}</span>
+              <span style="font-size:1rem;font-weight:700;color:var(--text-main);">${esc(body.name || '—')}</span>
+            </div>
+            <div class="cell-label" style="margin-top:3px;color:var(--amber);">${esc(sub || 'Celestial Body')}</div>
+          </div>
+        `);
+
+        const metrics = [];
+        if (body.distance_ls != null) metrics.push(['Distance Arrival', `${Math.round(Number(body.distance_ls)).toLocaleString()} Ls`]);
+        if (body.kind !== 'star') metrics.push(['Landable', body.landable ? 'Yes' : 'No']);
+        if (body.gravity_g != null) metrics.push(['Gravity', `${Number(body.gravity_g).toFixed(2)} g`]);
+        if (body.temp_k != null) metrics.push(['Temperature', formatTempK(body.temp_k)]);
+        if (body.radius_km != null) metrics.push(['Radius', `${Math.round(Number(body.radius_km)).toLocaleString()} km`]);
+        if (body.terraform_state) metrics.push(['Terraform State', body.terraform_state]);
+        if (body.atmosphere) metrics.push(['Atmosphere', body.atmosphere]);
+        if (body.volcanism) metrics.push(['Volcanism', body.volcanism]);
+
+        if (metrics.length) {
+          parts.push(`
+            <div class="sys-insp-section">
+              <div class="cell-label" style="margin-bottom:6px;">Environment &amp; Telemetry</div>
+              <div class="sys-insp-kv">
+                ${metrics.map(([k, v]) => `<div class="stat-box"><span class="cell-label">${esc(k)}</span><span class="cell-value" style="font-size:0.78rem;">${esc(v)}</span></div>`).join('')}
+              </div>
+            </div>
+          `);
+        }
+
+        const bioCnt = Number(body.bio_signals || 0);
+        const geoCnt = Number(body.geo_signals || 0);
+        const species = Array.isArray(body.bio_species) ? body.bio_species : [];
+        const sigs = Array.isArray(body.signals_detail) ? body.signals_detail : [];
+        if (bioCnt > 0 || geoCnt > 0 || species.length || sigs.length) {
+          const bioList = species.length
+            ? `<div class="sys-service-wrap" style="margin-top:6px;">${species.map((sp) => `<span class="sys-service-chip" style="border-color:rgba(34,197,94,0.4);color:#86efac;">🌱 ${esc(sp)}</span>`).join('')}</div>`
+            : '';
+          const otherSigs = sigs.length
+            ? `<div class="sys-service-wrap" style="margin-top:6px;">${sigs.map((s) => {
+                const label = typeof s === 'string'
+                  ? s
+                  : `${s.type || s.Type || 'Signal'}: ${s.count != null ? s.count : (s.Count || 1)}`;
+                return `<span class="sys-service-chip">${esc(label)}</span>`;
+              }).join('')}</div>`
+            : '';
+          parts.push(`
+            <div class="sys-insp-section">
+              <div class="cell-label" style="margin-bottom:5px;">Signals (${bioCnt} Biological • ${geoCnt} Geological)</div>
+              ${bioList}
+              ${otherSigs}
+            </div>
+          `);
+        }
+
+        const bodyStations = Array.isArray(body.stations) ? body.stations : [];
+        if (bodyStations.length) {
+          parts.push(`
+            <div class="sys-insp-section">
+              <div class="cell-label" style="margin-bottom:5px;">Stations &amp; Settlements (${bodyStations.length})</div>
+              <div style="display:flex;flex-direction:column;gap:4px;">
+                ${bodyStations.map((st) => `
+                  <button type="button" class="sys-tree-row" data-inspect-id="${esc(st.id || '')}">
+                    <span class="sys-row-left">
+                      <span>${st.is_settlement ? '🏭' : '🛰️'}</span>
+                      <span class="sys-row-name">${esc(st.name || '')}</span>
+                    </span>
+                    <span class="sys-row-badges">
+                      <span class="sys-mini-tag pad">${esc(st.max_pad || 'L')}</span>
+                      <span>${esc(st.type || '')}</span>
+                    </span>
+                  </button>`).join('')}
+              </div>
+            </div>
+          `);
+        }
+
+        const comp = body.composition && typeof body.composition === 'object' ? Object.entries(body.composition).filter(([, v]) => Number(v) > 0) : [];
+        if (comp.length) {
+          parts.push(`
+            <div class="sys-insp-section">
+              <div class="cell-label" style="margin-bottom:5px;">Surface Composition</div>
+              <div class="sys-service-wrap">
+                ${comp.map(([k, v]) => `<span class="sys-service-chip">${esc(k)}: ${Number(v).toFixed(1)}%</span>`).join('')}
+              </div>
+            </div>
+          `);
+        }
+
+        const mats = Array.isArray(body.materials) ? body.materials : [];
+        if (mats.length) {
+          parts.push(`
+            <div class="sys-insp-section">
+              <div class="cell-label" style="margin-bottom:5px;">Materials</div>
+              <div class="sys-service-wrap">
+                ${mats.map((m) => `<span class="sys-service-chip">${esc(m.name || '')}: ${Number(m.pct || 0).toFixed(1)}%</span>`).join('')}
+              </div>
+            </div>
+          `);
+        }
+
+        const rings = Array.isArray(body.rings) ? body.rings : [];
+        if (rings.length) {
+          parts.push(`
+            <div class="sys-insp-section">
+              <div class="cell-label" style="margin-bottom:5px;">Rings</div>
+              <div class="sys-service-wrap">
+                ${rings.map((r) => `<span class="sys-service-chip">◎ ${esc(r.name || 'Ring')} (${esc(r.class || '')})</span>`).join('')}
+              </div>
+            </div>
+          `);
+        }
+
+        setHtmlIfChanged(insp, parts.join(''));
+      }
+
+      function renderInspectorStation(st) {
+        const hdr = document.getElementById('sysInspectorHeader');
+        const insp = document.getElementById('sysInspectorPane');
+        if (!insp) return;
+        const kindLabel = st.is_settlement ? 'PLANETARY SETTLEMENT' : (st.is_planetary ? 'SURFACE PORT' : 'ORBITAL STATION');
+        if (hdr) hdr.textContent = `${kindLabel} INSPECTOR`;
+
+        const kvs = [
+          ['Type', st.type || '—'],
+          ['Parent Body', st.body_name || '—'],
+          ['Distance Arrival', st.distance_ls != null ? `${Math.round(Number(st.distance_ls)).toLocaleString()} Ls` : '—'],
+          ['Max Pad Size', st.max_pad || '—'],
+          ['Allegiance', st.allegiance || '—'],
+          ['Government', st.government || '—'],
+          ['Economy', st.economy || '—'],
+        ];
+        const services = Array.isArray(st.services) ? st.services : [];
+        setHtmlIfChanged(insp, `
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="sys-mini-tag">${esc(kindLabel)}</span>
+              <span style="font-size:1rem;font-weight:700;color:var(--text-main);">${esc(st.name || '—')}</span>
+            </div>
+          </div>
+          <div class="sys-insp-section">
+            <div class="cell-label" style="margin-bottom:6px;">Facility Details</div>
+            <div class="sys-insp-kv">
+              ${kvs.map(([k, v]) => `<div class="stat-box"><span class="cell-label">${esc(k)}</span><span class="cell-value" style="font-size:0.78rem;">${esc(v)}</span></div>`).join('')}
+            </div>
+          </div>
+          <div class="sys-insp-section">
+            <div class="cell-label" style="margin-bottom:5px;">Services (${services.length})</div>
+            ${services.length
+              ? `<div class="sys-service-wrap">${services.map((svc) => `<span class="sys-service-chip">${esc(svc)}</span>`).join('')}</div>`
+              : '<div class="cell-label">No services listed in EDSM / Journal telemetry.</div>'}
+          </div>
+        `);
+      }
+
+      function renderSystemTab(t) {
+        const intel = (t && t.system_intel) || {};
+        const sysName = intel.star_system || t.star_system || 'Unknown';
+        const info = intel.system_info || {};
+        const bodies = Array.isArray(intel.bodies) ? intel.bodies : [];
+        const stations = Array.isArray(intel.stations) ? intel.stations : [];
+
+        const nameEl = document.getElementById('sysIntelSystemName');
+        const srcEl = document.getElementById('sysIntelSourcePill');
+        const cntEl = document.getElementById('sysIntelCountsLine');
+        const metaEl = document.getElementById('sysIntelMetaGrid');
+        const listEl = document.getElementById('sysTreeList');
+        const inspEl = document.getElementById('sysInspectorPane');
+
+        if (nameEl) nameEl.textContent = sysName;
+        if (srcEl) {
+          srcEl.textContent = intel.loading ? 'SYNCING EDSM...' : String(intel.source || 'STANDBY').toUpperCase();
+        }
+        if (cntEl) {
+          const totalBodies = intel.body_count != null ? intel.body_count : bodies.length;
+          const stCount = intel.station_count != null ? intel.station_count : stations.filter((s) => !s.is_settlement).length;
+          const setCount = intel.settlement_count != null ? intel.settlement_count : stations.filter((s) => s.is_settlement).length;
+          cntEl.textContent = `Bodies: ${bodies.length}/${totalBodies} • Stations: ${stCount} • Settlements: ${setCount}`;
+        }
+        if (metaEl) {
+          const hasSysInfo = Object.keys(info).length > 0;
+          const powerTxt = info.controlling_power
+            ? (info.power_state ? `${info.controlling_power} (${info.power_state})` : info.controlling_power)
+            : (info.power_state || (hasSysInfo ? 'Unoccupied' : '—'));
+          const metaPairs = [
+            ['Allegiance', info.allegiance || '—'],
+            ['Government', info.government || '—'],
+            ['Economy', info.economy || '—'],
+            ['Security', info.security || '—'],
+            ['Population', info.population != null ? Number(info.population).toLocaleString() : '—'],
+            ['Controlling Faction', info.controlling_faction || '—'],
+            ['Powerplay', powerTxt],
+          ];
+          setHtmlIfChanged(metaEl, metaPairs.map(([k, v]) => `
+            <div>
+              <span class="cell-label">${esc(k)}</span>
+              <div style="font-size:0.78rem;font-weight:600;color:var(--text-main);">${esc(v)}</div>
+            </div>`).join(''));
+        }
+
+        const q = sysSearchText.trim().toLowerCase();
+        const stationMatches = (st) => {
+          if (!q) return true;
+          const blob = [st.name, st.type, st.body_name, st.economy, ...(st.services || [])].join(' ').toLowerCase();
+          return blob.includes(q);
+        };
+        const bodyMatches = (b) => {
+          if (!q) return true;
+          const stBlob = (b.stations || []).map((s) => `${s.name} ${s.type}`).join(' ');
+          const blob = [b.name, b.type, b.subtype, b.spectral_class, ...(b.bio_species || []), stBlob].join(' ').toLowerCase();
+          return blob.includes(q);
+        };
+
+        const entityById = new Map();
+        bodies.forEach((b) => {
+          if (b && b.id) entityById.set(b.id, { kind: 'body', data: b });
+          (b.stations || []).forEach((s) => {
+            if (s && s.id) entityById.set(s.id, { kind: 'station', data: s });
+          });
+        });
+        stations.forEach((s) => {
+          if (s && s.id) entityById.set(s.id, { kind: 'station', data: s });
+        });
+
+        const selectEntity = (id) => {
+          selectedSysEntityId = id;
+          renderSystemTab((latestStateMsg && latestStateMsg.telemetry) || {});
+        };
+
+        if (!selectedSysEntityId || !entityById.has(selectedSysEntityId)) {
+          const dockedName = String(t.station || '').trim().toLowerCase();
+          const dockedMatch = dockedName ? stations.find((s) => String(s.name || '').trim().toLowerCase() === dockedName) : null;
+          if (dockedMatch) selectedSysEntityId = dockedMatch.id;
+          else if (bodies.length) selectedSysEntityId = bodies[0].id;
+          else if (stations.length) selectedSysEntityId = stations[0].id;
+          else selectedSysEntityId = null;
+        }
+
+        if (listEl) {
+          const rows = [];
+          if (sysFilterMode === 'stations') {
+            const filtered = stations.filter(stationMatches);
+            filtered.forEach((st) => {
+              const sel = selectedSysEntityId === st.id ? 'selected' : '';
+              rows.push(`
+                <button type="button" class="sys-tree-row ${sel}" data-sys-id="${esc(st.id)}">
+                  <span class="sys-row-left">
+                    <span>${st.is_settlement ? '🏭' : '🛰️'}</span>
+                    <span class="sys-row-name">${esc(st.name || '')}</span>
+                    <span class="sys-row-sub">${esc(st.body_name || st.type || '')}</span>
+                  </span>
+                  <span class="sys-row-badges">
+                    <span class="sys-mini-tag pad">${esc(st.max_pad || 'L')}</span>
+                    <span>${st.distance_ls != null ? `${Math.round(Number(st.distance_ls)).toLocaleString()} Ls` : ''}</span>
+                  </span>
+                </button>`);
+            });
+          } else {
+            const shownStationIds = new Set();
+            bodies.filter(bodyMatches).forEach((b) => {
+              const isMoon = b.kind === 'moon';
+              const icon = b.kind === 'star' ? '☀️' : (isMoon ? '🌑' : '🪐');
+              const indent = isMoon ? 'indent-1' : '';
+              const sel = selectedSysEntityId === b.id ? 'selected' : '';
+              const bioBadge = Number(b.bio_signals || 0) > 0 ? `<span class="sys-mini-tag bio">🌱 ${b.bio_signals}</span>` : '';
+              const geoBadge = Number(b.geo_signals || 0) > 0 ? `<span class="sys-mini-tag geo">🌋 ${b.geo_signals}</span>` : '';
+              const landBadge = b.landable ? `<span class="sys-mini-tag">🛬</span>` : '';
+              const ringBadge = Array.isArray(b.rings) && b.rings.length ? `<span class="sys-mini-tag">◎</span>` : '';
+              const distStr = b.distance_ls != null ? `${Math.round(Number(b.distance_ls)).toLocaleString()} Ls` : '';
+              rows.push(`
+                <button type="button" class="sys-tree-row ${indent} ${sel}" data-sys-id="${esc(b.id)}">
+                  <span class="sys-row-left">
+                    <span>${icon}</span>
+                    <span class="sys-row-name">${esc(b.name || '')}</span>
+                    <span class="sys-row-sub">${esc(b.spectral_class || b.subtype || b.type || '')}</span>
+                  </span>
+                  <span class="sys-row-badges">
+                    ${landBadge}${bioBadge}${geoBadge}${ringBadge}
+                    <span>${esc(distStr)}</span>
+                  </span>
+                </button>`);
+              if (sysFilterMode === 'all' && Array.isArray(b.stations) && b.stations.length) {
+                b.stations.filter(stationMatches).forEach((st) => {
+                  shownStationIds.add(st.id);
+                  const stSel = selectedSysEntityId === st.id ? 'selected' : '';
+                  const stIndent = isMoon ? 'indent-2' : 'indent-1';
+                  rows.push(`
+                    <button type="button" class="sys-tree-row ${stIndent} ${stSel}" data-sys-id="${esc(st.id)}">
+                      <span class="sys-row-left">
+                        <span>↳ ${st.is_settlement ? '🏭' : '🛰️'}</span>
+                        <span class="sys-row-name">${esc(st.name || '')}</span>
+                        <span class="sys-row-sub">${esc(st.type || '')}</span>
+                      </span>
+                      <span class="sys-row-badges">
+                        <span class="sys-mini-tag pad">${esc(st.max_pad || 'L')}</span>
+                      </span>
+                    </button>`);
+                });
+              }
+            });
+            if (sysFilterMode === 'all') {
+              const orphans = stations.filter((s) => !shownStationIds.has(s.id) && stationMatches(s));
+              orphans.forEach((st) => {
+                const stSel = selectedSysEntityId === st.id ? 'selected' : '';
+                rows.push(`
+                  <button type="button" class="sys-tree-row ${stSel}" data-sys-id="${esc(st.id)}">
+                    <span class="sys-row-left">
+                      <span>${st.is_settlement ? '🏭' : '🛰️'}</span>
+                      <span class="sys-row-name">${esc(st.name || '')}</span>
+                      <span class="sys-row-sub">${esc(st.type || '')}</span>
+                    </span>
+                    <span class="sys-row-badges">
+                      <span class="sys-mini-tag pad">${esc(st.max_pad || 'L')}</span>
+                      <span>${st.distance_ls != null ? `${Math.round(Number(st.distance_ls)).toLocaleString()} Ls` : ''}</span>
+                    </span>
+                  </button>`);
+              });
+            }
+          }
+          const listHtml = rows.length
+            ? rows.join('')
+            : `<div class="empty-msg">${intel.loading ? 'Querying EDSM system data...' : 'No matching bodies, stations, or settlements in current telemetry.'}</div>`;
+          setHtmlIfChanged(listEl, listHtml);
+        }
+
+        if (inspEl) {
+          const picked = selectedSysEntityId ? entityById.get(selectedSysEntityId) : null;
+          if (!picked) {
+            const hdr = document.getElementById('sysInspectorHeader');
+            if (hdr) hdr.textContent = 'Inspector';
+            setHtmlIfChanged(inspEl, '<div class="empty-msg">Select a body, station, or settlement to view detailed telemetry.</div>');
+          } else if (picked.kind === 'body') {
+            renderInspectorBody(picked.data, bodies, selectEntity);
+          } else {
+            renderInspectorStation(picked.data);
+          }
+        }
+      }
+
+      function renderRouteTab(t) {
+        const plotter = (t && t.plotter) || {};
+        const pTele = plotter.telemetry || {};
+        const activeType = plotter.active_route_type || null;
+        const route = activeType && plotter.routes ? plotter.routes[activeType] : null;
+        const hops = route && Array.isArray(route.hops) ? route.hops : [];
+        const curIdx = Number((route && route.current_hop_index) || 0);
+        const curHop = (curIdx >= 0 && curIdx < hops.length) ? hops[curIdx] : null;
+
+        const locEl = document.getElementById('routeLocValue');
+        const shipSubEl = document.getElementById('routeShipSub');
+        const modeBadgeEl = document.getElementById('routeModeBadge');
+        const targetEl = document.getElementById('routeTargetValue');
+        const titleEl = document.getElementById('routeActiveTitle');
+        const metaEl = document.getElementById('routeSummaryMeta');
+        const bannerEl = document.getElementById('routeActiveSubBanner');
+        const theadEl = document.getElementById('routeTableHead');
+        const tbodyEl = document.getElementById('routeTableBody');
+
+        const sysName = pTele.star_system || t.star_system || 'Unknown';
+        const dockedTxt = pTele.docked && pTele.station ? ` @ ${pTele.station}` : '';
+        if (locEl) locEl.textContent = `${sysName}${dockedTxt}`;
+        if (shipSubEl) {
+          const pad = pTele.ship_pad_size || t.ship_pad_size || '—';
+          const rng = typeof (pTele.max_jump_range ?? t.max_jump_range) === 'number'
+            ? `${Number(pTele.max_jump_range ?? t.max_jump_range).toFixed(1)} ly`
+            : '—';
+          const ship = pTele.ship_name || t.ship_name || pTele.ship_type || t.ship_type || 'Ship';
+          shipSubEl.textContent = `${ship} • Pad ${pad} • Max Jump ${rng}`;
+        }
+
+        const modeInfo = {
+          neutron: { badge: '⚡ NEUTRON', title: '⚡ NEUTRON SUPERHIGHWAY — Long-range FSD supercharge routing' },
+          cargo: { badge: '📦 CARGO', title: '📦 CARGO VECTOR — Trade Route Planner' },
+          xeno: { badge: '🧬 XENO', title: '🧬 XENO-SURVEY — Exobiology Plotter' }
+        };
+
+        if (!activeType || !route || !hops.length) {
+          if (modeBadgeEl) modeBadgeEl.textContent = 'NONE';
+          if (targetEl) targetEl.textContent = '—';
+          if (titleEl) titleEl.textContent = 'Active Route Plotter';
+          if (metaEl) metaEl.textContent = 'No active route loaded';
+          if (bannerEl) {
+            bannerEl.textContent = 'No active route plotted. Ask Soleneth ("Plot a neutron route to Colonia", "Plot a 5-hop cargo trade route", or "Plot an exobiology survey route") or use the Settings Route Plotter.';
+          }
+          setHtmlIfChanged(theadEl, '');
+          setHtmlIfChanged(tbodyEl, '<tr><td colspan="5" class="empty-msg">No active route plotted yet.</td></tr>');
+          return;
+        }
+
+        const info = modeInfo[activeType] || { badge: activeType.toUpperCase(), title: `${activeType.toUpperCase()} ROUTE` };
+        if (modeBadgeEl) modeBadgeEl.textContent = info.badge;
+        if (targetEl) {
+          const nextLabel = curHop
+            ? `${curHop.system || ''}${curHop.station ? ` → ${curHop.station}` : (curHop.body ? ` • ${curHop.body}` : '')}`
+            : 'Completed';
+          targetEl.textContent = nextLabel;
+        }
+        if (titleEl) titleEl.textContent = info.title;
+        const remCount = Math.max(0, hops.length - curIdx);
+        if (metaEl) metaEl.textContent = `${remCount} of ${hops.length} hops remaining`;
+
+        if (bannerEl) {
+          if (activeType === 'neutron') {
+            const remLy = route.remaining_ly != null ? `${Math.round(Number(route.remaining_ly)).toLocaleString()} LY remaining` : '';
+            bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Destination'} (${route.total_jumps || hops.length} jumps${remLy ? ` • ${remLy}` : ''})`;
+          } else if (activeType === 'cargo') {
+            const estP = route.est_total_profit != null ? `Est. Total Profit: ${Number(route.est_total_profit).toLocaleString()} Cr` : 'Trade Loop';
+            bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Destination'} • ${estP}`;
+          } else {
+            const estV = route.est_survey_value != null ? `Est. Survey Value: ${Number(route.est_survey_value).toLocaleString()} Cr` : 'Exobiology Survey';
+            bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Destination'} • ${estV}`;
+          }
+        }
+
+        if (theadEl) {
+          if (activeType === 'neutron') {
+            setHtmlIfChanged(theadEl, '<tr><th>Status</th><th>System Name</th><th>Star Type</th><th>Jump Dist (LY)</th><th>Remaining (LY)</th></tr>');
+          } else if (activeType === 'cargo') {
+            setHtmlIfChanged(theadEl, '<tr><th>Status</th><th>System</th><th>Station / Settlement</th><th>Buy Manifest</th><th>Est. Profit</th></tr>');
+          } else {
+            setHtmlIfChanged(theadEl, '<tr><th>Status</th><th>System</th><th>Planet / Body</th><th>Target Exobiology &amp; Est. Payout</th><th>Samples</th></tr>');
+          }
+        }
+
+        if (tbodyEl) {
+          const tbodyHtml = hops.map((h, idx) => {
+            const isPast = idx < curIdx || h.status === 'completed' || h.status === 'passed';
+            const isCur = idx === curIdx || h.status === 'current';
+            const rowCls = isPast ? 'plotter-row-passed' : (isCur ? 'plotter-row-current' : '');
+            const statusTag = isPast ? '✓ DONE' : (isCur ? '▶ CURRENT' : `#${idx + 1}`);
+            const sysCell = `${esc(h.system || '')} <button type="button" class="plotter-copy-btn" data-copy-sys="${esc(h.system || '')}" title="Copy system name">Copy</button>`;
+
+            if (activeType === 'neutron') {
+              const star = String(h.star_type || 'Unknown');
+              const isNeutron = star.toLowerCase().includes('neutron');
+              const isFuel = ['K', 'G', 'B', 'F', 'O', 'A', 'M'].some((c) => star.toUpperCase().startsWith(c));
+              const badge = isNeutron
+                ? `<span class="sys-mini-tag" style="color:var(--cyan);">⚡ ${esc(star)}</span>`
+                : (isFuel ? `<span class="sys-mini-tag bio">⛽ ${esc(star)}</span>` : `<span>${esc(star)}</span>`);
+              const jDist = h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)}` : '—';
+              const rDist = h.remaining_ly != null ? `${Number(h.remaining_ly).toFixed(1)}` : '—';
+              return `<tr class="${rowCls}"><td>${statusTag}</td><td>${sysCell}</td><td>${badge}</td><td>${jDist}</td><td>${rDist}</td></tr>`;
+            }
+
+            if (activeType === 'cargo') {
+              const facBadge = h.facility_type === 'settlement' ? '🏭' : '🛰️';
+              const stnType = h.station_type_label || (h.facility_type === 'settlement' ? 'Settlement' : 'Starport');
+              const padTxt = h.pad_size || 'M';
+              const distTxt = h.distance_ls != null ? ` · ${Math.round(Number(h.distance_ls)).toLocaleString()} Ls` : '';
+              const stCell = `<div>${facBadge} <strong>${esc(h.station || '—')}</strong></div><div style="font-size:0.68rem;color:var(--text-dim);">${esc(stnType)} · Pad ${esc(padTxt)}${esc(distTxt)}</div>`;
+              const manCell = h.is_final_destination
+                ? '<strong>SELL ALL (Final Destination)</strong>'
+                : esc(h.buy_manifest_text || '—');
+              const profCell = Number(h.est_profit || 0) > 0 ? `${Number(h.est_profit).toLocaleString()} Cr` : '—';
+              return `<tr class="${rowCls}"><td>${statusTag}</td><td>${sysCell}</td><td>${stCell}</td><td>${manCell}</td><td>${profCell}</td></tr>`;
+            }
+
+            const ffBadge = h.first_footfall_bonus ? '<span class="sys-mini-tag bio">★ 5x FF</span> ' : '';
+            const bodyCell = `${ffBadge}${esc(h.body || '—')}`;
+            const targets = Array.isArray(h.targets) ? h.targets : [];
+            const tgtCell = targets.length
+              ? targets.map((tg) => `${esc(tg.species || '')} (${tg.value != null ? `${(Number(tg.value) / 1e6).toFixed(1)}M` : '—'})`).join(', ')
+              : '—';
+            const smpCell = `${Number(h.samples_done || 0)} / ${Number(h.samples_required || 3)}`;
+            return `<tr class="${rowCls}"><td>${statusTag}</td><td>${sysCell}</td><td>${bodyCell}</td><td>${tgtCell}</td><td>${smpCell}</td></tr>`;
+          }).join('');
+          setHtmlIfChanged(tbodyEl, tbodyHtml);
+        }
+      }
+
+      const ED_MATERIAL_GRADES = {
+        // Raw (G1-G4)
+        carbon: 1, iron: 1, nickel: 1, phosphorus: 1, sulphur: 1, sulfur: 1, lead: 1, rhenium: 1,
+        arsenic: 2, chromium: 2, germanium: 2, manganese: 2, vanadium: 2, zinc: 2, zirconium: 2, boron: 2,
+        cadmium: 3, mercury: 3, molybdenum: 3, niobium: 3, tin: 3, tungsten: 3,
+        antimony: 4, polonium: 4, ruthenium: 4, selenium: 4, technetium: 4, tellurium: 4, yttrium: 4,
+        // Manufactured (G1-G5)
+        basicconductors: 1, chemicalstorageunits: 1, compactcomposites: 1, crystalshards: 1,
+        gridresistors: 1, heatconductionwiring: 1, mechanicalscrap: 1, salvagedalloys: 1,
+        temperedalloys: 1, wornshieldemitters: 1, tgwreckagecomponents: 1, guardiansentinelwreckagecomponents: 1,
+        guardianpowercell: 1,
+        chemicalprocessors: 2, conductivecomponents: 2, filamentcomposites: 2, flawedfocuscrystals: 2,
+        galvanisingalloys: 2, galvanizingalloys: 2, heatdispersionplate: 2, heatresistantceramics: 2,
+        hybridcapacitors: 2, mechanicalequipment: 2, shieldemitters: 2, uncutfocuscrystals: 2,
+        tgpropulsionelement: 2, propulsionelements: 2, tgabrasion: 2, causticshard: 2, guardianpowerconduit: 2,
+        chemicaldistillery: 3, conductiveceramics: 3, electrochemicalarrays: 3, focuscrystals: 3,
+        heatexchangers: 3, highdensitycomposites: 3, mechanicalcomponents: 3, phasealloys: 3,
+        precipitatedalloys: 3, shieldingsensors: 3, shieldsensors: 3,
+        tgbiomechanicalconduits: 3, biomechanicalconduits: 3, tgweaponparts: 3, weaponparts: 3,
+        guardiantechnologycomponent: 3, guardiantechcomponent: 3, guardiansentinelweaponparts: 3,
+        chemicalmanipulators: 4, compoundshielding: 4, conductivepolymers: 4, configurablecomponents: 4,
+        heatvanes: 4, polymercapacitors: 4, proprietarycomposites: 4, protolightalloys: 4,
+        refinedfocuscrystals: 4, thermicalloys: 4, tgcausticcrystal: 4, causticcrystal: 4,
+        biotechconductors: 5, coredynamicscomposites: 5, exquisitefocuscrystals: 5,
+        imperialshielding: 5, improvisedcomponents: 5, militarygradealloys: 5,
+        militarysupercapacitors: 5, pharmaceuticalisolators: 5, protoheatradiators: 5,
+        protoradiolicalloys: 5, sensorfragment: 5,
+        // Encoded (G1-G5)
+        anomalousbulkscandata: 1, atypicaldisruptedwakeechoes: 1, distortedshieldcyclerecordings: 1,
+        exceptionalscrambledemissiondata: 1, specialisedlegacyfirmware: 1, specializedlegacyfirmware: 1,
+        unusualencryptedfiles: 1, patternalphaobeliskdata: 1, shipflightdata: 1,
+        anomalousfsdtelemetry: 2, inconsistentshieldsoakanalysis: 2, irregularemissiondata: 2,
+        modifiedconsumerfirmware: 2, taggedencryptioncodes: 2, unidentifiedscanarchives: 2,
+        patternbetaobeliskdata: 2, shipsystemsdata: 2, thargoidstructuraldata: 2,
+        classifiedscandatabanks: 3, crackedindustrialfirmware: 3, opensymmetrickeys: 3,
+        strangewakesolutions: 3, unexpectedemissiondata: 3, untypicalshieldscans: 3,
+        patterngammaobeliskdata: 3, thargoidshipsignature: 3, thargoidmaterialcompositiondata: 3,
+        aberrantshieldpatternanalysis: 4, atypicalencryptionarchives: 4, decodedemissiondata: 4,
+        divergentscandata: 4, eccentrichyperspacetrajectories: 4, securityfirmwarepatch: 4,
+        patterndeltaobeliskdata: 4, thargoidwakedata: 4, thargoidresiduedata: 4,
+        abnormalcompactemissionsdata: 5, adaptiveencryptorscapture: 5, classifiedscanfragment: 5,
+        dataminedwakeexceptions: 5, modifiedembeddedfirmware: 5, peculiarshieldfrequencydata: 5,
+        patternepsilonobeliskdata: 5, thargoidorganiccircuitry: 5
+      };
+
+      const MAT_ACRONYMS = new Set(['FSD', 'TG', 'ECA', 'AEC', 'CIF', 'MEF', 'SLF', 'CMM', 'AX']);
+
+      function normalizeMaterialKey(rawName) {
+        return String(rawName || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+      }
+
+      function titleCaseMaterialName(rawName) {
+        const cleaned = String(rawName || '').replace(/_/g, ' ').trim();
+        if (!cleaned) return '';
+        return cleaned.split(/\s+/).map((word) => {
+          const upper = word.toUpperCase();
+          if (MAT_ACRONYMS.has(upper)) return upper;
+          return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+        }).join(' ');
+      }
+
+      function parseMaterialLine(line) {
+        const s = String(line || '').trim();
+        const catMatch = s.match(/^\[(raw|manufactured|encoded)\]\s*(.+)$/i);
+        const category = catMatch ? titleCaseMaterialName(catMatch[1]) : '';
+        const body = catMatch ? catMatch[2].trim() : s;
+        const cntMatch = body.match(/^(.+?):\s*([0-9]+)$/);
+        const rawName = (cntMatch ? cntMatch[1] : body).trim();
+        const count = cntMatch ? cntMatch[2] : '';
+        const displayName = titleCaseMaterialName(rawName);
+        const key = normalizeMaterialKey(rawName);
+        const grade = ED_MATERIAL_GRADES[key] || null;
+        return { raw: s, category, displayName, count, grade };
+      }
+
+      const ED_ENGINEER_FILTERS = {
+        ship: [
+          { id: 'all', label: 'All' },
+          { id: 'fsd_thrusters', label: 'FSD & Thrusters' },
+          { id: 'power_distro', label: 'Power & Distro' },
+          { id: 'shields_armour', label: 'Shields & Armour' },
+          { id: 'kinetic', label: 'Kinetic Weapons' },
+          { id: 'thermal', label: 'Thermal Weapons' },
+          { id: 'explosive_mixed', label: 'Explosive & Mixed' },
+          { id: 'scanners_util', label: 'Scanners & Utility' },
+          { id: 'limpets_mining', label: 'Limpets & Mining' }
+        ],
+        suit: [
+          { id: 'all', label: 'All' },
+          { id: 'night_vision', label: 'Night Vision' },
+          { id: 'stealth', label: 'Masking & Suppressor' },
+          { id: 'capacity', label: 'Backpack & Ammo' },
+          { id: 'mobility', label: 'Battery, Jump & Sprint' },
+          { id: 'weapon_handling', label: 'Handling, Scope & Reload' },
+          { id: 'combat', label: 'Damage & Shield Regen' }
+        ]
+      };
+
+      const ED_ENGINEERS_CATALOG = [
+        {
+          name: 'Felicity Farseer', type: 'ship', region: 'Bubble', system: 'Deciat', base: 'Farseer Inc.',
+          discovery: 'Public knowledge from start',
+          meeting: 'Reach Scout rank in Exploration',
+          unlock: 'Deliver 1 unit of Meta-Alloys',
+          cats: ['fsd_thrusters', 'power_distro', 'shields_armour', 'scanners_util'],
+          blueprints: [
+            { module: 'Frame Shift Drive', mod: 'Increased Range / Shielded / Faster Boot', maxGrade: 5 },
+            { module: 'Thrusters', mod: 'Clean / Dirty / Strengthened', maxGrade: 3 },
+            { module: 'Power Plant', mod: 'Armoured / Low Emissions / Overcharged', maxGrade: 1 },
+            { module: 'Detailed Surface Scanner', mod: 'Expanded Probe Radius', maxGrade: 5 },
+            { module: 'Sensors', mod: 'Lightweight / Long Range / Wide Angle', maxGrade: 3 },
+            { module: 'Frame Shift Wake Scanner', mod: 'Fast / Long Range / Wide Angle', maxGrade: 3 },
+            { module: 'Shield Booster', mod: 'Heavy Duty / Resistance', maxGrade: 1 }
+          ]
+        },
+        {
+          name: 'Elvira Martuuk', type: 'ship', region: 'Bubble', system: 'Khun', base: 'Long Sight Base',
+          discovery: 'Public knowledge from start',
+          meeting: 'Travel 300+ LY from career start system',
+          unlock: 'Deliver 3 units of Soontill Relics',
+          cats: ['fsd_thrusters', 'shields_armour'],
+          blueprints: [
+            { module: 'Frame Shift Drive', mod: 'Increased Range / Shielded / Faster Boot', maxGrade: 5 },
+            { module: 'Shield Generator', mod: 'Enhanced Low Power / Kinetic / Thermal / Reinforced', maxGrade: 3 },
+            { module: 'Thrusters', mod: 'Clean / Dirty / Strengthened', maxGrade: 2 },
+            { module: 'Shield Cell Bank', mod: 'Rapid Charge / Specialised', maxGrade: 1 }
+          ]
+        },
+        {
+          name: 'The Dweller', type: 'ship', region: 'Bubble', system: 'Wyrd', base: 'Black Hide',
+          discovery: 'Public knowledge from start',
+          meeting: 'Deal with 5 different Black Markets',
+          unlock: 'Pay 500,000 Credits donation',
+          cats: ['power_distro', 'thermal'],
+          blueprints: [
+            { module: 'Power Distributor', mod: 'Charge Enhanced / Engine / System / Weapon Focused', maxGrade: 5 },
+            { module: 'Pulse Laser', mod: 'Efficient / Long Range / Rapid Fire / Overcharged', maxGrade: 4 },
+            { module: 'Burst Laser', mod: 'Efficient / Focused / Long Range', maxGrade: 3 },
+            { module: 'Beam Laser', mod: 'Efficient / Lightweight / Long Range', maxGrade: 3 }
+          ]
+        },
+        {
+          name: "Tod 'The Blaster' McQuinn", type: 'ship', region: 'Bubble', system: 'Wolf 397', base: 'Trophy Camp',
+          discovery: 'Public knowledge from start',
+          meeting: 'Earn more than 15 Bounty Vouchers',
+          unlock: 'Deliver 100,000 Credits in Bounty Vouchers',
+          cats: ['kinetic', 'explosive_mixed'],
+          blueprints: [
+            { module: 'Multi-Cannon', mod: 'Overcharged / Efficient / High Capacity / Rapid Fire', maxGrade: 5 },
+            { module: 'Rail Gun', mod: 'Long Range / Short Range / Lightweight / Sturdy', maxGrade: 5 },
+            { module: 'Fragment Cannon', mod: 'Overcharged / Double Shot / Rapid Fire', maxGrade: 3 },
+            { module: 'Cannon', mod: 'Overcharged / Long Range / High Capacity', maxGrade: 2 }
+          ]
+        },
+        {
+          name: 'Liz Ryder', type: 'ship', region: 'Bubble', system: 'Euryale', base: 'Demolition Unlimited',
+          discovery: 'Public knowledge from start',
+          meeting: 'Reach Cordial standing with Euryale Blue Mafia',
+          unlock: 'Deliver 200 units of Landmines',
+          cats: ['explosive_mixed', 'shields_armour'],
+          blueprints: [
+            { module: 'Missile Rack', mod: 'High Capacity / Rapid Fire / Sturdy', maxGrade: 5 },
+            { module: 'Torpedo Pylon', mod: 'Lightweight / Sturdy', maxGrade: 5 },
+            { module: 'Mine Launcher', mod: 'High Capacity / Rapid Fire', maxGrade: 3 },
+            { module: 'Armour & Hull Reinforcement', mod: 'Heavy Duty / Blast / Kinetic / Thermal', maxGrade: 1 }
+          ]
+        },
+        {
+          name: 'Lei Chung', type: 'ship', region: 'Bubble', system: 'Laksak', base: "Trader's Rest",
+          discovery: 'From The Dweller (Rank 3-4)',
+          meeting: 'Trade in over 50 markets',
+          unlock: 'Deliver 200 units of Gold',
+          cats: ['shields_armour'],
+          blueprints: [
+            { module: 'Shield Generator', mod: 'Reinforced / Thermal Resistant / Kinetic / Low Power', maxGrade: 5 },
+            { module: 'Shield Booster', mod: 'Heavy Duty / Resistance Augmented / Thermal / Blast', maxGrade: 3 }
+          ]
+        },
+        {
+          name: 'Selene Jean', type: 'ship', region: 'Bubble', system: 'Kuk', base: "Prospector's Rest",
+          discovery: "From Tod 'The Blaster' McQuinn (Rank 3-4)",
+          meeting: 'Refine 500 tonnes of ore',
+          unlock: 'Deliver 10 units of Painite',
+          cats: ['shields_armour'],
+          blueprints: [
+            { module: 'Armour (Bulkheads)', mod: 'Heavy Duty / Lightweight / Kinetic / Thermal', maxGrade: 5 },
+            { module: 'Hull Reinforcement Package', mod: 'Heavy Duty / Deep Plating / Resistance', maxGrade: 5 }
+          ]
+        },
+        {
+          name: 'Marco Qwent', type: 'ship', region: 'Bubble', system: 'Sirius', base: 'Qwent Research Base',
+          discovery: 'From Elvira Martuuk (Rank 3-4)',
+          meeting: 'Gain Sirius system permit (Allied with Sirius Corp)',
+          unlock: 'Deliver 25 units of Modular Terminals',
+          cats: ['power_distro'],
+          blueprints: [
+            { module: 'Power Plant', mod: 'Armoured / Low Emissions / Overcharged', maxGrade: 4 },
+            { module: 'Power Distributor', mod: 'Charge Enhanced / Weapon / System / Engine', maxGrade: 3 }
+          ]
+        },
+        {
+          name: 'Professor Palin', type: 'ship', region: 'Bubble', system: 'Arque', base: 'Abel Laboratory',
+          discovery: 'From Marco Qwent (Rank 3-4)',
+          meeting: 'Attain distance of 5,000+ LY from career start system',
+          unlock: 'Deliver 25 units of Sensor Fragments',
+          cats: ['fsd_thrusters'],
+          blueprints: [
+            { module: 'Thrusters', mod: 'Dirty Drive Tuning / Clean / Strengthened', maxGrade: 5 },
+            { module: 'Frame Shift Drive', mod: 'Increased Range / Shielded / Faster Boot', maxGrade: 3 }
+          ]
+        },
+        {
+          name: 'Chloe Sedesi', type: 'ship', region: 'Witch Head', system: 'Shenve', base: 'Cinder Dock',
+          discovery: 'From Marco Qwent (Rank 3-4)',
+          meeting: 'Attain distance of 5,000+ LY from career start system',
+          unlock: 'Deliver 25 units of Sensor Fragments',
+          cats: ['fsd_thrusters'],
+          blueprints: [
+            { module: 'Thrusters', mod: 'Dirty Drive Tuning / Clean / Strengthened', maxGrade: 5 },
+            { module: 'Frame Shift Drive', mod: 'Increased Range / Shielded', maxGrade: 3 }
+          ]
+        },
+        {
+          name: 'Hera Tani', type: 'ship', region: 'Bubble', system: 'Kuwemaki', base: "The Jet's Hole",
+          discovery: 'From Liz Ryder (Rank 3-4)',
+          meeting: 'Gain Outsider or higher Imperial Navy rank',
+          unlock: 'Deliver 50 units of Kamitra Cigars',
+          cats: ['power_distro', 'scanners_util'],
+          blueprints: [
+            { module: 'Power Plant', mod: 'Armoured / Low Emissions / Overcharged', maxGrade: 5 },
+            { module: 'Detailed Surface Scanner', mod: 'Expanded Probe Scanning Radius', maxGrade: 5 },
+            { module: 'Power Distributor', mod: 'Charge Enhanced / Focused', maxGrade: 3 },
+            { module: 'Fuel Scoop', mod: 'Shielded', maxGrade: 3 }
+          ]
+        },
+        {
+          name: 'Didi Vatermann', type: 'ship', region: 'Bubble', system: 'Leesti', base: 'Vatermann LLC',
+          discovery: 'From Selene Jean (Rank 3-4)',
+          meeting: 'Reach Merchant or higher Trade rank',
+          unlock: 'Deliver 50 units of Lavian Brandy',
+          cats: ['shields_armour'],
+          blueprints: [
+            { module: 'Shield Booster', mod: 'Heavy Duty / Resistance Augmented / Thermal / Kinetic', maxGrade: 5 },
+            { module: 'Shield Generator', mod: 'Enhanced Low Power / Reinforced', maxGrade: 3 }
+          ]
+        },
+        {
+          name: 'Zacariah Nemo', type: 'ship', region: 'Bubble', system: 'Yoru', base: 'Nemo Cyber Party Base',
+          discovery: 'From Elvira Martuuk (Rank 3-4)',
+          meeting: 'Reach Friendly standing with Party of Yoru',
+          unlock: 'Deliver 25 units of Xihe Biomorphic Companions',
+          cats: ['kinetic', 'explosive_mixed'],
+          blueprints: [
+            { module: 'Fragment Cannon', mod: 'Overcharged / Double Shot / Efficient / Rapid Fire', maxGrade: 5 },
+            { module: 'Multi-Cannon', mod: 'High Capacity / Overcharged / Short Range', maxGrade: 3 },
+            { module: 'Plasma Accelerator', mod: 'Efficient / Focused', maxGrade: 2 }
+          ]
+        },
+        {
+          name: 'Juri Ishmaak', type: 'ship', region: 'Bubble', system: 'Giryak', base: "Pater's Memorial",
+          discovery: 'From Felicity Farseer (Rank 3-4)',
+          meeting: 'Earn more than 50 Combat Bonds',
+          unlock: 'Provide 100,000 Cr in Federation Combat Bonds',
+          cats: ['explosive_mixed', 'scanners_util'],
+          blueprints: [
+            { module: 'Mine Launcher', mod: 'High Capacity / Rapid Fire / Lightweight', maxGrade: 5 },
+            { module: 'Sensors', mod: 'Lightweight / Long Range / Wide Angle', maxGrade: 5 },
+            { module: 'Detailed Surface Scanner', mod: 'Expanded Probe Radius', maxGrade: 5 },
+            { module: 'Kill Warrant / Manifest / Wake Scanners', mod: 'Fast / Long Range / Wide Angle', maxGrade: 5 },
+            { module: 'Missile Rack & Torpedo Pylon', mod: 'High Capacity / Lightweight', maxGrade: 3 }
+          ]
+        },
+        {
+          name: 'Broo Tarquin', type: 'ship', region: 'Bubble', system: 'Muang', base: "Broo's Legacy",
+          discovery: 'From Hera Tani (Rank 3-4)',
+          meeting: 'Reach Competent or higher Combat rank',
+          unlock: 'Deliver 50 units of Fujin Tea',
+          cats: ['thermal'],
+          blueprints: [
+            { module: 'Beam Laser', mod: 'Efficient / Long Range / Overcharged / Short Range', maxGrade: 5 },
+            { module: 'Burst Laser', mod: 'Efficient / Focused / Long Range / Rapid Fire', maxGrade: 5 },
+            { module: 'Pulse Laser', mod: 'Efficient / Focused / Long Range / Rapid Fire', maxGrade: 5 }
+          ]
+        },
+        {
+          name: 'The Sarge', type: 'ship', region: 'Bubble', system: 'Beta Hydri', base: 'The Beach',
+          discovery: 'From Juri Ishmaak (Rank 3-4)',
+          meeting: 'Gain Midshipman Federation rank (Beta Hydri permit)',
+          unlock: 'Deliver 50 units of Aberrant Shield Pattern Analysis',
+          cats: ['kinetic', 'explosive_mixed', 'limpets_mining'],
+          blueprints: [
+            { module: 'Cannon', mod: 'Overcharged / Long Range / High Capacity / Rapid Fire', maxGrade: 5 },
+            { module: 'Limpet Controllers (All)', mod: 'Lightweight / Shielded / Reinforced', maxGrade: 5 },
+            { module: 'Rail Gun', mod: 'Long Range / Short Range / Lightweight', maxGrade: 3 }
+          ]
+        },
+        {
+          name: 'Tiana Fortune', type: 'ship', region: 'Bubble', system: 'Achenar', base: "Fortune's Loss",
+          discovery: 'From Hera Tani (Rank 3-4)',
+          meeting: 'Gain Achenar system permit (Empire Squire)',
+          unlock: 'Deliver 50 units of Decoded Emission Data',
+          cats: ['limpets_mining', 'scanners_util', 'fsd_thrusters'],
+          blueprints: [
+            { module: 'Limpet Controllers (All)', mod: 'Lightweight / Shielded / Reinforced', maxGrade: 5 },
+            { module: 'Frame Shift Interdictor', mod: 'Expanded Capture Arc / Long Range', maxGrade: 5 },
+            { module: 'Sensors & Utility Scanners', mod: 'Fast / Long Range / Wide Angle', maxGrade: 5 }
+          ]
+        },
+        {
+          name: 'Bill Turner', type: 'ship', region: 'Bubble', system: 'Alioth', base: 'Turner Metallics Inc',
+          discovery: 'From Selene Jean (Rank 3-4)',
+          meeting: 'Gain Alioth system permit (Allied with Alioth Independents)',
+          unlock: 'Deliver 50 units of Bromellite',
+          cats: ['explosive_mixed', 'scanners_util', 'limpets_mining'],
+          blueprints: [
+            { module: 'Plasma Accelerator', mod: 'Efficient / Focused / Long Range / Overcharged', maxGrade: 5 },
+            { module: 'Sensors & Detailed Surface Scanner', mod: 'Expanded / Long Range / Lightweight', maxGrade: 5 },
+            { module: 'Life Support & Cargo Rack', mod: 'Lightweight / Reinforced / Shielded', maxGrade: 4 },
+            { module: 'AFMU & Refinery', mod: 'Shielded', maxGrade: 3 }
+          ]
+        },
+        {
+          name: 'Lori Jameson', type: 'ship', region: 'Bubble', system: 'Shinrarta Dezhra', base: 'Jameson Base',
+          discovery: 'From Marco Qwent (Rank 3-4)',
+          meeting: 'Access Shinrarta Dezhra + Combat rank Dangerous or higher',
+          unlock: 'Deliver 25 units of Kongga Ale',
+          cats: ['scanners_util', 'shields_armour', 'limpets_mining'],
+          blueprints: [
+            { module: 'Sensors & Detailed Surface Scanner', mod: 'Lightweight / Long Range / Expanded', maxGrade: 5 },
+            { module: 'Shield Cell Bank', mod: 'Rapid Charge / Specialised', maxGrade: 4 },
+            { module: 'Life Support / Fuel Scoop / AFMU / Refinery', mod: 'Lightweight / Shielded', maxGrade: 3 }
+          ]
+        },
+        {
+          name: 'Ram Tah', type: 'ship', region: 'Bubble', system: 'Meene', base: 'Phoenix Base',
+          discovery: 'From Lei Chung (Rank 3-4)',
+          meeting: 'Automatically invited upon Lei Chung Rank 3-4',
+          unlock: 'Deliver 50 units of Classified Scan Databanks',
+          cats: ['scanners_util', 'limpets_mining'],
+          blueprints: [
+            { module: 'Chaff / ECM / Heat Sink / Point Defence', mod: 'Ammo Capacity / Lightweight / Reinforced / Shielded', maxGrade: 5 },
+            { module: 'Limpet Controllers (All)', mod: 'Lightweight / Shielded / Reinforced', maxGrade: 5 }
+          ]
+        },
+        {
+          name: 'Colonel Bris Dekker', type: 'ship', region: 'Bubble', system: 'Sol', base: "Dekker's Yard",
+          discovery: 'From Juri Ishmaak (Rank 3-4)',
+          meeting: 'Gain Sol permit (Federation Petty Officer)',
+          unlock: 'Deliver 1,000,000 Credits in Federation Combat Bonds',
+          cats: ['fsd_thrusters'],
+          blueprints: [
+            { module: 'Frame Shift Interdictor', mod: 'Expanded Capture Arc / Long Range', maxGrade: 4 },
+            { module: 'Frame Shift Drive', mod: 'Increased Range / Shielded', maxGrade: 3 }
+          ]
+        },
+        {
+          name: 'Mel Brandon', type: 'ship', region: 'Colonia', system: 'Luchtaine', base: 'The Brig',
+          discovery: 'From Elvira Martuuk (Rank 3-4)',
+          meeting: 'Earn Invited by Colonia Council (Friendly)',
+          unlock: 'Deliver 100,000 Credits in Bounty Vouchers',
+          cats: ['shields_armour', 'fsd_thrusters', 'thermal', 'kinetic'],
+          blueprints: [
+            { module: 'Frame Shift Drive & Thrusters', mod: 'Increased Range / Dirty Drives', maxGrade: 5 },
+            { module: 'Shield Generator / Booster / SCB', mod: 'Reinforced / Heavy Duty / Rapid Charge', maxGrade: 5 },
+            { module: 'Beam / Burst / Pulse Lasers & Frag Cannon', mod: 'Efficient / Long Range / Overcharged', maxGrade: 5 }
+          ]
+        },
+        {
+          name: 'Marsha Hicks', type: 'ship', region: 'Colonia', system: 'Tir', base: 'The Watchtower',
+          discovery: 'From The Dweller (Rank 3-4)',
+          meeting: 'Public in Colonia network',
+          unlock: 'Deliver 10 units of Osmium',
+          cats: ['kinetic', 'explosive_mixed', 'limpets_mining'],
+          blueprints: [
+            { module: 'Multi-Cannon / Cannon / Rail Gun', mod: 'Overcharged / Long Range / Short Range', maxGrade: 5 },
+            { module: 'Missile / Mine / Torpedo', mod: 'High Capacity / Rapid Fire', maxGrade: 5 },
+            { module: 'Limpet Controllers / Fuel Scoop / Refinery', mod: 'Lightweight / Shielded', maxGrade: 5 }
+          ]
+        },
+        {
+          name: 'Petra Olmanova', type: 'ship', region: 'Colonia', system: 'Asura', base: 'Sanctuary',
+          discovery: "From Tod 'The Blaster' McQuinn (Rank 3-4)",
+          meeting: 'Public in Colonia network',
+          unlock: 'Deliver 200 units of Progenitor Cells',
+          cats: ['shields_armour', 'scanners_util', 'limpets_mining'],
+          blueprints: [
+            { module: 'Armour & Hull Reinforcement Package', mod: 'Heavy Duty / Lightweight / Thermal / Blast', maxGrade: 5 },
+            { module: 'Chaff / ECM / Heat Sink / Point Defence', mod: 'Ammo Capacity / Lightweight / Reinforced', maxGrade: 5 },
+            { module: 'AFMU', mod: 'Shielded', maxGrade: 3 }
+          ]
+        },
+        {
+          name: 'Etienne Dorn', type: 'ship', region: 'Colonia', system: 'Los', base: "Kraken's Retreat",
+          discovery: 'From Liz Ryder (Rank 3-4)',
+          meeting: 'Public in Colonia network',
+          unlock: 'Deliver 25 units of Occupied Escape Pods',
+          cats: ['power_distro', 'explosive_mixed', 'scanners_util'],
+          blueprints: [
+            { module: 'Power Plant & Power Distributor', mod: 'Armoured / Overcharged / Charge Enhanced', maxGrade: 5 },
+            { module: 'Life Support & Plasma Accelerator', mod: 'Lightweight / Efficient / Focused', maxGrade: 5 },
+            { module: 'Sensors / DSS / Utility Scanners', mod: 'Expanded / Fast / Long Range', maxGrade: 5 }
+          ]
+        },
+        {
+          name: 'Domino Green', type: 'suit', region: 'Bubble', system: 'Orishis', base: 'The Jackrabbit',
+          discovery: 'Odyssey starter invite',
+          meeting: 'Travel 100+ LY via Apex Interstellar Shuttle',
+          unlock: 'Deliver 5 units of Push',
+          cats: ['capacity', 'mobility', 'weapon_handling'],
+          blueprints: [
+            { module: 'Suit Modification', mod: 'Extra Backpack Capacity', maxGrade: 1 },
+            { module: 'Suit Modification', mod: 'Improved Battery Capacity', maxGrade: 1 },
+            { module: 'Suit Modification', mod: 'Quieter Footsteps & Reduced Tool Consumption', maxGrade: 1 },
+            { module: 'Weapon Modification', mod: 'Stowed Reloading', maxGrade: 1 }
+          ]
+        },
+        {
+          name: 'Hero Ferrari', type: 'suit', region: 'Bubble', system: 'Siris', base: 'Nevermore Terrace',
+          discovery: 'Odyssey starter invite',
+          meeting: 'Complete 10 Surface Conflict Zones',
+          unlock: 'Deliver 15 Settlement Defence Plans',
+          cats: ['mobility', 'combat', 'weapon_handling'],
+          blueprints: [
+            { module: 'Suit Modification', mod: 'Increased Air Reserves', maxGrade: 1 },
+            { module: 'Suit Modification', mod: 'Combat Movement Speed', maxGrade: 1 },
+            { module: 'Suit Modification', mod: 'Increased Sprint Duration', maxGrade: 1 },
+            { module: 'Suit Modification', mod: 'Enhanced Tracking', maxGrade: 1 },
+            { module: 'Weapon Modification', mod: 'Stability', maxGrade: 1 }
+          ]
+        },
+        {
+          name: 'Jude Navarro', type: 'suit', region: 'Bubble', system: 'Aurai', base: "Marshall's Drift",
+          discovery: 'Odyssey starter invite',
+          meeting: 'Complete 10 Restore / Reactivation missions',
+          unlock: 'Deliver 5 Genetic Repair Meds',
+          cats: ['combat', 'capacity', 'mobility', 'weapon_handling'],
+          blueprints: [
+            { module: 'Suit Modification', mod: 'Damage Resistance & Faster Shield Regen', maxGrade: 1 },
+            { module: 'Suit Modification', mod: 'Extra Ammo Capacity & Improved Jump Assist', maxGrade: 1 },
+            { module: 'Weapon Modification', mod: 'Faster Handling & Reload Speed', maxGrade: 1 }
+          ]
+        },
+        {
+          name: 'Kit Fowler', type: 'suit', region: 'Bubble', system: 'Capoya', base: 'The Last Call',
+          discovery: 'From Domino Green',
+          meeting: 'Unlock Domino Green',
+          unlock: 'Deliver 5 Opinion Polls',
+          cats: ['mobility', 'stealth', 'capacity', 'weapon_handling'],
+          blueprints: [
+            { module: 'Suit Modification', mod: 'Increased Air Reserves & Improved Jump Assist', maxGrade: 1 },
+            { module: 'Weapon Modification', mod: 'Noise Suppressor', maxGrade: 1 },
+            { module: 'Weapon Modification', mod: 'Magazine Size & Faster Handling', maxGrade: 1 }
+          ]
+        },
+        {
+          name: 'Terra Velasquez', type: 'suit', region: 'Bubble', system: 'Shou Xing', base: "Rascal's Choice",
+          discovery: 'From Jude Navarro',
+          meeting: 'Complete 6 Covert Heist & 6 Covert Theft missions',
+          unlock: 'Deliver 15 Covert Data',
+          cats: ['night_vision', 'capacity', 'mobility', 'combat', 'weapon_handling'],
+          blueprints: [
+            { module: 'Suit Modification', mod: 'Night Vision', maxGrade: 1 },
+            { module: 'Suit Modification', mod: 'Extra Backpack Capacity & Reduced Tool Consumption', maxGrade: 1 },
+            { module: 'Weapon Modification', mod: 'Headshot Damage / Stability / Stowed Reloading', maxGrade: 1 }
+          ]
+        },
+        {
+          name: 'Wellington Beck', type: 'suit', region: 'Bubble', system: 'Jolapa', base: "Beck's Facility",
+          discovery: 'From Hero Ferrari',
+          meeting: 'Unlock Hero Ferrari',
+          unlock: 'Deliver 25 Multimedia / Classic / Cat Media',
+          cats: ['combat', 'capacity', 'stealth', 'weapon_handling'],
+          blueprints: [
+            { module: 'Suit Modification', mod: 'Damage Resistance & Extra Ammo Capacity', maxGrade: 1 },
+            { module: 'Weapon Modification', mod: 'Audio Masking', maxGrade: 1 },
+            { module: 'Weapon Modification', mod: 'Greater Range / Hip Fire Accuracy / Scope', maxGrade: 1 }
+          ]
+        },
+        {
+          name: 'Oden Geiger', type: 'suit', region: 'Bubble', system: 'Candiaei', base: "Ankh's Promise",
+          discovery: 'From Terra Velasquez',
+          meeting: 'Unlock Terra Velasquez',
+          unlock: 'Deliver 20 Biological Sample / Chemical Formula / Genetic Research',
+          cats: ['night_vision', 'mobility', 'weapon_handling'],
+          blueprints: [
+            { module: 'Suit Modification', mod: 'Night Vision & Combat Movement Speed', maxGrade: 1 },
+            { module: 'Suit Modification', mod: 'Quieter Footsteps', maxGrade: 1 },
+            { module: 'Weapon Modification', mod: 'Greater Range / Reload Speed / Scope', maxGrade: 1 }
+          ]
+        },
+        {
+          name: 'Yarden Bond', type: 'suit', region: 'Bubble', system: 'Bayan', base: 'Salamander Bank',
+          discovery: 'From Kit Fowler',
+          meeting: 'Unlock Kit Fowler',
+          unlock: 'Deliver 8 Smear Campaigns',
+          cats: ['stealth', 'combat', 'capacity', 'weapon_handling'],
+          blueprints: [
+            { module: 'Weapon Modification', mod: 'Noise Suppressor & Audio Masking', maxGrade: 1 },
+            { module: 'Weapon Modification', mod: 'Headshot Damage / Hip Fire Accuracy / Magazine Size', maxGrade: 1 }
+          ]
+        },
+        {
+          name: 'Uma Laszlo', type: 'suit', region: 'Bubble', system: 'Xuane', base: "Laszlo's Resolve",
+          discovery: 'From Wellington Beck',
+          meeting: 'Friendly with Sirius Corporation',
+          unlock: 'Deliver 40 Insight Entertainment Suites',
+          cats: ['combat', 'mobility'],
+          blueprints: [
+            { module: 'Suit Modification', mod: 'Damage Resistance & Faster Shield Regen', maxGrade: 1 },
+            { module: 'Suit Modification', mod: 'Added Melee Damage / Sprint Duration / Tool Consumption', maxGrade: 1 }
+          ]
+        },
+        {
+          name: 'Baltanos', type: 'suit', region: 'Colonia', system: 'Deriso', base: 'The Divine Apparatus',
+          discovery: 'Colonia Council Friendly',
+          meeting: 'Friendly standing with Colonia Council',
+          unlock: 'Deliver 10 Faction Associates Data',
+          cats: ['night_vision', 'combat', 'capacity', 'mobility'],
+          blueprints: [
+            { module: 'Suit Modification', mod: 'Night Vision / Enhanced Tracking / Quieter Footsteps', maxGrade: 1 },
+            { module: 'Suit Modification', mod: 'Backpack / Battery / Jump Assist / Melee / Sprint', maxGrade: 1 }
+          ]
+        },
+        {
+          name: 'Eleanor Bresa', type: 'suit', region: 'Colonia', system: 'Desy', base: 'Bresa Modifications',
+          discovery: 'From Baltanos',
+          meeting: 'Reach Baltanos familiarity threshold',
+          unlock: 'Deliver 10 Digital Designs',
+          cats: ['stealth', 'capacity', 'weapon_handling'],
+          blueprints: [
+            { module: 'Weapon Modification', mod: 'Audio Masking & Noise Suppressor', maxGrade: 1 },
+            { module: 'Weapon Modification', mod: 'Magazine Size / Reload Speed / Stowed Reloading', maxGrade: 1 },
+            { module: 'Weapon Modification', mod: 'Greater Range & Scope', maxGrade: 1 }
+          ]
+        },
+        {
+          name: 'Rosa Dayette', type: 'suit', region: 'Colonia', system: 'Kojeara', base: "Rosa's Shop",
+          discovery: 'Colonia trade starter',
+          meeting: 'Trade at 10 Odyssey markets',
+          unlock: 'Deliver 10 Culinary / Cocktail Recipes',
+          cats: ['night_vision', 'combat', 'capacity', 'mobility'],
+          blueprints: [
+            { module: 'Suit Modification', mod: 'Damage Resistance & Faster Shield Regen', maxGrade: 1 },
+            { module: 'Suit Modification', mod: 'Night Vision / Extra Ammo / Air Reserves / Melee / Sprint', maxGrade: 1 }
+          ]
+        },
+        {
+          name: 'Yi Shen', type: 'suit', region: 'Colonia', system: 'Einheriar', base: "Einheriar's Mirror",
+          discovery: 'From Colonia Odyssey trio',
+          meeting: 'Invited by Baltanos, Eleanor Bresa, & Rosa Dayette',
+          unlock: 'Automatically unlocked once invited',
+          cats: ['stealth', 'combat', 'weapon_handling'],
+          blueprints: [
+            { module: 'Weapon Modification', mod: 'Audio Masking & Noise Suppressor', maxGrade: 1 },
+            { module: 'Weapon Modification', mod: 'Faster Handling / Headshot Damage / Hip Fire Accuracy', maxGrade: 1 },
+            { module: 'Weapon Modification', mod: 'Greater Range / Scope / Stability', maxGrade: 1 }
+          ]
+        }
+      ];
+
+      function parseJournalEngineersMap(lines) {
+        const out = new Map();
+        (Array.isArray(lines) ? lines : []).forEach((raw) => {
+          const s = String(raw || '').trim();
+          const m = s.match(/^(.+?):\s*([^(]+?)(?:\s*\(\s*Grade\s*([0-9]*)\s*\))?$/i);
+          if (!m) return;
+          const name = m[1].trim();
+          const progress = m[2].trim();
+          const gStr = (m[3] || '').trim();
+          const grade = gStr !== '' ? Number(gStr) : null;
+          out.set(name.toLowerCase(), { name, progress, grade });
+        });
+        return out;
+      }
+
+      function renderGradePips(maxGrade) {
+        const g = Math.max(1, Math.min(5, Number(maxGrade || 1)));
+        let html = '<span class="eng-grade-pips" title="Max Grade ' + g + '">';
+        for (let i = 1; i <= g; i++) {
+          html += '<span class="eng-pip-on">⚙</span>';
+        }
+        html += `<span style="margin-left:4px;font-size:0.68rem;color:var(--text-dim);">G${g}</span></span>`;
+        return html;
+      }
+
+      function renderEngineersFilterBar() {
+        const bar = document.getElementById('engFilterPills');
+        if (!bar) return;
+        const list = engScope === 'suit' ? ED_ENGINEER_FILTERS.suit : ED_ENGINEER_FILTERS.ship;
+        if (!list.some((item) => item.id === engCatFilter)) {
+          engCatFilter = 'all';
+        }
+        const html = engScope === 'all'
+          ? ''
+          : list.map((f) => `<button type="button" class="eng-cat-pill ${engCatFilter === f.id ? 'active' : ''}" data-eng-cat="${esc(f.id)}">${esc(f.label)}</button>`).join('');
+        setHtmlIfChanged(bar, html);
+      }
+
+      function renderEngineerInspector(eng, liveInfo) {
+        const hdr = document.getElementById('engInspectorHeader');
+        const insp = document.getElementById('engInspectorPane');
+        if (!insp) return;
+        const typeLabel = eng.type === 'suit' ? 'ODYSSEY SUIT ENGINEER' : 'SHIP ENGINEER';
+        if (hdr) hdr.textContent = `${typeLabel} INSPECTOR`;
+
+        const statusRaw = (liveInfo && liveInfo.progress) || 'Unknown';
+        const statusLow = statusRaw.toLowerCase();
+        const badgeCls = statusLow === 'unlocked' ? 'unlocked' : ((statusLow === 'known' || statusLow === 'invited') ? 'known' : '');
+        const gradeTxt = (liveInfo && liveInfo.grade != null && liveInfo.grade > 0) ? ` • G${liveInfo.grade}` : '';
+
+        const bpsHtml = (eng.blueprints || []).map((bp) => `
+          <div class="eng-bp-row">
+            <div>
+              <div style="font-weight:700;color:var(--text-main);">${esc(bp.module)}</div>
+              <div style="font-size:0.69rem;color:var(--text-dim);">${esc(bp.mod)}</div>
+            </div>
+            ${renderGradePips(bp.maxGrade)}
+          </div>
+        `).join('');
+
+        setHtmlIfChanged(insp, `
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="sys-mini-tag">${esc(eng.type === 'suit' ? 'SUIT' : 'SHIP')}</span>
+              <span class="sys-mini-tag pad">${esc(eng.region)}</span>
+              <span style="font-size:1.05rem;font-weight:700;color:var(--text-main);">${esc(eng.name)}</span>
+              <span class="eng-status-pill ${badgeCls}">${esc(statusRaw.toUpperCase())}${esc(gradeTxt)}</span>
+            </div>
+          </div>
+
+          <div class="sys-insp-section">
+            <div class="cell-label" style="margin-bottom:6px;">Location</div>
+            <div class="sys-insp-kv">
+              <div class="stat-box">
+                <span class="cell-label">Star System</span>
+                <div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
+                  <span class="cell-value" style="font-size:0.82rem;">${esc(eng.system)}</span>
+                  <button type="button" class="plotter-copy-btn" data-copy-sys="${esc(eng.system)}">Copy</button>
+                </div>
+              </div>
+              <div class="stat-box">
+                <span class="cell-label">Planetary Base</span>
+                <span class="cell-value" style="font-size:0.82rem;">${esc(eng.base)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sys-insp-section">
+            <div class="cell-label" style="margin-bottom:6px;">Unlock Progression</div>
+            <div class="sys-insp-kv">
+              <div class="stat-box"><span class="cell-label">Discovery</span><div style="font-size:0.74rem;">${esc(eng.discovery)}</div></div>
+              <div class="stat-box"><span class="cell-label">Meeting Requirement</span><div style="font-size:0.74rem;">${esc(eng.meeting)}</div></div>
+              <div class="stat-box"><span class="cell-label">Unlock Requirement</span><div style="font-size:0.74rem;">${esc(eng.unlock)}</div></div>
+            </div>
+          </div>
+
+          <div class="sys-insp-section">
+            <div class="cell-label" style="margin-bottom:6px;">Blueprints &amp; Upgrades</div>
+            <div>${bpsHtml}</div>
+          </div>
+        `);
+      }
+
+      function renderEngineersTab(t) {
+        renderEngineersFilterBar();
+        const lp = t.local_profile_panels || {};
+        const liveMap = parseJournalEngineersMap(lp.engineers);
+        const listEl = document.getElementById('engProgressList');
+        const inspEl = document.getElementById('engInspectorPane');
+
+        const q = engSearchText.trim().toLowerCase();
+        let filtered = ED_ENGINEERS_CATALOG.filter((eng) => {
+          if (engScope !== 'all' && eng.type !== engScope) return false;
+          if (engScope !== 'all' && engCatFilter !== 'all' && !(eng.cats || []).includes(engCatFilter)) return false;
+          if (!q) return true;
+          const bpBlob = (eng.blueprints || []).map((b) => `${b.module} ${b.mod}`).join(' ');
+          const blob = `${eng.name} ${eng.system} ${eng.base} ${eng.region} ${eng.unlock} ${bpBlob}`.toLowerCase();
+          return blob.includes(q);
+        });
+
+        // Sort unlocked first, then known/invited, then catalog order
+        const rankOrder = (eng) => {
+          const info = liveMap.get(eng.name.toLowerCase());
+          const p = (info && info.progress || '').toLowerCase();
+          if (p === 'unlocked') return 0;
+          if (p === 'invited') return 1;
+          if (p === 'known') return 2;
+          return 3;
+        };
+        filtered = [...filtered].sort((a, b) => rankOrder(a) - rankOrder(b));
+
+        if (!selectedEngineerName || !filtered.some((e) => e.name === selectedEngineerName)) {
+          selectedEngineerName = filtered.length ? filtered[0].name : null;
+        }
+
+        if (listEl) {
+          const rowsHtml = filtered.length
+            ? filtered.map((eng) => {
+                const live = liveMap.get(eng.name.toLowerCase());
+                const st = (live && live.progress) || 'Locked';
+                const stLow = st.toLowerCase();
+                const pillCls = stLow === 'unlocked' ? 'unlocked' : ((stLow === 'known' || stLow === 'invited') ? 'known' : '');
+                const gradeTxt = (live && live.grade != null && live.grade > 0) ? ` G${live.grade}` : '';
+                const sel = selectedEngineerName === eng.name ? 'selected' : '';
+                const typeIcon = eng.type === 'suit' ? '🧑‍🚀' : '🚀';
+                return `
+                  <button type="button" class="sys-tree-row ${sel}" data-eng-name="${esc(eng.name)}">
+                    <span class="sys-row-left">
+                      <span>${typeIcon}</span>
+                      <span class="sys-row-name">${esc(eng.name)}</span>
+                      <span class="sys-row-sub">${esc(eng.system)}</span>
+                    </span>
+                    <span class="sys-row-badges">
+                      <span class="eng-status-pill ${pillCls}">${esc(st)}${esc(gradeTxt)}</span>
+                    </span>
+                  </button>`;
+              }).join('')
+            : '<div class="empty-msg">No engineers match the active filter.</div>';
+          setHtmlIfChanged(listEl, rowsHtml);
+        }
+
+        if (inspEl) {
+          const picked = ED_ENGINEERS_CATALOG.find((e) => e.name === selectedEngineerName);
+          if (!picked) {
+            setHtmlIfChanged(inspEl, '<div class="empty-msg">Select an engineer on the left to view blueprint details.</div>');
+          } else {
+            renderEngineerInspector(picked, liveMap.get(picked.name.toLowerCase()));
+          }
+        }
+      }
+
+      function renderMaterialsTab(t) {
+        const lp = t.local_profile_panels || {};
+        const matEl = document.getElementById('matList');
+        if (matEl) {
+          const rawList = Array.isArray(lp.materials) ? lp.materials : [];
+          let items = rawList.map(parseMaterialLine);
+          if (matFilterCat !== 'all') {
+            items = items.filter((it) => it.category.toLowerCase() === matFilterCat);
+          }
+          if (matFilterGrade !== 'all') {
+            const targetG = Number(matFilterGrade);
+            items = items.filter((it) => it.grade === targetG);
+          }
+          const q = matSearchText.trim().toLowerCase();
+          if (q) {
+            items = items.filter((it) =>
+              it.displayName.toLowerCase().includes(q)
+              || it.category.toLowerCase().includes(q)
+              || (it.grade ? `g${it.grade}`.includes(q) : false)
+            );
+          }
+          items.sort((a, b) => {
+            const ga = a.grade || 9;
+            const gb = b.grade || 9;
+            if (ga !== gb) return ga - gb;
+            return a.displayName.localeCompare(b.displayName);
+          });
+          setHtmlIfChanged(matEl, items.length
+            ? items.map((it) => {
+                const labelText = (matFilterCat === 'all' && it.category)
+                  ? `[${it.category}] ${it.displayName}`
+                  : it.displayName;
+                const gradeBadge = it.grade
+                  ? `<span class="mat-grade-badge g${it.grade}">G${it.grade}</span>`
+                  : '';
+                const countTxt = it.count !== '' ? `<strong style="color:var(--text-main);">${esc(it.count)}</strong>` : '';
+                return `<div class="list-row"><span>${esc(labelText)}</span><span style="display:inline-flex;align-items:center;gap:8px;">${gradeBadge}${countTxt}</span></div>`;
+              }).join('')
+            : `<div class="empty-msg">${(q || matFilterGrade !== 'all') ? 'No matching materials.' : 'No materials indexed yet.'}</div>`);
+        }
+
+        const mt = (t && t.material_traders) || {};
+        const pillEl = document.getElementById('traderSourcePill');
+        const tbodyEl = document.getElementById('matTraderList');
+        if (pillEl) {
+          const ref = mt.reference_system && mt.reference_system !== 'Unknown' ? `${mt.reference_system} • ` : '';
+          pillEl.textContent = mt.loading ? 'SEARCHING SPANSH...' : `${ref}${String(mt.source || 'STANDBY').toUpperCase()}`;
+        }
+        if (tbodyEl) {
+          let rows = Array.isArray(mt.traders) ? mt.traders : [];
+          if (traderTypeFilter !== 'all') {
+            rows = rows.filter((r) => String(r.trader_type || '').toLowerCase() === traderTypeFilter);
+          }
+          if (traderLargePadOnly) {
+            rows = rows.filter((r) => String(r.max_pad || '').toUpperCase() === 'L');
+          }
+          const html = rows.length
+            ? rows.slice(0, 25).map((r) => {
+                const tLow = String(r.trader_type || '').toLowerCase();
+                const distLs = r.distance_ls != null ? `${Number(r.distance_ls).toLocaleString()} Ls` : '—';
+                const distLy = r.distance_ly != null ? `${Number(r.distance_ly).toFixed(2)} Ly` : '—';
+                return `
+                  <tr>
+                    <td><span class="trader-type-pill ${esc(tLow)}">${esc(r.trader_type || '')}</span></td>
+                    <td><strong>${esc(r.name || '')}</strong> <span class="sys-mini-tag pad">${esc(r.max_pad || 'M')}</span></td>
+                    <td>${esc(r.system || '')} <button type="button" class="plotter-copy-btn" data-copy-sys="${esc(r.system || '')}">Copy</button></td>
+                    <td>${esc(distLs)}</td>
+                    <td><strong>${esc(distLy)}</strong></td>
+                  </tr>`;
+              }).join('')
+            : `<tr><td colspan="5" class="empty-msg">${mt.loading ? 'Querying Spansh EDDN for nearest Material Traders...' : 'No matching Material Traders nearby.'}</td></tr>`;
+          setHtmlIfChanged(tbodyEl, html);
+        }
+      }
+
+      function renderConstructionTab(t) {
+        const listEl = document.getElementById('constructionAccordionList');
+        if (!listEl) return;
+        const raw = Array.isArray(t.construction_projects) ? t.construction_projects : [];
+        const projects = raw.filter((p) => {
+          if (!p || typeof p !== 'object') return false;
+          if (p.complete || p.failed) return false;
+          const req = Number(p.total_required || 0);
+          const rem = Number(p.remaining_total || 0);
+          return !(req > 0 && rem <= 0);
+        });
+        if (!projects.length) {
+          listEl.innerHTML = '<div class="empty-msg">No active construction projects detected.</div>';
+          return;
+        }
+        listEl.innerHTML = projects.map((proj, idx) => {
+          const pid = String(proj.id || `proj_${idx + 1}`);
+          const num = Number(proj.site_number || (idx + 1));
+          const pct = Number(proj.progress_pct || 0).toFixed(1);
+          const title = proj.name ? `Project #${num} — ${proj.name}` : `Project #${num}`;
+          const isOpen = projects.length === 1 || expandedProjIds.has(pid);
+          const resList = Array.isArray(proj.resources) ? [...proj.resources] : [];
+          resList.sort((a, b) => {
+            const ad = Number(a.remaining || 0) <= 0 ? 1 : 0;
+            const bd = Number(b.remaining || 0) <= 0 ? 1 : 0;
+            return ad !== bd ? ad - bd : Number(b.remaining || 0) - Number(a.remaining || 0);
+          });
+          const rows = resList.map((r) => {
+            const done = Number(r.remaining || 0) <= 0;
+            return `
+              <div class="commodity-row ${done ? 'done' : ''}">
+                <span>${esc(r.name)}</span>
+                <span style="color:var(--text-dim);">${Number(r.delivered || 0)}/${Number(r.required || 0)}</span>
+                <strong style="color:${done ? 'var(--emerald)' : 'var(--amber-bright)'};">${done ? 'Done' : `${Number(r.remaining || 0)} t`}</strong>
+              </div>`;
+          }).join('');
+          return `
+            <details class="proj-accordion" data-proj-id="${esc(pid)}" ${isOpen ? 'open' : ''}>
+              <summary>
+                <div>
+                  <div style="font-weight:700;font-size:0.88rem;">${esc(title)}</div>
+                  <div style="font-size:0.72rem;color:var(--text-dim);">${esc(proj.system || '')} • ${Number(proj.remaining_total || 0)} t remaining</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <strong style="color:var(--emerald);">${pct}%</strong>
+                  <span class="proj-chev" aria-hidden="true">▾</span>
+                </div>
+              </summary>
+              <div style="margin-top:8px;">
+                <div class="progress-track"><div class="progress-fill fill-emerald" style="width:${Math.min(100, Number(proj.progress_pct || 0))}%"></div></div>
+                <div class="commodity-grid">${rows}</div>
+              </div>
+            </details>`;
+        }).join('');
+
+        listEl.querySelectorAll('.proj-accordion').forEach((det) => {
+          det.addEventListener('toggle', () => {
+            const pid = det.getAttribute('data-proj-id');
+            if (!pid) return;
+            if (det.open) expandedProjIds.add(pid);
+            else expandedProjIds.delete(pid);
+          });
+        });
+      }
+
+      function renderActiveSecondaryTab() {
+        const t = (latestStateMsg && latestStateMsg.telemetry) || {};
+        if (activeTab === 'ship') renderShipTab(t);
+        else if (activeTab === 'system') renderSystemTab(t);
+        else if (activeTab === 'route') renderRouteTab(t);
+        else if (activeTab === 'engineering') renderEngineersTab(t);
+        else if (activeTab === 'materials') renderMaterialsTab(t);
+        else if (activeTab === 'construction') renderConstructionTab(t);
+      }
+
+      function applyState(msg) {
+        latestStateMsg = msg || { status: 'standby', telemetry: {}, flags: {} };
+        const t = latestStateMsg.telemetry || {};
+        const f = latestStateMsg.flags || t.state_flags || {};
+        currentFlags = f;
+        const isLive = (msg && msg.status === 'live') || Boolean(t.active);
+
+        const banner = document.getElementById('standbyBanner');
+        const standbyText = document.getElementById('standbyText');
+        const lastUpdate = document.getElementById('lastUpdateText');
+        if (banner && standbyText && lastUpdate) {
+          banner.classList.toggle('live', isLive);
+          standbyText.textContent = isLive
+            ? '🟢 Live Elite Dangerous Telemetry Connected'
+            : '⏳ Waiting for Elite Dangerous Telemetry...';
+          lastUpdate.textContent = isLive
+            ? `UPDATED ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
+            : 'STANDBY';
+        }
+
+        document.getElementById('valSystem').textContent = t.star_system || '—';
+        document.getElementById('valStation').textContent = t.station || t.body || '—';
+        const shipTitle = formatShipType(t.ship_type, t.ship_display_name);
+        const shipLabel = [t.ship_name, shipTitle ? `(${shipTitle})` : ''].filter(Boolean).join(' ');
+        document.getElementById('valShip').textContent = shipLabel || '—';
+        document.getElementById('valPad').textContent = t.ship_pad_size || (t.needs_large_pad ? 'L' : '—');
+        document.getElementById('valLegal').textContent = t.legal_status || '—';
+
+        const hullRaw = typeof t.hull_health === 'number' ? t.hull_health : null;
+        const hullPct = hullRaw !== null ? Math.round(hullRaw <= 1 ? hullRaw * 100 : hullRaw) : null;
+        document.getElementById('valHullPct').textContent = hullPct !== null ? `${hullPct}%` : '—';
+        document.getElementById('barHull').style.width = hullPct !== null ? `${Math.max(0, Math.min(100, hullPct))}%` : '0%';
+
+        const shieldsEl = document.getElementById('badgeShields');
+        if (t.in_menu_or_loading) {
+          shieldsEl.textContent = 'LOADING';
+          shieldsEl.className = 'shields-pill';
+        } else if (t.shields_up === true || f.shields_up === true) {
+          shieldsEl.textContent = 'ONLINE';
+          shieldsEl.className = 'shields-pill online';
+        } else if (t.shields_up === false || f.shields_up === false) {
+          shieldsEl.textContent = 'OFFLINE';
+          shieldsEl.className = 'shields-pill offline';
+        } else {
+          shieldsEl.textContent = '—';
+          shieldsEl.className = 'shields-pill';
+        }
+
+        const fuelMain = typeof t.fuel_main === 'number' ? t.fuel_main : null;
+        const fuelCap = typeof t.fuel_capacity === 'number' ? t.fuel_capacity : null;
+        let fuelPct = typeof t.fuel_pct === 'number' ? Math.round(t.fuel_pct <= 1 ? t.fuel_pct * 100 : t.fuel_pct) : null;
+        if (fuelPct === null && fuelMain !== null && fuelCap && fuelCap > 0) {
+          fuelPct = Math.round((fuelMain / fuelCap) * 100);
+        }
+        document.getElementById('valFuelText').textContent = (fuelMain !== null && fuelCap !== null)
+          ? `${fuelMain.toFixed(1)} / ${fuelCap.toFixed(1)} t (${fuelPct ?? 0}%)`
+          : (fuelPct !== null ? `${fuelPct}%` : '—');
+        document.getElementById('barFuel').style.width = fuelPct !== null ? `${Math.max(0, Math.min(100, fuelPct))}%` : '0%';
+
+        const pips = Array.isArray(t.pips) ? t.pips : [null, null, null];
+        renderPipColumn('pipsSys', pips[0]);
+        renderPipColumn('pipsEng', pips[1]);
+        renderPipColumn('pipsWep', pips[2]);
+
+        const gearDown = Boolean(f.landing_gear_down || t.landing_gear_down);
+        const hpOut = Boolean(f.hardpoints_deployed || t.hardpoints_deployed);
+        const scoopOpen = Boolean(f.cargo_scoop_open || t.cargo_scoop_open);
+        const nvOn = Boolean(f.night_vision || t.night_vision);
+        const fsdCharging = Boolean(f.fsd_charging || t.fsd_charging);
+        const inSc = Boolean(f.supercruise || t.supercruise);
+        const faOff = Boolean(f.flight_assist_off || t.flight_assist_off);
+        const lightsOn = Boolean(f.lights_on || t.lights_on);
+        const silentOn = Boolean(f.silent_running || t.silent_running);
+
+        setFlag('flagDocked', f.docked || t.docked);
+        setFlag('flagSupercruise', inSc);
+        setFlag('flagGear', gearDown);
+        setFlag('flagHardpoints', hpOut);
+        setFlag('flagScoop', scoopOpen);
+        setFlag('flagNightVision', nvOn);
+        setFlag('flagSilent', silentOn);
+        setFlag('flagOverheat', f.overheating || t.overheating);
+
+        setToggleButtonState('btnNightVision', nvOn, 'Night Vision', 'Night Vision');
+        setToggleButtonState('btnLights', lightsOn, 'Ship Lights', 'Ship Lights');
+        setToggleButtonState('btnGear', gearDown, 'Retract Gear', 'Landing Gear', 'retract landing gear', 'deploy landing gear');
+        setToggleButtonState('btnScoop', scoopOpen, 'Cargo Scoop', 'Cargo Scoop');
+        setToggleButtonState('btnFsd', fsdCharging, 'FSD Charging', 'Enable FSD Drive');
+        setToggleButtonState('btnSupercruise', inSc, 'In Supercruise', 'Supercruise');
+        setToggleButtonState('btnHardpoints', hpOut, 'Retract Hardpoints', 'Deploy Hardpoints', 'retract hardpoints', 'deploy hardpoints');
+        setToggleButtonState('btnFlightAssist', faOff, 'Flight Assist: OFF', 'Flight Assist');
+        setToggleButtonState('btnSilent', silentOn, 'Silent Running', 'Silent Running');
+
+        document.getElementById('valRouteDest').textContent = t.route_destination || t.destination_name || t.next_star_system || '—';
+        document.getElementById('valRouteJumps').textContent = t.route_jumps !== undefined && t.route_jumps !== null ? String(t.route_jumps) : '—';
+        const cCount = typeof t.cargo_count === 'number' ? t.cargo_count : null;
+        const cCap = typeof t.cargo_capacity === 'number' ? t.cargo_capacity : null;
+        document.getElementById('valCargo').textContent = (cCount !== null && cCap !== null)
+          ? `${cCount} / ${cCap} t`
+          : (cCount !== null ? `${cCount} t` : '—');
+        document.getElementById('valJumpRange').textContent = typeof t.max_jump_range === 'number'
+          ? `${t.max_jump_range.toFixed(1)} ly`
+          : '—';
+
+        renderActiveSecondaryTab();
+      }
+
+      window.addEventListener('message', (event) => {
+        const msg = event.data;
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'soleneth:state') {
+          applyState(msg);
+        } else if (msg.type === 'soleneth:switch_panel_tab') {
+          if (msg.tab) switchPanelTab(msg.tab);
+        } else if (msg.type === 'soleneth:action_result') {
+          const res = msg.result || {};
+          if (res.plotter && latestStateMsg && latestStateMsg.telemetry) {
+            latestStateMsg.telemetry.plotter = res.plotter;
+            if (activeTab === 'route') renderRouteTab(latestStateMsg.telemetry);
+          }
+        }
+      });
+
+      document.querySelectorAll('.icarus-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchPanelTab(btn.getAttribute('data-tab')));
+      });
+
+      document.querySelectorAll('.sys-filter-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sysFilterMode = btn.getAttribute('data-sys-filter') || 'all';
+          document.querySelectorAll('.sys-filter-pill').forEach((b) => b.classList.toggle('active', b === btn));
+          renderSystemTab((latestStateMsg && latestStateMsg.telemetry) || {});
+        });
+      });
+
+      const sysSearchEl = document.getElementById('sysSearchInput');
+      if (sysSearchEl) {
+        sysSearchEl.addEventListener('input', () => {
+          sysSearchText = sysSearchEl.value || '';
+          renderSystemTab((latestStateMsg && latestStateMsg.telemetry) || {});
+        });
+      }
+
+      const sysTreeListEl = document.getElementById('sysTreeList');
+      if (sysTreeListEl) {
+        sysTreeListEl.addEventListener('click', (event) => {
+          const btn = event.target && event.target.closest ? event.target.closest('[data-sys-id]') : null;
+          if (!btn) return;
+          selectedSysEntityId = btn.getAttribute('data-sys-id');
+          renderSystemTab((latestStateMsg && latestStateMsg.telemetry) || {});
+        });
+      }
+
+      const sysInspectorEl = document.getElementById('sysInspectorPane');
+      if (sysInspectorEl) {
+        sysInspectorEl.addEventListener('click', (event) => {
+          const btn = event.target && event.target.closest ? event.target.closest('[data-inspect-id]') : null;
+          if (!btn) return;
+          selectedSysEntityId = btn.getAttribute('data-inspect-id');
+          renderSystemTab((latestStateMsg && latestStateMsg.telemetry) || {});
+        });
+      }
+
+      const routeTbodyDelegated = document.getElementById('routeTableBody');
+      if (routeTbodyDelegated) {
+        routeTbodyDelegated.addEventListener('click', (event) => {
+          const btn = event.target && event.target.closest ? event.target.closest('[data-copy-sys]') : null;
+          if (!btn) return;
+          const sys = btn.getAttribute('data-copy-sys') || '';
+          if (!sys) return;
+          postAction('copy_next_system', { system_name: sys });
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 900);
+        });
+      }
+
+      const btnRouteCopyNext = document.getElementById('btnRouteCopyNext');
+      if (btnRouteCopyNext) {
+        btnRouteCopyNext.addEventListener('click', () => {
+          const plotter = (latestStateMsg && latestStateMsg.telemetry && latestStateMsg.telemetry.plotter) || {};
+          const activeType = plotter.active_route_type;
+          const route = activeType && plotter.routes ? plotter.routes[activeType] : null;
+          const hops = route && Array.isArray(route.hops) ? route.hops : [];
+          const curHop = hops[Number((route && route.current_hop_index) || 0)];
+          postAction('copy_next_system', { route_type: activeType || '', system_name: (curHop && curHop.system) || '' });
+          btnRouteCopyNext.textContent = 'Copied!';
+          setTimeout(() => { btnRouteCopyNext.textContent = 'Copy Next Hop'; }, 900);
+        });
+      }
+
+      const btnRouteSkipHop = document.getElementById('btnRouteSkipHop');
+      if (btnRouteSkipHop) {
+        btnRouteSkipHop.addEventListener('click', () => {
+          const plotter = (latestStateMsg && latestStateMsg.telemetry && latestStateMsg.telemetry.plotter) || {};
+          postAction('skip_plotter_hop', { route_type: plotter.active_route_type || '' });
+        });
+      }
+
+      const btnRouteClear = document.getElementById('btnRouteClear');
+      if (btnRouteClear) {
+        btnRouteClear.addEventListener('click', () => {
+          const plotter = (latestStateMsg && latestStateMsg.telemetry && latestStateMsg.telemetry.plotter) || {};
+          postAction('clear_plotter_route', { route_type: plotter.active_route_type || '' });
+        });
+      }
+
+      document.querySelectorAll('.filter-pill[data-mat-cat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          matFilterCat = btn.getAttribute('data-mat-cat') || 'all';
+          document.querySelectorAll('.filter-pill[data-mat-cat]').forEach((b) => b.classList.toggle('active', b === btn));
+          // Auto-sync Material Traders filter to match Materials category selection
+          traderTypeFilter = matFilterCat;
+          document.querySelectorAll('.trader-filter-pill[data-trader-type]').forEach((tb) => {
+            tb.classList.toggle('active', tb.getAttribute('data-trader-type') === traderTypeFilter);
+          });
+          renderMaterialsTab((latestStateMsg && latestStateMsg.telemetry) || {});
+        });
+      });
+
+      document.querySelectorAll('.grade-filter-pill[data-mat-grade]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          matFilterGrade = btn.getAttribute('data-mat-grade') || 'all';
+          document.querySelectorAll('.grade-filter-pill[data-mat-grade]').forEach((b) => b.classList.toggle('active', b === btn));
+          renderMaterialsTab((latestStateMsg && latestStateMsg.telemetry) || {});
+        });
+      });
+
+      const matSearchEl = document.getElementById('matSearchInput');
+      if (matSearchEl) {
+        matSearchEl.addEventListener('input', () => {
+          matSearchText = matSearchEl.value || '';
+          renderMaterialsTab((latestStateMsg && latestStateMsg.telemetry) || {});
+        });
+      }
+
+      document.querySelectorAll('.trader-filter-pill[data-trader-type]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          traderTypeFilter = btn.getAttribute('data-trader-type') || 'all';
+          document.querySelectorAll('.trader-filter-pill[data-trader-type]').forEach((b) => b.classList.toggle('active', b === btn));
+          renderMaterialsTab((latestStateMsg && latestStateMsg.telemetry) || {});
+        });
+      });
+
+      const chkTraderLargeEl = document.getElementById('chkTraderLargePad');
+      if (chkTraderLargeEl) {
+        chkTraderLargeEl.addEventListener('change', () => {
+          traderLargePadOnly = Boolean(chkTraderLargeEl.checked);
+          renderMaterialsTab((latestStateMsg && latestStateMsg.telemetry) || {});
+        });
+      }
+
+      const traderTbodyEl = document.getElementById('matTraderList');
+      if (traderTbodyEl) {
+        traderTbodyEl.addEventListener('click', (event) => {
+          const btn = event.target && event.target.closest ? event.target.closest('[data-copy-sys]') : null;
+          if (!btn) return;
+          const sys = btn.getAttribute('data-copy-sys') || '';
+          if (!sys) return;
+          postAction('copy_next_system', { system_name: sys });
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 900);
+        });
+      }
+
+      document.querySelectorAll('.eng-scope-pill[data-eng-scope]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          engScope = btn.getAttribute('data-eng-scope') || 'all';
+          engCatFilter = 'all';
+          document.querySelectorAll('.eng-scope-pill[data-eng-scope]').forEach((b) => b.classList.toggle('active', b === btn));
+          renderEngineersTab((latestStateMsg && latestStateMsg.telemetry) || {});
+        });
+      });
+
+      const engFilterBarEl = document.getElementById('engFilterPills');
+      if (engFilterBarEl) {
+        engFilterBarEl.addEventListener('click', (event) => {
+          const btn = event.target && event.target.closest ? event.target.closest('[data-eng-cat]') : null;
+          if (!btn) return;
+          engCatFilter = btn.getAttribute('data-eng-cat') || 'all';
+          renderEngineersTab((latestStateMsg && latestStateMsg.telemetry) || {});
+        });
+      }
+
+      const engSearchEl = document.getElementById('engSearchInput');
+      if (engSearchEl) {
+        engSearchEl.addEventListener('input', () => {
+          engSearchText = engSearchEl.value || '';
+          renderEngineersTab((latestStateMsg && latestStateMsg.telemetry) || {});
+        });
+      }
+
+      const engListEl = document.getElementById('engProgressList');
+      if (engListEl) {
+        engListEl.addEventListener('click', (event) => {
+          const btn = event.target && event.target.closest ? event.target.closest('[data-eng-name]') : null;
+          if (!btn) return;
+          selectedEngineerName = btn.getAttribute('data-eng-name');
+          renderEngineersTab((latestStateMsg && latestStateMsg.telemetry) || {});
+        });
+      }
+
+      const engInspEl = document.getElementById('engInspectorPane');
+      if (engInspEl) {
+        engInspEl.addEventListener('click', (event) => {
+          const btn = event.target && event.target.closest ? event.target.closest('[data-copy-sys]') : null;
+          if (!btn) return;
+          const sys = btn.getAttribute('data-copy-sys') || '';
+          if (!sys) return;
+          postAction('copy_next_system', { system_name: sys });
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 900);
+        });
+      }
+
+      document.querySelectorAll('.deck-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const phrase = btn.dataset.phrase || '';
+          if (!phrase) return;
+          btn.style.opacity = '0.65';
+          setTimeout(() => { btn.style.opacity = ''; }, 180);
+          window.parent.postMessage({ type: 'soleneth:trigger_bind', phrase: phrase }, '*');
+        });
+      });
+
+      applyState({ status: 'standby', telemetry: {}, flags: {} });
+    })();
+  </script>
+</body>
+</html>

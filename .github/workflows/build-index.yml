@@ -1,0 +1,45 @@
+name: Build Module Index
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "modules/**"
+      - "scripts/build_index.py"
+      - "scripts/validate_modules.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-index:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate modules and panels
+        run: python scripts/validate_modules.py
+
+      - name: Rebuild index.json
+        run: python scripts/build_index.py
+
+      - name: Commit updated index.json if changed
+        run: |
+          if git diff --quiet index.json; then
+            echo "index.json is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.json
+          git commit -m "chore: rebuild index.json [skip ci]"
+          git push
