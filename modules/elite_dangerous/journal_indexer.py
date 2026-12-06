@@ -1,0 +1,1214 @@
+"""
+Elite Dangerous Incremental SQLite Journal Indexer.
+
+Parses historical and live `Journal.*.log` files into a persistent SQLite
+database in writable user data, provides tiny transient context bursts for
+live telemetry (preventing LLM prompt bloat), and exposes read-only query
+helpers for Commander history voice questions and UI bridge stats.
+"""
+
+from __future__ import annotations
+
+from collections import deque
+from datetime import datetime, timezone
+import glob
+import json
+import os
+import sqlite3
+import threading
+from typing import Any, Deque, Dict, List, Optional, Set, Tuple
+
+from core.logger import get_logger
+from core.paths import user_data_path
+
+logger = get_logger("EDJournalIndexer")
+
+DEFAULT_JOURNAL_DIR = os.path.expandvars(
+    r"%USERPROFILE%\Saved Games\Frontier Developments\Elite Dangerous"
+)
+
+INDEXED_EVENTS = frozenset(
+    {
+        "LoadGame",
+        "Loadout",
+        "FSDJump",
+        "CarrierJump",
+        "Docked",
+        "ShipTargetted",
+        "Bounty",
+        "ScanOrganic",
+        "MissionCompleted",
+    }
+)
+
+_COMMIT_BATCH_SIZE = 1000
+
+
+def default_history_db_path() -> str:
+    """Returns the default writable SQLite database path in user data."""
+    return user_data_path("data", "game_modules", "elite_dangerous", "history.db")
+
+
+def _ordinal(n: int) -> str:
+    val = int(n)
+    if 10 <= (val % 100) <= 20:
+        suffix = "th"
+    else:
+        suffix = {1: "st", 2: "nd", 3: "rd"}.get(val % 10, "th")
+    return f"{val}{suffix}"
+
+
+def _parse_iso_ts(ts: str) -> Optional[datetime]:
+    raw = str(ts or "").strip()
+    if not raw:
+        return None
+    try:
+        if raw.endswith("Z"):
+            raw = raw[:-1] + "+00:00"
+        dt = datetime.fromisoformat(raw)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt
+    except Exception:
+        return None
+
+
+def _relative_age(prev_ts: str, curr_ts: str) -> str:
+    prev_dt = _parse_iso_ts(prev_ts)
+    if prev_dt is None:
+        return "previously"
+    curr_dt = _parse_iso_ts(curr_ts) or datetime.now(timezone.utc)
+    delta_days = max(0, (curr_dt.date() - prev_dt.date()).days)
+    if delta_days == 0:
+        return "earlier today"
+    if delta_days == 1:
+        return "yesterday"
+    if delta_days < 30:
+        return f"{delta_days} days ago"
+    months = delta_days // 30
+    if months < 12:
+        return "1 month ago" if months == 1 else f"{months} months ago"
+    years = delta_days // 365
+    return "1 year ago" if years == 1 else f"{years} years ago"
+
+
+def _is_player_cmdr(pilot_raw: str, pilot_loc: str) -> bool:
+    raw_l = str(pilot_raw or "").strip().lower()
+    loc_l = str(pilot_loc or "").strip().lower()
+    if raw_l.startswith("$cmdr_decorate"):
+        return True
+    if "cmdr " in raw_l or "cmdr " in loc_l:
+        return True
+    return False
+
+
+def _safe_int(val: Any, default: int = 0) -> int:
+    try:
+        return int(val)
+    except (TypeError, ValueError):
+        return default
+
+
+def _safe_float(val: Any, default: float = 0.0) -> float:
+    try:
+        return float(val)
+    except (TypeError, ValueError):
+        return default
+
+
+class JournalIndexer:
+    """
+    Thread-safe, incremental SQLite indexer for Elite Dangerous journal logs.
+    """
+
+    def __init__(
+        self,
+        db_path: Optional[str] = None,
+        journal_dir: Optional[str] = None,
+    ) -> None:
+        self.db_path = db_path or default_history_db_path()
+        resolved_dir = os.path.expandvars(str(journal_dir)) if journal_dir else DEFAULT_JOURNAL_DIR
+        self.journal_dir = resolved_dir
+
+        db_parent = os.path.dirname(os.path.abspath(self.db_path))
+        if db_parent:
+            os.makedirs(db_parent, exist_ok=True)
+
+        self._lock = threading.RLock()
+        self._conn: Optional[sqlite3.Connection] = sqlite3.connect(
+            self.db_path,
+            check_same_thread=False,
+        )
+        self._conn.row_factory = sqlite3.Row
+        self._init_db()
+
+        # In-memory operational state
+        self._active_ship_id: Optional[int] = None
+        self._current_system: str = ""
+        self._last_targeted_npc: str = ""
+        self._last_targeted_faction: str = ""
+        self._last_targeted_stage: int = -1
+        self._history_context: Dict[str, str] = {}
+
+        self._seen_live_keys: Deque[Tuple[str, str]] = deque(maxlen=512)
+        self._seen_live_set: Set[Tuple[str, str]] = set()
+        self._catchup_watermark_ts: str = self._get_meta("last_event_ts", "") or ""
+
+        self._stop_event = threading.Event()
+        self._thread: Optional[threading.Thread] = None
+
+    def _init_db(self) -> None:
+        with self._lock:
+            conn = self._require_conn()
+            conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute("PRAGMA synchronous=NORMAL;")
+            conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS indexed_files (
+                    filename TEXT PRIMARY KEY,
+                    byte_offset INTEGER,
+                    file_size INTEGER,
+                    mtime REAL
+                );
+                CREATE TABLE IF NOT EXISTS systems (
+                    name TEXT PRIMARY KEY,
+                    visits INTEGER DEFAULT 0,
+                    first_visit TEXT,
+                    last_visit TEXT,
+                    allegiance TEXT,
+                    economy TEXT
+                );
+                CREATE TABLE IF NOT EXISTS stations (
+                    station_key TEXT PRIMARY KEY,
+                    station_name TEXT,
+                    system_name TEXT,
+                    station_type TEXT,
+                    docks INTEGER DEFAULT 0,
+                    first_dock TEXT,
+                    last_dock TEXT
+                );
+                CREATE TABLE IF NOT EXISTS npcs (
+                    pilot_name TEXT PRIMARY KEY,
+                    encounters INTEGER DEFAULT 0,
+                    kills INTEGER DEFAULT 0,
+                    last_ship TEXT,
+                    last_faction TEXT,
+                    last_system TEXT,
+                    last_seen TEXT,
+                    total_bounty INTEGER DEFAULT 0
+                );
+                CREATE TABLE IF NOT EXISTS ships (
+                    ship_id INTEGER PRIMARY KEY,
+                    ship_type TEXT,
+                    ship_name TEXT,
+                    ship_ident TEXT,
+                    jumps INTEGER DEFAULT 0,
+                    distance_ly REAL DEFAULT 0.0,
+                    bounties_claimed INTEGER DEFAULT 0,
+                    bounty_credits INTEGER DEFAULT 0,
+                    last_used TEXT
+                );
+                CREATE TABLE IF NOT EXISTS exobiology (
+                    species_key TEXT PRIMARY KEY,
+                    genus TEXT,
+                    species TEXT,
+                    scans INTEGER DEFAULT 0,
+                    first_scan TEXT,
+                    last_scan TEXT,
+                    last_system TEXT
+                );
+                CREATE TABLE IF NOT EXISTS meta (
+                    key TEXT PRIMARY KEY,
+                    value TEXT
+                );
+                """
+            )
+            conn.commit()
+
+    def _require_conn(self) -> sqlite3.Connection:
+        if self._conn is None:
+            raise RuntimeError("JournalIndexer database connection is closed.")
+        return self._conn
+
+    # ------------------------------------------------------------------
+    # Lifecycle
+    # ------------------------------------------------------------------
+
+    def start(self) -> None:
+        """Starts background incremental journal catch-up in a daemon thread."""
+        with self._lock:
+            if self._conn is None:
+                self._conn = sqlite3.connect(self.db_path, check_same_thread=False)
+                self._conn.row_factory = sqlite3.Row
+                self._init_db()
+            if self._thread is not None and self._thread.is_alive():
+                return
+            self._stop_event.clear()
+            self._thread = threading.Thread(
+                target=self._run_catchup_bg,
+                name="EDJournalIndexerCatchUp",
+                daemon=True,
+            )
+            self._thread.start()
+
+    def _run_catchup_bg(self) -> None:
+        try:
+            self.catch_up()
+        except Exception as e:
+            logger.debug("[ED_INDEXER] Background catch_up error: %s", e)
+
+    def stop(self) -> None:
+        """Signals background catch-up to stop and closes the SQLite connection."""
+        self._stop_event.set()
+        th = self._thread
+        if th is not None and th.is_alive() and th is not threading.current_thread():
+            th.join(timeout=2.0)
+        with self._lock:
+            self._thread = None
+            if self._conn is not None:
+                try:
+                    self._conn.commit()
+                except Exception:
+                    pass
+                try:
+                    self._conn.close()
+                except Exception:
+                    pass
+                self._conn = None
+
+    # ------------------------------------------------------------------
+    # Meta helpers (caller holds self._lock)
+    # ------------------------------------------------------------------
+
+    def _get_meta(self, key: str, default: str = "") -> str:
+        conn = self._require_conn()
+        row = conn.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
+        return str(row["value"]) if row and row["value"] is not None else default
+
+    def _set_meta(self, key: str, value: str) -> None:
+        conn = self._require_conn()
+        conn.execute(
+            "INSERT INTO meta (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, str(value)),
+        )
+
+    def _incr_meta_int(self, key: str, delta: int = 1) -> int:
+        curr = _safe_int(self._get_meta(key, "0"), 0)
+        new_val = curr + int(delta)
+        self._set_meta(key, str(new_val))
+        return new_val
+
+    def _incr_meta_float(self, key: str, delta: float) -> float:
+        curr = _safe_float(self._get_meta(key, "0.0"), 0.0)
+        new_val = round(curr + float(delta), 4)
+        self._set_meta(key, str(new_val))
+        return new_val
+
+    # ------------------------------------------------------------------
+    # Incremental Catch-Up
+    # ------------------------------------------------------------------
+
+    def catch_up(self) -> Dict[str, int]:
+        """
+        Incrementally parses new bytes from all `Journal.*.log` files in
+        chronological order. Safe to call repeatedly.
+        """
+        if not self.journal_dir or not os.path.isdir(self.journal_dir):
+            return {"files_scanned": 0, "events_indexed": 0}
+
+        pattern = os.path.join(self.journal_dir, "Journal.*.log")
+        files = sorted(glob.glob(pattern), key=lambda p: os.path.basename(p))
+        files_scanned = 0
+        events_indexed = 0
+
+        for filepath in files:
+            if self._stop_event.is_set():
+                break
+            try:
+                st = os.stat(filepath)
+            except OSError:
+                continue
+
+            file_size = int(st.st_size)
+            mtime = float(st.st_mtime)
+            filename = os.path.basename(filepath)
+
+            with self._lock:
+                if self._conn is None:
+                    break
+                row = self._conn.execute(
+                    "SELECT byte_offset FROM indexed_files WHERE filename = ?",
+                    (filename,),
+                ).fetchone()
+                prev_offset = int(row["byte_offset"]) if row and row["byte_offset"] is not None else 0
+
+            if prev_offset == file_size:
+                continue
+            if file_size < prev_offset:
+                prev_offset = 0
+
+            files_scanned += 1
+            new_offset = prev_offset
+            pending_in_batch = 0
+            max_ts_seen = ""
+
+            try:
+                with open(filepath, "rb") as fh:
+                    fh.seek(prev_offset)
+                    while not self._stop_event.is_set():
+                        line_start = fh.tell()
+                        raw_line = fh.readline()
+                        if not raw_line:
+                            break
+                        stripped = raw_line.strip()
+                        if not stripped:
+                            new_offset = fh.tell()
+                            continue
+                        try:
+                            ev = json.loads(stripped.decode("utf-8", errors="replace"))
+                        except Exception:
+                            # If file is mid-write without newline, pause before partial line
+                            if not raw_line.endswith(b"\n"):
+                                fh.seek(line_start)
+                                break
+                            new_offset = fh.tell()
+                            continue
+
+                        new_offset = fh.tell()
+                        if not isinstance(ev, dict):
+                            continue
+
+                        ev_name = str(ev.get("event") or "").strip()
+                        ev_ts = str(ev.get("timestamp") or "").strip()
+                        if ev_ts and ev_ts > max_ts_seen:
+                            max_ts_seen = ev_ts
+
+                        if ev_name == "Location" or ev_name in INDEXED_EVENTS:
+                            with self._lock:
+                                if self._conn is None:
+                                    break
+                                if self._apply_event(ev_name, ev, update_context=False):
+                                    events_indexed += 1
+                                pending_in_batch += 1
+                                if pending_in_batch >= _COMMIT_BATCH_SIZE:
+                                    self._conn.commit()
+                                    pending_in_batch = 0
+            except OSError as e:
+                logger.debug("[ED_INDEXER] Failed reading %s: %s", filename, e)
+                continue
+
+            with self._lock:
+                if self._conn is None:
+                    break
+                self._conn.execute(
+                    "INSERT INTO indexed_files (filename, byte_offset, file_size, mtime) "
+                    "VALUES (?, ?, ?, ?) "
+                    "ON CONFLICT(filename) DO UPDATE SET "
+                    "byte_offset = excluded.byte_offset, "
+                    "file_size = excluded.file_size, "
+                    "mtime = excluded.mtime",
+                    (filename, new_offset, file_size, mtime),
+                )
+                if max_ts_seen:
+                    cur_wm = self._get_meta("last_event_ts", "")
+                    if not cur_wm or max_ts_seen > cur_wm:
+                        self._set_meta("last_event_ts", max_ts_seen)
+                        self._catchup_watermark_ts = max_ts_seen
+                self._conn.commit()
+
+        return {"files_scanned": files_scanned, "events_indexed": events_indexed}
+
+    # ------------------------------------------------------------------
+    # Live Event Processing & Deduplication
+    # ------------------------------------------------------------------
+
+    def _record_seen_live(self, key: Tuple[str, str]) -> None:
+        if len(self._seen_live_keys) == self._seen_live_keys.maxlen:
+            oldest = self._seen_live_keys.popleft()
+            self._seen_live_set.discard(oldest)
+        self._seen_live_keys.append(key)
+        self._seen_live_set.add(key)
+
+    def process_live_event(
+        self,
+        event_type: str,
+        raw_event: Optional[Dict[str, Any]],
+    ) -> Dict[str, str]:
+        """
+        Processes a live telemetry/journal event with deduplication and updates
+        only the corresponding transient `history_context` slot.
+        """
+        if not isinstance(raw_event, dict):
+            with self._lock:
+                return dict(self._history_context)
+
+        ev_name = str(event_type or raw_event.get("event") or "").strip()
+        if ev_name != "Location" and ev_name not in INDEXED_EVENTS:
+            with self._lock:
+                return dict(self._history_context)
+
+        ts = str(raw_event.get("timestamp") or "").strip()
+
+        with self._lock:
+            if self._conn is None:
+                return dict(self._history_context)
+
+            if ts:
+                key = (ts, ev_name)
+                if key in self._seen_live_set:
+                    return dict(self._history_context)
+                if self._catchup_watermark_ts and ts <= self._catchup_watermark_ts:
+                    # Already indexed during catch-up; refresh transient slot only.
+                    self._record_seen_live(key)
+                    self._refresh_context_without_write(ev_name, raw_event)
+                    return dict(self._history_context)
+                self._record_seen_live(key)
+
+            changed = self._apply_event(ev_name, raw_event, update_context=True)
+            if ts:
+                cur_wm = self._get_meta("last_event_ts", "")
+                if not cur_wm or ts > cur_wm:
+                    self._set_meta("last_event_ts", ts)
+            if changed or ts:
+                self._conn.commit()
+            return dict(self._history_context)
+
+    def get_history_context(self) -> Dict[str, str]:
+        with self._lock:
+            return {k: v for k, v in self._history_context.items() if v}
+
+    # ------------------------------------------------------------------
+    # Event Application & Transient Context Formatting (caller holds lock)
+    # ------------------------------------------------------------------
+
+    def _apply_event(
+        self,
+        ev_name: str,
+        ev: Dict[str, Any],
+        update_context: bool = False,
+    ) -> bool:
+        ts = str(ev.get("timestamp") or "").strip()
+
+        if ev_name == "Location":
+            sys_name = str(ev.get("StarSystem") or "").strip()
+            if sys_name:
+                self._current_system = sys_name
+            return False
+
+        if ev_name in ("LoadGame", "Loadout"):
+            sys_name = str(ev.get("StarSystem") or "").strip()
+            if sys_name:
+                self._current_system = sys_name
+            return self._handle_ship_event(ev, ts, update_context=update_context)
+
+        if ev_name == "FSDJump":
+            return self._handle_jump_event(ev, ts, update_context=update_context)
+
+        if ev_name == "CarrierJump":
+            if not bool(ev.get("Docked")):
+                return False
+            return self._handle_jump_event(ev, ts, update_context=update_context)
+
+        if ev_name == "Docked":
+            return self._handle_docked_event(ev, ts, update_context=update_context)
+
+        if ev_name == "ShipTargetted":
+            return self._handle_target_event(ev, ts, update_context=update_context)
+
+        if ev_name == "Bounty":
+            return self._handle_bounty_event(ev, ts)
+
+        if ev_name == "ScanOrganic":
+            return self._handle_scan_organic(ev, ts)
+
+        if ev_name == "MissionCompleted":
+            self._incr_meta_int("total_missions", 1)
+            return True
+
+        return False
+
+    def _handle_ship_event(
+        self,
+        ev: Dict[str, Any],
+        ts: str,
+        update_context: bool = False,
+    ) -> bool:
+        raw_id = ev.get("ShipID")
+        if raw_id is None:
+            return False
+        try:
+            ship_id = int(raw_id)
+        except (TypeError, ValueError):
+            return False
+
+        self._active_ship_id = ship_id
+        ship_type = str(ev.get("Ship_Localised") or ev.get("Ship") or "").strip()
+        ship_name = str(ev.get("ShipName") or "").strip()
+        ship_ident = str(ev.get("ShipIdent") or "").strip()
+
+        conn = self._require_conn()
+        conn.execute(
+            """
+            INSERT INTO ships (ship_id, ship_type, ship_name, ship_ident, last_used)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(ship_id) DO UPDATE SET
+                ship_type = CASE WHEN excluded.ship_type != '' THEN excluded.ship_type ELSE ships.ship_type END,
+                ship_name = CASE WHEN excluded.ship_name != '' THEN excluded.ship_name ELSE ships.ship_name END,
+                ship_ident = CASE WHEN excluded.ship_ident != '' THEN excluded.ship_ident ELSE ships.ship_ident END,
+                last_used = CASE WHEN excluded.last_used != '' THEN excluded.last_used ELSE ships.last_used END
+            """,
+            (ship_id, ship_type, ship_name, ship_ident, ts),
+        )
+
+        if update_context:
+            self._set_ship_context(ship_id)
+        return True
+
+    def _handle_jump_event(
+        self,
+        ev: Dict[str, Any],
+        ts: str,
+        update_context: bool = False,
+    ) -> bool:
+        star_system = str(ev.get("StarSystem") or "").strip()
+        if not star_system:
+            return False
+
+        self._current_system = star_system
+        jump_dist = max(0.0, _safe_float(ev.get("JumpDist"), 0.0))
+        allegiance = str(ev.get("SystemAllegiance") or ev.get("Allegiance") or "").strip()
+        economy = str(
+            ev.get("SystemEconomy_Localised") or ev.get("SystemEconomy") or ""
+        ).strip()
+
+        conn = self._require_conn()
+        existing = conn.execute(
+            "SELECT visits, first_visit, last_visit FROM systems WHERE name = ?",
+            (star_system,),
+        ).fetchone()
+        prev_last_visit = str(existing["last_visit"] or "") if existing else ""
+
+        if existing:
+            new_visits = int(existing["visits"] or 0) + 1
+            first_visit = str(existing["first_visit"] or "") or ts
+            last_visit = ts if (ts and (not prev_last_visit or ts >= prev_last_visit)) else prev_last_visit
+            conn.execute(
+                """
+                UPDATE systems SET
+                    visits = ?,
+                    first_visit = ?,
+                    last_visit = ?,
+                    allegiance = CASE WHEN ? != '' THEN ? ELSE allegiance END,
+                    economy = CASE WHEN ? != '' THEN ? ELSE economy END
+                WHERE name = ?
+                """,
+                (new_visits, first_visit, last_visit, allegiance, allegiance, economy, economy, star_system),
+            )
+        else:
+            new_visits = 1
+            conn.execute(
+                "INSERT INTO systems (name, visits, first_visit, last_visit, allegiance, economy) "
+                "VALUES (?, 1, ?, ?, ?, ?)",
+                (star_system, ts, ts, allegiance, economy),
+            )
+
+        if self._active_ship_id is not None:
+            conn.execute(
+                """
+                UPDATE ships SET
+                    jumps = jumps + 1,
+                    distance_ly = ROUND(distance_ly + ?, 4),
+                    last_used = CASE WHEN ? != '' THEN ? ELSE last_used END
+                WHERE ship_id = ?
+                """,
+                (jump_dist, ts, ts, self._active_ship_id),
+            )
+
+        self._incr_meta_int("total_jumps", 1)
+        if jump_dist > 0:
+            self._incr_meta_float("total_distance_ly", jump_dist)
+
+        if update_context:
+            self._set_system_context(star_system, new_visits, prev_last_visit, ts)
+        return True
+
+    def _handle_docked_event(
+        self,
+        ev: Dict[str, Any],
+        ts: str,
+        update_context: bool = False,
+    ) -> bool:
+        station_name = str(ev.get("StationName") or "").strip()
+        if not station_name:
+            return False
+        system_name = str(ev.get("StarSystem") or self._current_system or "Unknown").strip()
+        if system_name and system_name != "Unknown":
+            self._current_system = system_name
+        station_type = str(ev.get("StationType") or "").strip()
+        station_key = f"{system_name}::{station_name}"
+
+        conn = self._require_conn()
+        existing = conn.execute(
+            "SELECT docks, first_dock, last_dock FROM stations WHERE station_key = ?",
+            (station_key,),
+        ).fetchone()
+        prev_last_dock = str(existing["last_dock"] or "") if existing else ""
+
+        if existing:
+            new_docks = int(existing["docks"] or 0) + 1
+            first_dock = str(existing["first_dock"] or "") or ts
+            last_dock = ts if (ts and (not prev_last_dock or ts >= prev_last_dock)) else prev_last_dock
+            conn.execute(
+                """
+                UPDATE stations SET
+                    docks = ?,
+                    first_dock = ?,
+                    last_dock = ?,
+                    station_type = CASE WHEN ? != '' THEN ? ELSE station_type END
+                WHERE station_key = ?
+                """,
+                (new_docks, first_dock, last_dock, station_type, station_type, station_key),
+            )
+        else:
+            new_docks = 1
+            conn.execute(
+                "INSERT INTO stations (station_key, station_name, system_name, station_type, docks, first_dock, last_dock) "
+                "VALUES (?, ?, ?, ?, 1, ?, ?)",
+                (station_key, station_name, system_name, station_type, ts, ts),
+            )
+
+        if update_context:
+            self._set_station_context(station_name, new_docks, prev_last_dock, ts)
+        return True
+
+    def _handle_target_event(
+        self,
+        ev: Dict[str, Any],
+        ts: str,
+        update_context: bool = False,
+    ) -> bool:
+        if not bool(ev.get("TargetLocked")):
+            self._last_targeted_npc = ""
+            self._last_targeted_faction = ""
+            self._last_targeted_stage = -1
+            if update_context:
+                self._history_context.pop("target", None)
+            return False
+
+        pilot_raw = str(ev.get("PilotName") or "").strip()
+        pilot_loc = str(ev.get("PilotName_Localised") or "").strip()
+        if not pilot_loc or _is_player_cmdr(pilot_raw, pilot_loc):
+            self._last_targeted_npc = ""
+            self._last_targeted_faction = ""
+            self._last_targeted_stage = -1
+            if update_context:
+                self._history_context.pop("target", None)
+            return False
+
+        ship = str(ev.get("Ship_Localised") or ev.get("Ship") or "").strip()
+        faction = str(ev.get("Faction") or "").strip()
+        scan_stage = ev.get("ScanStage")
+        stage_int = _safe_int(scan_stage, -1) if scan_stage is not None else -1
+
+        conn = self._require_conn()
+        # Elite emits incremental ScanStage events (0..3) while scanning the same locked target.
+        is_same_scan_progression = (
+            stage_int >= 0
+            and pilot_loc == self._last_targeted_npc
+            and stage_int > self._last_targeted_stage
+        )
+
+        if is_same_scan_progression:
+            self._last_targeted_stage = stage_int
+            if faction:
+                self._last_targeted_faction = faction
+            conn.execute(
+                """
+                UPDATE npcs SET
+                    last_ship = CASE WHEN ? != '' THEN ? ELSE last_ship END,
+                    last_faction = CASE WHEN ? != '' THEN ? ELSE last_faction END,
+                    last_system = CASE WHEN ? != '' THEN ? ELSE last_system END,
+                    last_seen = CASE WHEN ? != '' THEN ? ELSE last_seen END
+                WHERE pilot_name = ?
+                """,
+                (ship, ship, faction, faction, self._current_system, self._current_system, ts, ts, pilot_loc),
+            )
+        else:
+            self._last_targeted_npc = pilot_loc
+            self._last_targeted_faction = faction
+            self._last_targeted_stage = stage_int
+            conn.execute(
+                """
+                INSERT INTO npcs (pilot_name, encounters, kills, last_ship, last_faction, last_system, last_seen, total_bounty)
+                VALUES (?, 1, 0, ?, ?, ?, ?, 0)
+                ON CONFLICT(pilot_name) DO UPDATE SET
+                    encounters = npcs.encounters + 1,
+                    last_ship = CASE WHEN excluded.last_ship != '' THEN excluded.last_ship ELSE npcs.last_ship END,
+                    last_faction = CASE WHEN excluded.last_faction != '' THEN excluded.last_faction ELSE npcs.last_faction END,
+                    last_system = CASE WHEN excluded.last_system != '' THEN excluded.last_system ELSE npcs.last_system END,
+                    last_seen = CASE WHEN excluded.last_seen != '' THEN excluded.last_seen ELSE npcs.last_seen END
+                """,
+                (pilot_loc, ship, faction, self._current_system, ts),
+            )
+
+        if update_context:
+            self._set_target_context(pilot_loc)
+        return True
+
+    def _handle_bounty_event(self, ev: Dict[str, Any], ts: str) -> bool:
+        reward = _safe_int(ev.get("TotalReward"), -1)
+        if reward < 0:
+            reward = _safe_int(ev.get("Reward"), -1)
+        if reward < 0:
+            rewards_list = ev.get("Rewards")
+            if isinstance(rewards_list, list):
+                reward = sum(_safe_int(r.get("Reward"), 0) for r in rewards_list if isinstance(r, dict))
+            else:
+                reward = 0
+        reward = max(0, reward)
+
+        victim_faction = str(ev.get("VictimFaction") or ev.get("VictimFaction_Localised") or "").strip()
+        target_loc = str(ev.get("Target_Localised") or ev.get("Target") or "").strip()
+        explicit_pilot = str(ev.get("PilotName_Localised") or "").strip()
+
+        conn = self._require_conn()
+        pilot_name = explicit_pilot
+        if not pilot_name and target_loc:
+            row = conn.execute(
+                "SELECT pilot_name FROM npcs WHERE LOWER(pilot_name) = LOWER(?)",
+                (target_loc,),
+            ).fetchone()
+            if row:
+                pilot_name = str(row["pilot_name"])
+        if not pilot_name and self._last_targeted_npc:
+            pilot_name = self._last_targeted_npc
+        if not pilot_name:
+            pilot_name = target_loc or victim_faction
+
+        if pilot_name:
+            conn.execute(
+                """
+                INSERT INTO npcs (pilot_name, encounters, kills, last_ship, last_faction, last_system, last_seen, total_bounty)
+                VALUES (?, 1, 1, ?, ?, ?, ?, ?)
+                ON CONFLICT(pilot_name) DO UPDATE SET
+                    kills = npcs.kills + 1,
+                    total_bounty = npcs.total_bounty + excluded.total_bounty,
+                    last_ship = CASE WHEN excluded.last_ship != '' THEN excluded.last_ship ELSE npcs.last_ship END,
+                    last_faction = CASE WHEN excluded.last_faction != '' THEN excluded.last_faction ELSE npcs.last_faction END,
+                    last_system = CASE WHEN excluded.last_system != '' THEN excluded.last_system ELSE npcs.last_system END,
+                    last_seen = CASE WHEN excluded.last_seen != '' THEN excluded.last_seen ELSE npcs.last_seen END
+                """,
+                (pilot_name, target_loc, victim_faction, self._current_system, ts, reward),
+            )
+
+        if self._active_ship_id is not None:
+            conn.execute(
+                """
+                UPDATE ships SET
+                    bounties_claimed = bounties_claimed + 1,
+                    bounty_credits = bounty_credits + ?,
+                    last_used = CASE WHEN ? != '' THEN ? ELSE last_used END
+                WHERE ship_id = ?
+                """,
+                (reward, ts, ts, self._active_ship_id),
+            )
+
+        self._incr_meta_int("total_bounties", 1)
+        if reward > 0:
+            self._incr_meta_int("total_bounty_credits", reward)
+        return True
+
+    def _handle_scan_organic(self, ev: Dict[str, Any], ts: str) -> bool:
+        if str(ev.get("ScanType") or "").strip() != "Analyse":
+            return False
+        genus = str(ev.get("Genus_Localised") or ev.get("Genus") or "").strip()
+        species = str(ev.get("Species_Localised") or ev.get("Species") or "").strip()
+        if not species and not genus:
+            return False
+        species_key = f"{genus}::{species}" if genus and species else (species or genus)
+
+        conn = self._require_conn()
+        existing = conn.execute(
+            "SELECT scans, first_scan, last_scan FROM exobiology WHERE species_key = ?",
+            (species_key,),
+        ).fetchone()
+        if existing:
+            prev_last = str(existing["last_scan"] or "")
+            last_scan = ts if (ts and (not prev_last or ts >= prev_last)) else prev_last
+            conn.execute(
+                """
+                UPDATE exobiology SET
+                    scans = scans + 1,
+                    last_scan = ?,
+                    last_system = CASE WHEN ? != '' THEN ? ELSE last_system END
+                WHERE species_key = ?
+                """,
+                (last_scan, self._current_system, self._current_system, species_key),
+            )
+        else:
+            conn.execute(
+                "INSERT INTO exobiology (species_key, genus, species, scans, first_scan, last_scan, last_system) "
+                "VALUES (?, ?, ?, 1, ?, ?, ?)",
+                (species_key, genus, species, ts, ts, self._current_system),
+            )
+        return True
+
+    # ------------------------------------------------------------------
+    # Transient Context Burst Formatting (caller holds self._lock)
+    # ------------------------------------------------------------------
+
+    def _refresh_context_without_write(self, ev_name: str, ev: Dict[str, Any]) -> None:
+        ts = str(ev.get("timestamp") or "").strip()
+        conn = self._require_conn()
+
+        if ev_name in ("FSDJump", "CarrierJump"):
+            if ev_name == "CarrierJump" and not bool(ev.get("Docked")):
+                return
+            sys_name = str(ev.get("StarSystem") or "").strip()
+            if not sys_name:
+                return
+            self._current_system = sys_name
+            row = conn.execute(
+                "SELECT visits, last_visit FROM systems WHERE name = ?",
+                (sys_name,),
+            ).fetchone()
+            if row:
+                self._set_system_context(
+                    sys_name,
+                    int(row["visits"] or 1),
+                    str(row["last_visit"] or ""),
+                    ts,
+                )
+        elif ev_name == "Docked":
+            stn = str(ev.get("StationName") or "").strip()
+            sys_name = str(ev.get("StarSystem") or self._current_system or "Unknown").strip()
+            if not stn:
+                return
+            row = conn.execute(
+                "SELECT docks, last_dock FROM stations WHERE station_key = ?",
+                (f"{sys_name}::{stn}",),
+            ).fetchone()
+            if row:
+                self._set_station_context(
+                    stn,
+                    int(row["docks"] or 1),
+                    str(row["last_dock"] or ""),
+                    ts,
+                )
+        elif ev_name == "ShipTargetted":
+            if not bool(ev.get("TargetLocked")):
+                self._history_context.pop("target", None)
+                return
+            pilot_raw = str(ev.get("PilotName") or "").strip()
+            pilot_loc = str(ev.get("PilotName_Localised") or "").strip()
+            if not pilot_loc or _is_player_cmdr(pilot_raw, pilot_loc):
+                self._history_context.pop("target", None)
+                return
+            self._set_target_context(pilot_loc)
+        elif ev_name in ("Loadout", "LoadGame"):
+            raw_id = ev.get("ShipID")
+            if raw_id is not None:
+                try:
+                    self._set_ship_context(int(raw_id))
+                except (TypeError, ValueError):
+                    pass
+
+    def _set_system_context(
+        self,
+        star_system: str,
+        visits: int,
+        prev_last_visit: str,
+        curr_ts: str,
+    ) -> None:
+        if visits <= 1:
+            self._history_context["system"] = f"First recorded visit to {star_system}."
+        else:
+            age = _relative_age(prev_last_visit, curr_ts)
+            self._history_context["system"] = (
+                f"{_ordinal(visits)} visit to {star_system} (last visited {age})."
+            )
+
+    def _set_station_context(
+        self,
+        station_name: str,
+        docks: int,
+        prev_last_dock: str,
+        curr_ts: str,
+    ) -> None:
+        if docks <= 1:
+            self._history_context["station"] = f"First recorded dock at {station_name}."
+        else:
+            age = _relative_age(prev_last_dock, curr_ts)
+            self._history_context["station"] = (
+                f"{_ordinal(docks)} dock at {station_name} (last docked {age})."
+            )
+
+    def _set_target_context(self, pilot_name: str) -> None:
+        conn = self._require_conn()
+        row = conn.execute(
+            "SELECT encounters, kills, last_system FROM npcs WHERE pilot_name = ?",
+            (pilot_name,),
+        ).fetchone()
+        if not row:
+            self._history_context.pop("target", None)
+            return
+        encounters = int(row["encounters"] or 0)
+        kills = int(row["kills"] or 0)
+        if encounters > 1 or kills > 0:
+            last_sys = str(row["last_system"] or "").strip()
+            sys_part = f" (last seen in {last_sys})" if last_sys else ""
+            self._history_context["target"] = (
+                f"Known NPC '{pilot_name}': encountered {encounters} times, "
+                f"destroyed {kills} times{sys_part}."
+            )
+        else:
+            self._history_context.pop("target", None)
+
+    def _set_ship_context(self, ship_id: int) -> None:
+        conn = self._require_conn()
+        row = conn.execute(
+            "SELECT jumps, bounties_claimed FROM ships WHERE ship_id = ?",
+            (ship_id,),
+        ).fetchone()
+        if not row:
+            return
+        jumps = int(row["jumps"] or 0)
+        bounties = int(row["bounties_claimed"] or 0)
+        self._history_context["ship"] = (
+            f"Active hull record: {jumps} jumps, {bounties} bounties claimed."
+        )
+
+    # ------------------------------------------------------------------
+    # Read-Only LLM & Bridge Queries
+    # ------------------------------------------------------------------
+
+    def get_stats(self) -> Dict[str, Any]:
+        """Returns lifetime Commander history summary metrics for UI cards."""
+        with self._lock:
+            if self._conn is None:
+                return {"success": False, "error": "Journal indexer database is closed."}
+            conn = self._conn
+            unique_systems = int(conn.execute("SELECT COUNT(*) FROM systems").fetchone()[0])
+            total_docks = int(conn.execute("SELECT COALESCE(SUM(docks), 0) FROM stations").fetchone()[0])
+            total_jumps = _safe_int(self._get_meta("total_jumps", "0"), 0)
+            total_distance_ly = round(_safe_float(self._get_meta("total_distance_ly", "0.0"), 0.0), 2)
+            total_bounties = _safe_int(self._get_meta("total_bounties", "0"), 0)
+            total_bounty_credits = _safe_int(self._get_meta("total_bounty_credits", "0"), 0)
+            total_missions = _safe_int(self._get_meta("total_missions", "0"), 0)
+            exobiology_species = int(conn.execute("SELECT COUNT(*) FROM exobiology").fetchone()[0])
+            ships_tracked = int(conn.execute("SELECT COUNT(*) FROM ships").fetchone()[0])
+
+            top_station_rows = conn.execute(
+                "SELECT station_name, system_name, station_type, docks, last_dock "
+                "FROM stations ORDER BY docks DESC, last_dock DESC LIMIT 5"
+            ).fetchall()
+            top_stations = [
+                {
+                    "station_name": r["station_name"],
+                    "system_name": r["system_name"],
+                    "station_type": r["station_type"] or "",
+                    "docks": int(r["docks"] or 0),
+                    "last_dock": r["last_dock"] or "",
+                }
+                for r in top_station_rows
+            ]
+
+            return {
+                "success": True,
+                "unique_systems": unique_systems,
+                "total_jumps": total_jumps,
+                "total_distance_ly": total_distance_ly,
+                "total_docks": total_docks,
+                "total_bounties": total_bounties,
+                "total_bounty_credits": total_bounty_credits,
+                "total_missions": total_missions,
+                "exobiology_species": exobiology_species,
+                "ships_tracked": ships_tracked,
+                "top_stations": top_stations,
+            }
+
+    def query_history(
+        self,
+        query_type: str,
+        target: Optional[str] = None,
+        limit: int = 5,
+    ) -> Dict[str, Any]:
+        """
+        Read-only query interface exposed via the `query_commander_history` LLM tool.
+        Returns compact JSON without raw log lines.
+        """
+        qtype = str(query_type or "summary").strip().lower()
+        tgt = str(target or "").strip()
+        lim = max(1, min(10, _safe_int(limit, 5)))
+
+        with self._lock:
+            if self._conn is None:
+                return {"success": False, "error": "Journal indexer database is closed."}
+            conn = self._conn
+
+            if qtype == "summary":
+                stats = self.get_stats()
+                stats["query_type"] = "summary"
+                return stats
+
+            if qtype == "system":
+                if not tgt:
+                    return {"success": False, "query_type": "system", "error": "target system name is required."}
+                row = conn.execute(
+                    "SELECT name, visits, first_visit, last_visit, allegiance, economy "
+                    "FROM systems WHERE LOWER(name) = LOWER(?)",
+                    (tgt,),
+                ).fetchone()
+                if row is None:
+                    row = conn.execute(
+                        "SELECT name, visits, first_visit, last_visit, allegiance, economy "
+                        "FROM systems WHERE LOWER(name) LIKE LOWER(?) ORDER BY visits DESC LIMIT 1",
+                        (f"%{tgt}%",),
+                    ).fetchone()
+                if row is None:
+                    return {"success": True, "query_type": "system", "found": False, "target": tgt}
+                return {
+                    "success": True,
+                    "query_type": "system",
+                    "found": True,
+                    "system": dict(row),
+                }
+
+            if qtype == "station":
+                if not tgt:
+                    return {"success": False, "query_type": "station", "error": "target station name is required."}
+                rows = conn.execute(
+                    "SELECT station_name, system_name, station_type, docks, first_dock, last_dock "
+                    "FROM stations WHERE LOWER(station_name) = LOWER(?) ORDER BY docks DESC LIMIT ?",
+                    (tgt, lim),
+                ).fetchall()
+                if not rows:
+                    rows = conn.execute(
+                        "SELECT station_name, system_name, station_type, docks, first_dock, last_dock "
+                        "FROM stations WHERE LOWER(station_name) LIKE LOWER(?) OR LOWER(system_name) LIKE LOWER(?) "
+                        "ORDER BY docks DESC LIMIT ?",
+                        (f"%{tgt}%", f"%{tgt}%", lim),
+                    ).fetchall()
+                if not rows:
+                    return {"success": True, "query_type": "station", "found": False, "target": tgt}
+                return {
+                    "success": True,
+                    "query_type": "station",
+                    "found": True,
+                    "station": dict(rows[0]),
+                    "matches": [dict(r) for r in rows],
+                }
+
+            if qtype == "npc":
+                if not tgt:
+                    return {"success": False, "query_type": "npc", "error": "target NPC pilot name is required."}
+                row = conn.execute(
+                    "SELECT pilot_name, encounters, kills, last_ship, last_faction, last_system, last_seen, total_bounty "
+                    "FROM npcs WHERE LOWER(pilot_name) = LOWER(?)",
+                    (tgt,),
+                ).fetchone()
+                if row is None:
+                    row = conn.execute(
+                        "SELECT pilot_name, encounters, kills, last_ship, last_faction, last_system, last_seen, total_bounty "
+                        "FROM npcs WHERE LOWER(pilot_name) LIKE LOWER(?) ORDER BY encounters DESC, kills DESC LIMIT 1",
+                        (f"%{tgt}%",),
+                    ).fetchone()
+                if row is None:
+                    return {"success": True, "query_type": "npc", "found": False, "target": tgt}
+                return {
+                    "success": True,
+                    "query_type": "npc",
+                    "found": True,
+                    "npc": dict(row),
+                }
+
+            if qtype == "ship":
+                if tgt:
+                    rows = conn.execute(
+                        "SELECT ship_id, ship_type, ship_name, ship_ident, jumps, distance_ly, bounties_claimed, bounty_credits, last_used "
+                        "FROM ships WHERE LOWER(ship_name) = LOWER(?) OR LOWER(ship_type) = LOWER(?) OR LOWER(ship_ident) = LOWER(?) "
+                        "ORDER BY jumps DESC LIMIT ?",
+                        (tgt, tgt, tgt, lim),
+                    ).fetchall()
+                    if not rows:
+                        rows = conn.execute(
+                            "SELECT ship_id, ship_type, ship_name, ship_ident, jumps, distance_ly, bounties_claimed, bounty_credits, last_used "
+                            "FROM ships WHERE LOWER(ship_name) LIKE LOWER(?) OR LOWER(ship_type) LIKE LOWER(?) "
+                            "ORDER BY jumps DESC LIMIT ?",
+                            (f"%{tgt}%", f"%{tgt}%", lim),
+                        ).fetchall()
+                else:
+                    rows = conn.execute(
+                        "SELECT ship_id, ship_type, ship_name, ship_ident, jumps, distance_ly, bounties_claimed, bounty_credits, last_used "
+                        "FROM ships ORDER BY last_used DESC, jumps DESC LIMIT ?",
+                        (lim,),
+                    ).fetchall()
+                return {
+                    "success": True,
+                    "query_type": "ship",
+                    "found": bool(rows),
+                    "ships": [dict(r) for r in rows],
+                }
+
+            if qtype == "top_systems":
+                rows = conn.execute(
+                    "SELECT name, visits, first_visit, last_visit, allegiance, economy "
+                    "FROM systems ORDER BY visits DESC, last_visit DESC LIMIT ?",
+                    (lim,),
+                ).fetchall()
+                return {
+                    "success": True,
+                    "query_type": "top_systems",
+                    "items": [dict(r) for r in rows],
+                }
+
+            if qtype == "top_stations":
+                rows = conn.execute(
+                    "SELECT station_name, system_name, station_type, docks, first_dock, last_dock "
+                    "FROM stations ORDER BY docks DESC, last_dock DESC LIMIT ?",
+                    (lim,),
+                ).fetchall()
+                return {
+                    "success": True,
+                    "query_type": "top_stations",
+                    "items": [dict(r) for r in rows],
+                }
+
+            if qtype == "top_npcs":
+                rows = conn.execute(
+                    "SELECT pilot_name, encounters, kills, last_ship, last_faction, last_system, last_seen, total_bounty "
+                    "FROM npcs ORDER BY kills DESC, encounters DESC, total_bounty DESC LIMIT ?",
+                    (lim,),
+                ).fetchall()
+                return {
+                    "success": True,
+                    "query_type": "top_npcs",
+                    "items": [dict(r) for r in rows],
+                }
+
+            if qtype == "exobiology":
+                if tgt:
+                    rows = conn.execute(
+                        "SELECT genus, species, scans, first_scan, last_scan, last_system "
+                        "FROM exobiology WHERE LOWER(species) LIKE LOWER(?) OR LOWER(genus) LIKE LOWER(?) "
+                        "ORDER BY scans DESC, last_scan DESC LIMIT ?",
+                        (f"%{tgt}%", f"%{tgt}%", lim),
+                    ).fetchall()
+                else:
+                    rows = conn.execute(
+                        "SELECT genus, species, scans, first_scan, last_scan, last_system "
+                        "FROM exobiology ORDER BY scans DESC, last_scan DESC LIMIT ?",
+                        (lim,),
+                    ).fetchall()
+                return {
+                    "success": True,
+                    "query_type": "exobiology",
+                    "found": bool(rows),
+                    "items": [dict(r) for r in rows],
+                }
+
+            return {
+                "success": False,
+                "error": f"Unsupported query_type '{query_type}'.",
+            }

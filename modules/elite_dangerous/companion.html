@@ -5,11 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
   <title>Elite Dangerous — Companion Deck</title>
   <style>
-    :root {
+    :root,
+    :root[data-theme="dark"] {
+      color-scheme: dark;
       --bg: #070b14;
       --surface: #0d1525;
       --surface-2: #121d33;
       --inset: #080d18;
+      --deck-header-bg: rgba(9, 14, 26, 0.96);
       --border: rgba(56, 189, 248, 0.22);
       --border-amber: rgba(245, 158, 11, 0.34);
       --amber: #f59e0b;
@@ -19,6 +22,77 @@
       --crimson: #f87171;
       --text: #e2e8f0;
       --dim: #94a3b8;
+      --tone-amber-text: #fde68a;
+      --tone-cyan-text: #7dd3fc;
+      --tone-cyan-bright: #e0f2fe;
+      --tone-emerald-text: #6ee7b7;
+      --tone-crimson-text: #fecaca;
+      --tone-crimson-bright: #fee2e2;
+      --btn-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+      --btn-active-bg: linear-gradient(180deg, rgba(14, 116, 144, 0.44), rgba(56, 189, 248, 0.2));
+      --btn-active-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.55), 0 0 10px rgba(56, 189, 248, 0.2);
+      --btn-warn-active-bg: linear-gradient(180deg, rgba(153, 27, 27, 0.48), rgba(248, 113, 113, 0.22));
+      --btn-warn-active-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.55), 0 0 10px rgba(248, 113, 113, 0.22);
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --inset: #f8fafc;
+      --deck-header-bg: rgba(248, 250, 252, 0.96);
+      --border: rgba(3, 105, 161, 0.22);
+      --border-amber: rgba(180, 83, 9, 0.34);
+      --amber: #b45309;
+      --amber-bright: #92400e;
+      --cyan: #0369a1;
+      --emerald: #047857;
+      --crimson: #b91c1c;
+      --text: #0f172a;
+      --dim: #475569;
+      --tone-amber-text: #92400e;
+      --tone-cyan-text: #0369a1;
+      --tone-cyan-bright: #0c4a6e;
+      --tone-emerald-text: #047857;
+      --tone-crimson-text: #991b1b;
+      --tone-crimson-bright: #7f1d1d;
+      --btn-shadow: 0 1px 0 rgba(15, 23, 42, 0.12);
+      --btn-active-bg: rgba(2, 132, 199, 0.14);
+      --btn-active-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.14);
+      --btn-warn-active-bg: rgba(220, 38, 38, 0.12);
+      --btn-warn-active-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.14);
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+        color-scheme: light;
+        --bg: #f1f5f9;
+        --surface: #ffffff;
+        --surface-2: #e2e8f0;
+        --inset: #f8fafc;
+        --deck-header-bg: rgba(248, 250, 252, 0.96);
+        --border: rgba(3, 105, 161, 0.22);
+        --border-amber: rgba(180, 83, 9, 0.34);
+        --amber: #b45309;
+        --amber-bright: #92400e;
+        --cyan: #0369a1;
+        --emerald: #047857;
+        --crimson: #b91c1c;
+        --text: #0f172a;
+        --dim: #475569;
+        --tone-amber-text: #92400e;
+        --tone-cyan-text: #0369a1;
+        --tone-cyan-bright: #0c4a6e;
+        --tone-emerald-text: #047857;
+        --tone-crimson-text: #991b1b;
+        --tone-crimson-bright: #7f1d1d;
+        --btn-shadow: 0 1px 0 rgba(15, 23, 42, 0.12);
+        --btn-active-bg: rgba(2, 132, 199, 0.14);
+        --btn-active-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.14);
+        --btn-warn-active-bg: rgba(220, 38, 38, 0.12);
+        --btn-warn-active-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.14);
+      }
     }
 
     * {
@@ -47,7 +121,7 @@
     /* Top Telemetry Strip + Sub-Tabs */
     .deck-header {
       flex-shrink: 0;
-      background: rgba(9, 14, 26, 0.96);
+      background: var(--deck-header-bg);
       border-bottom: 1px solid var(--border);
       padding: 8px 12px 0;
     }
@@ -112,7 +186,7 @@
     .subtab-btn.active {
       border-color: rgba(245, 158, 11, 0.75);
       background: rgba(245, 158, 11, 0.16);
-      color: #fde68a;
+      color: var(--tone-amber-text);
       box-shadow: 0 0 10px rgba(245, 158, 11, 0.16);
     }
 
@@ -175,7 +249,7 @@
       border-radius: 10px;
       border: 1px solid rgba(248, 113, 113, 0.5);
       background: rgba(248, 113, 113, 0.16);
-      color: #fecaca;
+      color: var(--tone-crimson-text);
       font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
@@ -184,7 +258,7 @@
     .chitchat-btn.is-muted {
       border-color: rgba(52, 211, 153, 0.55);
       background: rgba(52, 211, 153, 0.16);
-      color: #6ee7b7;
+      color: var(--tone-emerald-text);
     }
 
     /* Controls Grid — scales cleanly to phone viewport without vertical scroll */
@@ -240,12 +314,12 @@
       border-radius: 10px;
       border: 1px solid var(--border-amber);
       background: rgba(245, 158, 11, 0.09);
-      color: #fde68a;
+      color: var(--tone-amber-text);
       font-size: clamp(0.82rem, 3.3vw, 0.92rem);
       font-weight: 700;
       text-align: left;
       cursor: pointer;
-      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+      box-shadow: var(--btn-shadow);
       transition: transform 0.1s ease, background 0.14s ease, border-color 0.14s ease;
     }
     .ctrl-btn-main {
@@ -263,15 +337,15 @@
     .ctrl-btn.active-toggle {
       transform: translateY(1px);
       border-color: rgba(56, 189, 248, 0.85);
-      background: linear-gradient(180deg, rgba(14, 116, 144, 0.44), rgba(56, 189, 248, 0.2));
-      color: #e0f2fe;
-      box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.55), 0 0 10px rgba(56, 189, 248, 0.2);
+      background: var(--btn-active-bg);
+      color: var(--tone-cyan-bright);
+      box-shadow: var(--btn-active-shadow);
     }
     .ctrl-btn.warn.active-toggle {
       border-color: rgba(248, 113, 113, 0.88);
-      background: linear-gradient(180deg, rgba(153, 27, 27, 0.48), rgba(248, 113, 113, 0.22));
-      color: #fee2e2;
-      box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.55), 0 0 10px rgba(248, 113, 113, 0.22);
+      background: var(--btn-warn-active-bg);
+      color: var(--tone-crimson-bright);
+      box-shadow: var(--btn-warn-active-shadow);
     }
 
     .state-pill {
@@ -285,12 +359,12 @@
     .state-pill.on {
       background: rgba(16, 185, 129, 0.22);
       border: 1px solid rgba(52, 211, 153, 0.7);
-      color: #6ee7b7;
+      color: var(--tone-emerald-text);
     }
     .ctrl-btn.warn .state-pill.on {
       background: rgba(248, 113, 113, 0.22);
       border-color: rgba(248, 113, 113, 0.7);
-      color: #fecaca;
+      color: var(--tone-crimson-text);
     }
     .state-pill.off {
       background: rgba(148, 163, 184, 0.1);
@@ -377,12 +451,12 @@
     .shield-pill.online {
       border-color: rgba(56, 189, 248, 0.65);
       background: rgba(56, 189, 248, 0.16);
-      color: #7dd3fc;
+      color: var(--tone-cyan-text);
     }
     .shield-pill.offline {
       border-color: rgba(248, 113, 113, 0.65);
       background: rgba(248, 113, 113, 0.16);
-      color: #fecaca;
+      color: var(--tone-crimson-text);
     }
 
     .pips-grid {
@@ -437,12 +511,12 @@
     .flag-chip.active {
       border-color: rgba(56, 189, 248, 0.7);
       background: rgba(56, 189, 248, 0.18);
-      color: #e0f2fe;
+      color: var(--tone-cyan-bright);
     }
     .flag-chip.warn.active {
       border-color: rgba(248, 113, 113, 0.75);
       background: rgba(248, 113, 113, 0.2);
-      color: #fecaca;
+      color: var(--tone-crimson-text);
     }
 
     /* Cargo */
@@ -511,7 +585,7 @@
     .route-pill.active {
       border-color: rgba(56, 189, 248, 0.78);
       background: rgba(56, 189, 248, 0.16);
-      color: #e0f2fe;
+      color: var(--tone-cyan-bright);
     }
     .next-hop-sys {
       font-size: 1.06rem;
@@ -535,7 +609,7 @@
       border-radius: 8px;
       border: 1px solid var(--border-amber);
       background: rgba(245, 158, 11, 0.14);
-      color: #fde68a;
+      color: var(--tone-amber-text);
       font-size: 0.76rem;
       font-weight: 700;
       cursor: pointer;
@@ -543,7 +617,7 @@
     .btn-action.primary {
       border-color: rgba(56, 189, 248, 0.65);
       background: rgba(56, 189, 248, 0.18);
-      color: #e0f2fe;
+      color: var(--tone-cyan-bright);
     }
     .hop-row {
       display: flex;
@@ -650,7 +724,7 @@
     .sys-filter-pill.active {
       border-color: rgba(245, 158, 11, 0.78);
       background: rgba(245, 158, 11, 0.16);
-      color: #fde68a;
+      color: var(--tone-amber-text);
     }
     .sys-entity-btn {
       width: 100%;
@@ -682,7 +756,7 @@
       background: rgba(56, 189, 248, 0.1);
       color: var(--cyan);
     }
-    .sys-mini-tag.bio { border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7; background: rgba(52, 211, 153, 0.12); }
+    .sys-mini-tag.bio { border-color: rgba(52, 211, 153, 0.45); color: var(--tone-emerald-text); background: rgba(52, 211, 153, 0.12); }
     .sys-mini-tag.geo { border-color: rgba(245, 158, 11, 0.45); color: var(--amber-bright); background: rgba(245, 158, 11, 0.12); }
     .sys-inline-detail {
       margin-top: -2px;
@@ -1269,7 +1343,7 @@
           <div class="sys-inline-detail">
             <div class="kv-grid">${kv.map(([k, v]) => `<div class="kv-box"><div class="kv-k">${esc(k)}</div><div class="kv-v" style="font-size:0.78rem;">${esc(v)}</div></div>`).join('')}</div>
             ${(Number(b.bio_signals || 0) > 0 || Number(b.geo_signals || 0) > 0) ? `<div><strong>Signals:</strong> ${Number(b.bio_signals || 0)} Bio • ${Number(b.geo_signals || 0)} Geo</div>` : ''}
-            ${bioSp.length ? `<div class="sys-chips">${bioSp.map((sp) => `<span class="sys-chip" style="color:#6ee7b7;">🌱 ${esc(sp)}</span>`).join('')}</div>` : ''}
+            ${bioSp.length ? `<div class="sys-chips">${bioSp.map((sp) => `<span class="sys-chip" style="color:var(--tone-emerald-text);">🌱 ${esc(sp)}</span>`).join('')}</div>` : ''}
             ${mats.length ? `<div class="sys-chips">${mats.slice(0, 6).map((m) => `<span class="sys-chip">${esc(m.name)}: ${Number(m.pct).toFixed(1)}%</span>`).join('')}</div>` : ''}
             ${rings.length ? `<div class="sys-chips">${rings.map((r) => `<span class="sys-chip">◎ ${esc(r.name)} (${esc(r.class)})</span>`).join('')}</div>` : ''}
           </div>`;
@@ -1530,10 +1604,20 @@
         }, { passive: true });
       }
 
+      function applyDeckTheme(rawTheme) {
+        const clean = String(rawTheme || '').trim().toLowerCase();
+        if (clean === 'light' || clean === 'dark') {
+          document.documentElement.setAttribute('data-theme', clean);
+        }
+      }
+
       window.addEventListener('message', (event) => {
         const msg = event.data;
         if (!msg || typeof msg !== 'object') return;
-        if (msg.type === 'soleneth:state') {
+        if (msg.type === 'soleneth:theme') {
+          applyDeckTheme(msg.theme);
+        } else if (msg.type === 'soleneth:state') {
+          if (msg.theme) applyDeckTheme(msg.theme);
           deckState.latestMsg = msg;
           renderActiveTab();
         } else if (msg.type === 'soleneth:switch_panel_tab') {
