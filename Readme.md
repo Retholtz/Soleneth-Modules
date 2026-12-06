@@ -39,10 +39,19 @@ Soleneth-Modules/
 │   └── msfs/
 │       └── module.json
 ├── scripts/
-│   ├── validate_modules.py          # Automated PR validator
+│   ├── validate_modules.py          # Automated PR validator (Tier 1 + Ed25519 extensions)
+│   ├── sign_extension.py            # Maintainer CLI to sign first-party .py extensions
 │   └── build_index.py               # Rebuilds index.json on merge
 └── README.md
 ```
+
+---
+
+## First-Party Python Extensions vs. Community Contributions
+
+* **First-Party Signed Extensions:** Official games (such as **Elite Dangerous**) may include `.py` extension files signed with `extension.sig.json` (Ed25519) for features declarative JSON cannot handle (journal indexing, route plotters, EDDN sync).
+* **Community Pull Requests (Tier 1 Only):** Community Pull Requests are strictly Tier 1 (`module.json`, `panel.html`, `companion.html`). Because Soleneth is solo-maintained, I do not have the bandwidth to security-audit third-party Python code, so unsigned `.py` files are automatically rejected by CI.
+* **Self-Hosted Tier 2 Plugins:** Community developers are still welcome to build and host Tier 2 `extension.py` plugins on their own repositories; users can drop them into `data/game_extensions/<game_id>/` locally and approve them via Soleneth's SHA-256 trust gate.
 
 ---
 
@@ -51,7 +60,7 @@ Soleneth-Modules/
 Community game packs are welcome! All Pull Requests are validated automatically by GitHub Actions.
 
 ### Module Guidelines (`module.json`)
-* **Declarative JSON Only:** Only `module.json`, `panel.html`, and `companion.html` are allowed inside `modules/<game_id>/`. Python scripts (`extension.py`), executables, nested subfolders, and binary assets are not permitted in this catalog.
+* **Declarative JSON & HTML Only (Community PRs):** Only `module.json`, `panel.html`, and `companion.html` are allowed in community-submitted `modules/<game_id>/` folders. Unsigned Python scripts (`extension.py`), executables, nested subfolders, and binary assets are rejected by CI.
 * **File Size Limit:** Maximum **2 MB** for `module.json`.
 * **Snake_Case Folder & ID:** The folder name under `modules/` must match `module_id` in lowercase snake_case (for example, `modules/star_citizen/module.json` with `"module_id": "star_citizen"`).
 * **Required Metadata:** Include `"module_id"`, `"display_name"`, `"version"`, `"author"`, `"description"`, and `"executables"` (or `"process_names"`).

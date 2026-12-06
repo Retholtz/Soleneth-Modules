@@ -5,10 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Elite Dangerous — Bridge</title>
   <style>
-    :root {
+    :root,
+    :root[data-theme="dark"] {
+      color-scheme: dark;
       --bg-void: #070b14;
+      --bg-panel: rgba(13, 21, 37, 0.94);
       --bg-card: rgba(13, 21, 37, 0.92);
       --bg-inset: rgba(8, 13, 24, 0.85);
+      --bg-row: rgba(13, 21, 37, 0.88);
+      --bg-row-indent: rgba(10, 17, 30, 0.9);
+      --border: rgba(56, 189, 248, 0.22);
       --border-dim: rgba(245, 158, 11, 0.22);
       --border-cyan: rgba(56, 189, 248, 0.25);
       --amber: #f59e0b;
@@ -18,6 +24,99 @@
       --crimson: #ef4444;
       --text-main: #e2e8f0;
       --text-dim: #94a3b8;
+      --tone-cyan-text: #7dd3fc;
+      --tone-cyan-bright: #e0f2fe;
+      --tone-amber-text: #fde68a;
+      --tone-amber-soft: #fcd34d;
+      --tone-emerald-text: #6ee7b7;
+      --tone-emerald-bright: #86efac;
+      --tone-crimson-text: #fca5a5;
+      --tone-crimson-bright: #fecaca;
+      --tone-g1-text: #cbd5e1;
+      --tone-g5-text: #f9a8d4;
+      --deck-btn-bg: rgba(245, 158, 11, 0.10);
+      --deck-btn-border: rgba(245, 158, 11, 0.42);
+      --deck-btn-hover-bg: rgba(245, 158, 11, 0.22);
+      --deck-btn-hover-text: #fffbeb;
+      --deck-btn-active-bg: rgba(56, 189, 248, 0.20);
+      --deck-btn-active-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+      --deck-btn-warn-bg: rgba(239, 68, 68, 0.20);
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg-void: #f1f5f9;
+      --bg-panel: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.96);
+      --bg-inset: #f8fafc;
+      --bg-row: rgba(248, 250, 252, 0.96);
+      --bg-row-indent: #f1f5f9;
+      --border: rgba(15, 23, 42, 0.14);
+      --border-dim: rgba(180, 83, 9, 0.26);
+      --border-cyan: rgba(3, 105, 161, 0.22);
+      --amber: #b45309;
+      --amber-bright: #92400e;
+      --cyan: #0369a1;
+      --emerald: #047857;
+      --crimson: #b91c1c;
+      --text-main: #0f172a;
+      --text-dim: #475569;
+      --tone-cyan-text: #0369a1;
+      --tone-cyan-bright: #0c4a6e;
+      --tone-amber-text: #92400e;
+      --tone-amber-soft: #92400e;
+      --tone-emerald-text: #047857;
+      --tone-emerald-bright: #047857;
+      --tone-crimson-text: #b91c1c;
+      --tone-crimson-bright: #991b1b;
+      --tone-g1-text: #334155;
+      --tone-g5-text: #9d174d;
+      --deck-btn-bg: rgba(217, 119, 6, 0.09);
+      --deck-btn-border: rgba(180, 83, 9, 0.34);
+      --deck-btn-hover-bg: rgba(217, 119, 6, 0.18);
+      --deck-btn-hover-text: #78350f;
+      --deck-btn-active-bg: rgba(2, 132, 199, 0.14);
+      --deck-btn-active-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.14);
+      --deck-btn-warn-bg: rgba(220, 38, 38, 0.11);
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+        color-scheme: light;
+        --bg-void: #f1f5f9;
+        --bg-panel: #ffffff;
+        --bg-card: rgba(255, 255, 255, 0.96);
+        --bg-inset: #f8fafc;
+        --bg-row: rgba(248, 250, 252, 0.96);
+        --bg-row-indent: #f1f5f9;
+        --border: rgba(15, 23, 42, 0.14);
+        --border-dim: rgba(180, 83, 9, 0.26);
+        --border-cyan: rgba(3, 105, 161, 0.22);
+        --amber: #b45309;
+        --amber-bright: #92400e;
+        --cyan: #0369a1;
+        --emerald: #047857;
+        --crimson: #b91c1c;
+        --text-main: #0f172a;
+        --text-dim: #475569;
+        --tone-cyan-text: #0369a1;
+        --tone-cyan-bright: #0c4a6e;
+        --tone-amber-text: #92400e;
+        --tone-amber-soft: #92400e;
+        --tone-emerald-text: #047857;
+        --tone-emerald-bright: #047857;
+        --tone-crimson-text: #b91c1c;
+        --tone-crimson-bright: #991b1b;
+        --tone-g1-text: #334155;
+        --tone-g5-text: #9d174d;
+        --deck-btn-bg: rgba(217, 119, 6, 0.09);
+        --deck-btn-border: rgba(180, 83, 9, 0.34);
+        --deck-btn-hover-bg: rgba(217, 119, 6, 0.18);
+        --deck-btn-hover-text: #78350f;
+        --deck-btn-active-bg: rgba(2, 132, 199, 0.14);
+        --deck-btn-active-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.14);
+        --deck-btn-warn-bg: rgba(220, 38, 38, 0.11);
+      }
     }
 
     * { box-sizing: border-box; }
@@ -63,7 +162,7 @@
     .standby-banner.live {
       background: rgba(16, 185, 129, 0.10);
       border-color: rgba(16, 185, 129, 0.38);
-      color: #34d399;
+      color: var(--tone-emerald-text);
     }
 
     .header-strip {
@@ -226,13 +325,13 @@
 
     .shields-pill.online {
       border-color: rgba(56, 189, 248, 0.6);
-      color: #7dd3fc;
+      color: var(--tone-cyan-text);
       background: rgba(56, 189, 248, 0.15);
     }
 
     .shields-pill.offline {
       border-color: rgba(239, 68, 68, 0.55);
-      color: #fca5a5;
+      color: var(--tone-crimson-text);
       background: rgba(239, 68, 68, 0.14);
     }
 
@@ -304,14 +403,14 @@
     .flag-badge.active {
       background: rgba(56, 189, 248, 0.16);
       border-color: rgba(56, 189, 248, 0.6);
-      color: #e0f2fe;
+      color: var(--tone-cyan-bright);
       box-shadow: 0 0 10px rgba(56, 189, 248, 0.16);
     }
 
     .flag-badge.warn.active {
       background: rgba(239, 68, 68, 0.18);
       border-color: rgba(239, 68, 68, 0.65);
-      color: #fecaca;
+      color: var(--tone-crimson-bright);
       box-shadow: 0 0 10px rgba(239, 68, 68, 0.22);
     }
 
@@ -355,9 +454,9 @@
       gap: 4px;
       padding: 6px 8px;
       border-radius: 7px;
-      border: 1px solid rgba(245, 158, 11, 0.42);
-      background: rgba(245, 158, 11, 0.10);
-      color: #fde68a;
+      border: 1px solid var(--deck-btn-border);
+      background: var(--deck-btn-bg);
+      color: var(--tone-amber-text);
       font-size: 0.68rem;
       font-weight: 700;
       letter-spacing: 0.02em;
@@ -389,19 +488,19 @@
     .deck-btn.active-toggle .deck-state-pill {
       background: rgba(16, 185, 129, 0.22);
       border-color: rgba(52, 211, 153, 0.68);
-      color: #6ee7b7;
+      color: var(--tone-emerald-text);
     }
 
     .deck-btn.warn.active-toggle .deck-state-pill {
       background: rgba(239, 68, 68, 0.24);
       border-color: rgba(248, 113, 113, 0.75);
-      color: #fecaca;
+      color: var(--tone-crimson-bright);
     }
 
     .deck-btn:hover {
-      background: rgba(245, 158, 11, 0.22);
+      background: var(--deck-btn-hover-bg);
       border-color: var(--amber-bright);
-      color: #fffbeb;
+      color: var(--deck-btn-hover-text);
     }
 
     .deck-btn:active {
@@ -410,16 +509,16 @@
 
     .deck-btn.active-toggle {
       border-color: rgba(56, 189, 248, 0.8);
-      background: rgba(56, 189, 248, 0.20);
-      color: #e0f2fe;
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+      background: var(--deck-btn-active-bg);
+      color: var(--tone-cyan-bright);
+      box-shadow: var(--deck-btn-active-shadow);
     }
 
     .deck-btn.warn.active-toggle {
       border-color: rgba(239, 68, 68, 0.8);
-      background: rgba(239, 68, 68, 0.20);
-      color: #fecaca;
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+      background: var(--deck-btn-warn-bg);
+      color: var(--tone-crimson-bright);
+      box-shadow: var(--deck-btn-active-shadow);
     }
 
     /* List & Accordion Views (Ship / System / Engineering / Construction) */
@@ -444,7 +543,7 @@
     .filter-pill.active {
       border-color: rgba(56, 189, 248, 0.75);
       background: rgba(56, 189, 248, 0.16);
-      color: #e0f2fe;
+      color: var(--tone-cyan-bright);
     }
 
     .search-box {
@@ -537,7 +636,7 @@
       gap: 8px;
       padding: 6px 8px;
       border-radius: 6px;
-      background: rgba(13, 21, 37, 0.85);
+      background: var(--bg-row);
       border: 1px solid rgba(148, 163, 184, 0.14);
       font-size: 0.76rem;
     }
@@ -625,7 +724,7 @@
     .sys-tree-row {
       width: 100%;
       text-align: left;
-      background: rgba(13, 21, 37, 0.88);
+      background: var(--bg-row);
       border: 1px solid rgba(148, 163, 184, 0.14);
       border-radius: 7px;
       padding: 7px 10px;
@@ -658,7 +757,7 @@
     .sys-tree-row.indent-2 {
       margin-left: 30px;
       width: calc(100% - 30px);
-      background: rgba(10, 17, 30, 0.9);
+      background: var(--bg-row-indent);
     }
 
     .sys-row-left {
@@ -703,7 +802,7 @@
     .sys-mini-tag.bio {
       border-color: rgba(34, 197, 94, 0.4);
       background: rgba(34, 197, 94, 0.12);
-      color: #4ade80;
+      color: var(--tone-emerald-text);
     }
 
     .sys-mini-tag.geo {
@@ -781,7 +880,7 @@
       font-weight: 700;
       border: 1px solid rgba(56, 189, 248, 0.35);
       background: rgba(56, 189, 248, 0.14);
-      color: #e0f2fe;
+      color: var(--tone-cyan-bright);
       cursor: pointer;
       transition: background 0.12s ease, opacity 0.12s ease;
     }
@@ -797,7 +896,7 @@
     .plotter-btn.danger {
       border-color: rgba(239, 68, 68, 0.42);
       background: rgba(239, 68, 68, 0.12);
-      color: #fca5a5;
+      color: var(--tone-crimson-text);
     }
 
     .plotter-table-wrap {
@@ -889,11 +988,11 @@
       color: var(--text-dim);
     }
 
-    .mat-grade-badge.g1 { color: #cbd5e1; border-color: rgba(148, 163, 184, 0.3); }
-    .mat-grade-badge.g2 { color: #86efac; border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.1); }
-    .mat-grade-badge.g3 { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.1); }
-    .mat-grade-badge.g4 { color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.12); }
-    .mat-grade-badge.g5 { color: #f9a8d4; border-color: rgba(244, 114, 182, 0.48); background: rgba(244, 114, 182, 0.14); }
+    .mat-grade-badge.g1 { color: var(--tone-g1-text); border-color: rgba(148, 163, 184, 0.35); }
+    .mat-grade-badge.g2 { color: var(--tone-emerald-bright); border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.1); }
+    .mat-grade-badge.g3 { color: var(--tone-cyan-text); border-color: rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.1); }
+    .mat-grade-badge.g4 { color: var(--tone-amber-soft); border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.12); }
+    .mat-grade-badge.g5 { color: var(--tone-g5-text); border-color: rgba(244, 114, 182, 0.48); background: rgba(244, 114, 182, 0.14); }
 
     /* ---- ENGINEERS DIRECTORY & BLUEPRINT PIPS ---- */
     .eng-scope-bar {
@@ -938,7 +1037,7 @@
     .eng-status-pill.unlocked {
       border-color: rgba(34, 197, 94, 0.45);
       background: rgba(34, 197, 94, 0.14);
-      color: #4ade80;
+      color: var(--tone-emerald-text);
     }
 
     .eng-status-pill.known,
@@ -968,7 +1067,7 @@
       gap: 8px;
       padding: 5px 8px;
       border-radius: 6px;
-      background: rgba(13, 21, 37, 0.85);
+      background: var(--bg-row);
       border: 1px solid rgba(148, 163, 184, 0.12);
       font-size: 0.74rem;
       margin-bottom: 3px;
@@ -996,19 +1095,19 @@
     }
 
     .trader-type-pill.raw {
-      color: #86efac;
+      color: var(--tone-emerald-bright);
       border-color: rgba(34, 197, 94, 0.42);
       background: rgba(34, 197, 94, 0.12);
     }
 
     .trader-type-pill.manufactured {
-      color: #fcd34d;
+      color: var(--tone-amber-soft);
       border-color: rgba(245, 158, 11, 0.45);
       background: rgba(245, 158, 11, 0.12);
     }
 
     .trader-type-pill.encoded {
-      color: #7dd3fc;
+      color: var(--tone-cyan-text);
       border-color: rgba(56, 189, 248, 0.42);
       background: rgba(56, 189, 248, 0.12);
     }
@@ -1853,7 +1952,7 @@
         const sigs = Array.isArray(body.signals_detail) ? body.signals_detail : [];
         if (bioCnt > 0 || geoCnt > 0 || species.length || sigs.length) {
           const bioList = species.length
-            ? `<div class="sys-service-wrap" style="margin-top:6px;">${species.map((sp) => `<span class="sys-service-chip" style="border-color:rgba(34,197,94,0.4);color:#86efac;">🌱 ${esc(sp)}</span>`).join('')}</div>`
+            ? `<div class="sys-service-wrap" style="margin-top:6px;">${species.map((sp) => `<span class="sys-service-chip" style="border-color:rgba(34,197,94,0.4);color:var(--tone-emerald-bright);">🌱 ${esc(sp)}</span>`).join('')}</div>`
             : '';
           const otherSigs = sigs.length
             ? `<div class="sys-service-wrap" style="margin-top:6px;">${sigs.map((s) => {
@@ -3168,7 +3267,15 @@
         else if (activeTab === 'construction') renderConstructionTab(t);
       }
 
+      function applyPanelTheme(rawTheme) {
+        const clean = String(rawTheme || '').trim().toLowerCase();
+        if (clean === 'light' || clean === 'dark') {
+          document.documentElement.setAttribute('data-theme', clean);
+        }
+      }
+
       function applyState(msg) {
+        if (msg && msg.theme) applyPanelTheme(msg.theme);
         latestStateMsg = msg || { status: 'standby', telemetry: {}, flags: {} };
         const t = latestStateMsg.telemetry || {};
         const f = latestStateMsg.flags || t.state_flags || {};
@@ -3280,6 +3387,8 @@
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'soleneth:state') {
           applyState(msg);
+        } else if (msg.type === 'soleneth:theme') {
+          applyPanelTheme(msg.theme);
         } else if (msg.type === 'soleneth:switch_panel_tab') {
           if (msg.tab) switchPanelTab(msg.tab);
         } else if (msg.type === 'soleneth:action_result') {

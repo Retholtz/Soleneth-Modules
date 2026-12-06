@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild root index.json from modules/<game_id>/{module.json,panel.html,companion.html}."""
+"""Rebuild root index.json from modules/<game_id>/."""
 
 from __future__ import annotations
 
@@ -9,10 +9,12 @@ import sys
 
 from validate_modules import (
     COMPANION_FILENAME,
+    EXTENSION_SIG_FILENAME,
     MODULE_FILENAME,
     MODULES_DIR,
     PANEL_FILENAME,
     REPO_ROOT,
+    discover_python_files,
     extract_module_id,
     extract_module_name,
     extract_process_names,
@@ -48,6 +50,7 @@ def build_catalog() -> dict:
             "download_url": f"{RAW_BASE_URL}/modules/{folder_id}/{MODULE_FILENAME}",
             "has_panel": False,
             "has_companion_panel": False,
+            "has_extension": False,
         }
 
         desktop_panel = mod_dir / PANEL_FILENAME
@@ -66,6 +69,18 @@ def build_catalog() -> dict:
             entry["companion_panel_url"] = (
                 f"{RAW_BASE_URL}/modules/{folder_id}/{COMPANION_FILENAME}"
             )
+
+        py_files = discover_python_files(mod_dir)
+        sig_file = mod_dir / EXTENSION_SIG_FILENAME
+        if sig_file.is_file() and py_files:
+            entry["has_extension"] = True
+            entry["extension_sig_url"] = (
+                f"{RAW_BASE_URL}/modules/{folder_id}/{EXTENSION_SIG_FILENAME}"
+            )
+            entry["extension_files"] = {
+                rel_path: f"{RAW_BASE_URL}/modules/{folder_id}/{rel_path}"
+                for rel_path in sorted(py_files.keys())
+            }
 
         entries.append(entry)
 
@@ -98,7 +113,8 @@ def main() -> int:
         print("OK: index.json is up to date.")
         return 0
 
-    INDEX_PATH.write_text(rendered, encoding="utf-8")
+    with open(INDEX_PATH, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(rendered)
     print(f"Wrote {INDEX_PATH.relative_to(REPO_ROOT)} cleanly.")
     return 0
 

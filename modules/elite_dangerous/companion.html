@@ -120,6 +120,7 @@
     .deck-body {
       flex: 1 1 auto;
       overflow-y: auto;
+      touch-action: pan-y;
       padding: 8px 10px;
       display: flex;
       flex-direction: column;
@@ -876,16 +877,28 @@
         } catch (_) {}
       }
 
+      const SUBTAB_ORDER = ['controls', 'ship', 'cargo', 'system', 'route', 'construction'];
+
       function switchSubTab(rawTab) {
         const key = TAB_ALIASES[String(rawTab || '').trim().toLowerCase()] || 'controls';
         deckState.activeTab = key;
+        let activePill = null;
         document.querySelectorAll('.subtab-btn').forEach((b) => {
-          b.classList.toggle('active', b.getAttribute('data-subtab') === key);
+          const isMatch = b.getAttribute('data-subtab') === key;
+          b.classList.toggle('active', isMatch);
+          if (isMatch) activePill = b;
         });
-        ['controls', 'ship', 'cargo', 'system', 'route', 'construction'].forEach((id) => {
+        if (activePill && typeof activePill.scrollIntoView === 'function') {
+          try {
+            activePill.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+          } catch (_) {}
+        }
+        SUBTAB_ORDER.forEach((id) => {
           const el = document.getElementById(`pane-${id}`);
           if (el) el.classList.toggle('hidden', id !== key);
         });
+        const bodyEl = document.querySelector('.deck-body');
+        if (bodyEl) bodyEl.scrollTop = 0;
         renderActiveTab();
       }
 
@@ -1457,6 +1470,64 @@
           const gid = deckState.latestMsg.game_id || 'elite_dangerous';
           sendAction('trigger_bind', { phrase: 'open system map', game_id: gid });
         });
+      }
+
+      // Horizontal left/right swipe gesture between top sub-tabs
+      const deckBodyEl = document.querySelector('.deck-body');
+      if (deckBodyEl) {
+        let swipeOrigin = null;
+        let swipeAborted = false;
+
+        deckBodyEl.addEventListener('touchstart', (e) => {
+          if (!e.touches || e.touches.length !== 1) {
+            swipeOrigin = null;
+            return;
+          }
+          const tgt = e.target;
+          if (tgt && tgt.closest && tgt.closest('input, textarea, select, .subtab-strip')) {
+            swipeOrigin = null;
+            return;
+          }
+          const t = e.touches[0];
+          swipeOrigin = { x: t.clientX, y: t.clientY, ts: Date.now() };
+          swipeAborted = false;
+        }, { passive: true });
+
+        deckBodyEl.addEventListener('touchmove', (e) => {
+          if (!swipeOrigin || swipeAborted || !e.touches || e.touches.length !== 1) return;
+          const t = e.touches[0];
+          const dx = t.clientX - swipeOrigin.x;
+          const dy = t.clientY - swipeOrigin.y;
+          if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) {
+            swipeAborted = true;
+          }
+        }, { passive: true });
+
+        deckBodyEl.addEventListener('touchend', (e) => {
+          if (!swipeOrigin || swipeAborted || !e.changedTouches || !e.changedTouches.length) {
+            swipeOrigin = null;
+            return;
+          }
+          const t = e.changedTouches[0];
+          const dx = t.clientX - swipeOrigin.x;
+          const dy = t.clientY - swipeOrigin.y;
+          const dt = Date.now() - swipeOrigin.ts;
+          swipeOrigin = null;
+          if (dt > 600) return;
+          if (Math.abs(dx) < 56 || Math.abs(dx) <= Math.abs(dy) * 1.45) return;
+
+          const curIdx = SUBTAB_ORDER.indexOf(deckState.activeTab);
+          if (curIdx < 0) return;
+          const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
+          if (nextIdx >= 0 && nextIdx < SUBTAB_ORDER.length) {
+            switchSubTab(SUBTAB_ORDER[nextIdx]);
+          }
+        }, { passive: true });
+
+        deckBodyEl.addEventListener('touchcancel', () => {
+          swipeOrigin = null;
+          swipeAborted = false;
+        }, { passive: true });
       }
 
       window.addEventListener('message', (event) => {

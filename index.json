@@ -12,7 +12,8 @@
       ],
       "download_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/crimson_desert/module.json",
       "has_panel": false,
-      "has_companion_panel": false
+      "has_companion_panel": false,
+      "has_extension": false
     },
     {
       "id": "elite_dangerous",
@@ -27,10 +28,19 @@
       "download_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/module.json",
       "has_panel": true,
       "has_companion_panel": true,
+      "has_extension": true,
       "panel_label": "Bridge",
       "panel_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/panel.html",
       "companion_panel_label": "Bridge",
-      "companion_panel_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/companion.html"
+      "companion_panel_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/companion.html",
+      "extension_sig_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/extension.sig.json",
+      "extension_files": {
+        "ambient_radio.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/ambient_radio.py",
+        "eddn_sync.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/eddn_sync.py",
+        "extension.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/extension.py",
+        "plotter.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/plotter.py",
+        "system_intel.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/system_intel.py"
+      }
     },
     {
       "id": "msfs",
@@ -44,7 +54,8 @@
       ],
       "download_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/msfs/module.json",
       "has_panel": false,
-      "has_companion_panel": false
+      "has_companion_panel": false,
+      "has_extension": false
     }
   ]
 }

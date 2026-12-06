@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "module_id": "elite_dangerous",
+  "algorithm": "ed25519",
+  "files": {
+    "ambient_radio.py": "55022a69e6891657d4095aff321896060151f041c2ce8b22c1ddd94561e7ed7e",
+    "eddn_sync.py": "bc082d9785f11126c6378954ff71b634e006a4c935358178211ac8233853b239",
+    "extension.py": "95c43dc4e6c56930760f6586d765d2908eb99ec2564fbc47a3f8d07c9304b7c5",
+    "plotter.py": "0f2fe378936c00f5763dea1eb9948b3174422b61943361086133984ef0bc256e",
+    "system_intel.py": "2ad13a96eadb374bfb5293dd796ee1a483f68f38a993453d75962184c2ac8c0e"
+  },
+  "signature": "lzMb//EwugqvqjIbyrifTW4D/krvxbnAKmU6ehMEOVoK8vQZNmFMZVvrgY+ouhmLjKt6UuuAOPbmFvphYEhrCw=="
+}

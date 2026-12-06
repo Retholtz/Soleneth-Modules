@@ -26,6 +26,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install validation dependencies
+        run: pip install cryptography
+
       - name: Validate modules and panels
         run: python scripts/validate_modules.py
 

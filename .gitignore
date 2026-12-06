@@ -10,6 +10,9 @@ env/
 
 # Environment variables & secrets
 .env
+*.pem
+*.key
+signing_key*
 
 # OS files
 Thumbs.db
