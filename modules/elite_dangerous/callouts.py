@@ -540,6 +540,7 @@ class EliteCalloutsEngine:
         self._pledged_power: str = ""
         self._announced_hostile_systems: Set[str] = set()
         self._announced_conflict_systems: Set[str] = set()
+        self._announced_massacre_stacks: Set[str] = set()
         self._pending_merits_total: int = 0
         self._pending_merits_power: str = ""
         self._pending_merits_game_id: str = ""
@@ -1698,4 +1699,41 @@ class EliteCalloutsEngine:
             text=msg,
             dedup_key=f"pp_merits:{gid}:{total}:{power.lower()}",
             topic_hint=f"first_officer powerplay merits {power}",
+        )
+
+    def clear_massacre_callout_dedup(self) -> None:
+        with self._lock:
+            self._announced_massacre_stacks.clear()
+
+    def emit_massacre_stack_ready(
+        self,
+        game_id: str,
+        stack: Dict[str, Any],
+    ) -> Optional[Dict[str, Any]]:
+        """Emits a deduplicated Tactical Officer callout when all missions in a massacre stack are ready."""
+        if not isinstance(stack, dict) or not stack.get("all_ready"):
+            return None
+        target = str(stack.get("target_faction") or "target faction").strip()
+        sys_name = str(stack.get("destination_system") or "").strip()
+        m_count = int(stack.get("missions_total") or 0)
+        rew = int(stack.get("total_reward_cr") or 0)
+        sig = f"{target.lower()}::{sys_name.lower()}::{m_count}::{rew}"
+        with self._lock:
+            if sig in self._announced_massacre_stacks:
+                return None
+            self._announced_massacre_stacks.add(sig)
+
+        rew_str = format_credits(rew)
+        sys_part = f" in {sys_name}" if sys_name else ""
+        msg = (
+            f"Massacre stack complete: all {m_count} missions against {target}{sys_part} "
+            f"are ready to turn in for {rew_str}."
+        )
+        return self._emit_callout(
+            game_id=game_id,
+            category="massacre_ready",
+            preferred_roles=("tactical", "combat"),
+            text=msg,
+            dedup_key=f"massacre_ready:{sig}",
+            topic_hint=f"tactical combat massacre missions complete {target} {sys_name}".strip(),
         )

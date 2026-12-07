@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Validate Tier 1 declarative modules, HTML panels, and signed first-party extensions."""
+"""Validate Tier 1 declarative modules, HTML panels, manifest integrity, and signed first-party extensions."""
 
 from __future__ import annotations
 
+import argparse
 import base64
 import binascii
 import hashlib
 import json
+import math
 import re
 import sys
 from pathlib import Path, PurePosixPath
@@ -29,6 +31,7 @@ EXTENSION_SIG_FILENAME = "extension.sig.json"
 ALLOWED_FILES = {MODULE_FILENAME, PANEL_FILENAME, COMPANION_FILENAME}
 ALLOWED_EXTENSION_ROOT_FILES = ALLOWED_FILES | {EXTENSION_SIG_FILENAME}
 FORBIDDEN_BINARY_EXTENSIONS = {".pyc", ".pyd", ".dll", ".exe"}
+EXTERNAL_STRICT_BINARY_EXTENSIONS = {".pyd", ".dll", ".exe"}
 EXTENSION_POLICY_NOTE = (
     "Python (.py) extensions must be signed by the Soleneth maintainer; "
     "community PRs are Tier 1 (module.json, panel.html, companion.html) only."
@@ -39,8 +42,66 @@ MAX_PANEL_BYTES = 1 * 1024 * 1024   # 1 MB (matches Desktop & Companion loaders)
 MAX_PANEL_LABEL_LEN = 24
 
 SNAKE_CASE_RE = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*$")
+PREFIXED_TRIGGER_ID_RE = re.compile(r"^[a-z0-9]+_[a-z0-9_]+$")
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")
 URL_RE = re.compile(r"(?i)\b(?:https?|file)://[^\s\"'<>]+")
+
+PANE_ID_RE = re.compile(r"""\bid\s*=\s*["']pane-([A-Za-z0-9_-]+)["']""")
+DATA_TAB_RE = re.compile(r"""\bdata-(?:sub)?tab\s*=\s*["']([A-Za-z0-9_-]+)["']""")
+TAB_ALIASES_BLOCK_RE = re.compile(r"\bTAB_ALIASES\s*=\s*\{([^}]*)\}", re.DOTALL)
+TAB_ALIAS_ENTRY_RE = re.compile(
+    r"""(?:["']([A-Za-z0-9_ -]+)["']|([A-Za-z0-9_-]+))\s*:\s*["']([A-Za-z0-9_-]+)["']"""
+)
+
+KNOWN_TRIGGER_ACTION_TYPES = {
+    "keybind",
+    "key_sequence",
+    "sequence",
+    "macro",
+    "speak",
+    "trade_check",
+    "ui_align_sweep",
+    "vr_hud_preset",
+    "panel_switch_tab",
+}
+
+KNOWN_STEP_ACTIONS = {
+    "trigger_bind",
+    "keybind",
+    "click",
+    "wait",
+    "ui_task",
+    "key",
+    "press",
+    "speak",
+    "sequence",
+    "macro",
+    "vr_hud_preset",
+    "panel_switch_tab",
+}
+
+# List collections in module.json whose entries carry unique entity/rule IDs.
+# Note: telemetry.poi_trackers is intentionally omitted because multiple event-group
+# definitions can share the same tracker ID (e.g., "fleet_carrier").
+UNIQUE_ID_COLLECTIONS: list[tuple[tuple[str, ...], str]] = [
+    (("default_triggers",), "id"),
+    (("default_character_roster",), "id"),
+    (("default_pois",), "id"),
+    (("profile_toggles",), "key"),
+    (("trigger_events",), "event"),
+    (("companion_tabs",), "id"),
+    (("companion_quick_controls",), "id"),
+    (("telemetry", "project_trackers"), "id"),
+    (("telemetry", "state_rules"), "state"),
+]
+
+CASE_INSENSITIVE_DICT_SECTIONS: tuple[tuple[str, ...], ...] = (
+    ("default_vr_presets",),
+    ("sequences",),
+    ("intel_endpoints",),
+    ("binds_scanner", "actions"),
+    ("telemetry", "alert_rules"),
+)
 
 FORBIDDEN_KEYS = {
     "copilot_log",
@@ -74,6 +135,14 @@ PANEL_FORBIDDEN_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def _display_path(path: Path) -> str:
+    """Format path relative to REPO_ROOT when inside repo, otherwise POSIX path."""
+    try:
+        return path.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+    except ValueError:
+        return path.as_posix()
 
 
 def extract_module_id(data: dict[str, Any]) -> str:
@@ -128,25 +197,573 @@ def walk_json_checks(obj: Any, path: str, errors: list[str]) -> None:
                 )
 
 
-def validate_module_json(file_path: Path, expected_id: str) -> tuple[str | None, list[str]]:
+def _loads_checking_duplicate_keys(raw_text: str) -> tuple[Any, list[str]]:
+    dup_keys: list[str] = []
+
+    def _pairs_hook(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        seen: set[str] = set()
+        out: dict[str, Any] = {}
+        for k, v in pairs:
+            if k in seen and k not in dup_keys:
+                dup_keys.append(k)
+            seen.add(k)
+            out[k] = v
+        return out
+
+    parsed = json.loads(raw_text, object_pairs_hook=_pairs_hook)
+    return parsed, dup_keys
+
+
+def _get_nested(data: dict[str, Any], path_parts: tuple[str, ...]) -> Any:
+    curr: Any = data
+    for part in path_parts:
+        if not isinstance(curr, dict):
+            return None
+        curr = curr.get(part)
+    return curr
+
+
+def check_duplicate_ids(
+    data: dict[str, Any], mod_label: str, raw_dup_keys: list[str]
+) -> list[str]:
+    """Check for duplicate JSON keys and duplicate IDs within manifest collections."""
     errors: list[str] = []
-    rel = file_path.relative_to(REPO_ROOT).as_posix()
+
+    for dup_key in raw_dup_keys:
+        errors.append(f"{mod_label}: module.json contains duplicate JSON key '{dup_key}'")
+
+    for path_parts, id_field in UNIQUE_ID_COLLECTIONS:
+        collection = _get_nested(data, path_parts)
+        if collection is None:
+            continue
+        col_path = ".".join(path_parts)
+        if not isinstance(collection, list):
+            errors.append(f"{mod_label}: '{col_path}' must be a JSON array")
+            continue
+
+        seen: dict[str, int] = {}
+        for idx, item in enumerate(collection):
+            if not isinstance(item, dict):
+                errors.append(f"{mod_label}: '{col_path}[{idx}]' must be an object")
+                continue
+            raw_id = item.get(id_field)
+            if isinstance(raw_id, str) and raw_id.strip():
+                norm_id = raw_id.strip()
+                if norm_id in seen:
+                    errors.append(
+                        f"{mod_label}: duplicate {id_field} '{norm_id}' in '{col_path}' "
+                        f"(indices {seen[norm_id]} and {idx})"
+                    )
+                else:
+                    seen[norm_id] = idx
+
+    for path_parts in CASE_INSENSITIVE_DICT_SECTIONS:
+        section = _get_nested(data, path_parts)
+        if not isinstance(section, dict):
+            continue
+        sec_path = ".".join(path_parts)
+        seen_lower: dict[str, str] = {}
+        for key in section.keys():
+            norm = str(key).strip().lower()
+            if not norm:
+                errors.append(f"{mod_label}: empty key in '{sec_path}'")
+                continue
+            if norm in seen_lower:
+                errors.append(
+                    f"{mod_label}: duplicate case-insensitive key '{key}' in '{sec_path}' "
+                    f"(conflicts with '{seen_lower[norm]}')"
+                )
+            else:
+                seen_lower[norm] = str(key)
+
+    return errors
+
+
+def _collect_declared_action_vocab(data: dict[str, Any]) -> tuple[set[str], set[str], bool]:
+    """Return (keybind_phrases_and_keys, sequence_ids_and_aliases, has_binds_vocab)."""
+    bind_vocab: set[str] = set()
+    has_binds_vocab = False
+
+    binds_scanner = data.get("binds_scanner")
+    if isinstance(binds_scanner, dict):
+        actions = binds_scanner.get("actions")
+        if isinstance(actions, dict) and actions:
+            has_binds_vocab = True
+            for action_key, action_def in actions.items():
+                bind_vocab.add(str(action_key).strip().lower())
+                if isinstance(action_def, dict):
+                    phrase = str(action_def.get("phrase") or "").strip().lower()
+                    if phrase:
+                        bind_vocab.add(phrase)
+                    aliases = action_def.get("aliases")
+                    if isinstance(aliases, list):
+                        for alias in aliases:
+                            a_clean = str(alias or "").strip().lower()
+                            if a_clean:
+                                bind_vocab.add(a_clean)
+
+    keybinds = data.get("keybinds")
+    if isinstance(keybinds, dict) and keybinds:
+        has_binds_vocab = True
+        for kb_name, kb_def in keybinds.items():
+            kb_clean = str(kb_name).strip().lower()
+            if kb_clean:
+                bind_vocab.add(kb_clean)
+            if isinstance(kb_def, dict):
+                phrase = str(kb_def.get("phrase") or "").strip().lower()
+                if phrase:
+                    bind_vocab.add(phrase)
+                aliases = kb_def.get("aliases")
+                if isinstance(aliases, list):
+                    for alias in aliases:
+                        a_clean = str(alias or "").strip().lower()
+                        if a_clean:
+                            bind_vocab.add(a_clean)
+
+    seq_vocab: set[str] = set()
+    sequences = data.get("sequences")
+    if isinstance(sequences, dict):
+        for seq_id, seq_def in sequences.items():
+            s_clean = str(seq_id).strip().lower()
+            if s_clean:
+                seq_vocab.add(s_clean)
+            if isinstance(seq_def, dict):
+                aliases = seq_def.get("aliases")
+                if isinstance(aliases, list):
+                    for alias in aliases:
+                        a_clean = str(alias or "").strip().lower()
+                        if a_clean:
+                            seq_vocab.add(a_clean)
+
+    return bind_vocab, seq_vocab, has_binds_vocab
+
+
+def parse_html_tab_surface(file_path: Path) -> tuple[set[str], dict[str, str]]:
+    """Extract declared pane IDs and TAB_ALIASES mappings from panel.html / companion.html."""
+    if not file_path.is_file():
+        return set(), {}
+    try:
+        html = file_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return set(), {}
+
+    panes = {m.lower() for m in PANE_ID_RE.findall(html)}
+    if not panes:
+        panes = {m.lower() for m in DATA_TAB_RE.findall(html)}
+
+    aliases: dict[str, str] = {}
+    for block in TAB_ALIASES_BLOCK_RE.findall(html):
+        for qkey, ukey, target in TAB_ALIAS_ENTRY_RE.findall(block):
+            key = (qkey or ukey).strip().lower()
+            tgt = target.strip().lower()
+            if key and tgt:
+                aliases[key] = tgt
+    return panes, aliases
+
+
+def _tab_resolves_on_surface(tab_id: str, panes: set[str], aliases: dict[str, str]) -> bool:
+    norm = tab_id.strip().lower()
+    if not norm:
+        return False
+    if norm in panes:
+        return True
+    mapped = aliases.get(norm)
+    return bool(mapped and mapped in panes)
+
+
+def check_vr_and_panel_tabs(
+    data: dict[str, Any],
+    mod_label: str,
+    panel_path: Path,
+    companion_path: Path,
+) -> tuple[list[str], list[str]]:
+    """Validate default_vr_presets, panel_tab_aliases, companion_tabs, and panel_switch_tab targets."""
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    panel_exists = panel_path.is_file()
+    companion_exists = companion_path.is_file()
+    panel_panes, panel_aliases = parse_html_tab_surface(panel_path)
+    comp_panes, comp_aliases = parse_html_tab_surface(companion_path)
+
+    # Ensure HTML internal TAB_ALIASES targets actually exist in that HTML surface.
+    for surface_name, panes, aliases in (
+        ("panel.html", panel_panes, panel_aliases),
+        ("companion.html", comp_panes, comp_aliases),
+    ):
+        if panes and aliases:
+            for alias_key, target_pane in aliases.items():
+                if target_pane not in panes:
+                    errors.append(
+                        f"{mod_label}: {surface_name} TAB_ALIASES['{alias_key}'] -> "
+                        f"'{target_pane}' has no matching id='pane-{target_pane}'"
+                    )
+
+    # Validate panel_tab_aliases targets against panel.html and/or companion.html.
+    tab_aliases = data.get("panel_tab_aliases")
+    if tab_aliases is not None:
+        if not isinstance(tab_aliases, dict):
+            errors.append(f"{mod_label}: 'panel_tab_aliases' must be a JSON object")
+        elif panel_exists or companion_exists:
+            for spoke_alias, raw_target in tab_aliases.items():
+                target_tab = ""
+                if isinstance(raw_target, list) and raw_target:
+                    target_tab = str(raw_target[0] or "").strip()
+                elif isinstance(raw_target, str):
+                    target_tab = raw_target.strip()
+                if not target_tab:
+                    errors.append(
+                        f"{mod_label}: panel_tab_aliases['{spoke_alias}'] has empty target tab"
+                    )
+                    continue
+                on_panel = panel_exists and _tab_resolves_on_surface(
+                    target_tab, panel_panes, panel_aliases
+                )
+                on_comp = companion_exists and _tab_resolves_on_surface(
+                    target_tab, comp_panes, comp_aliases
+                )
+                if not (on_panel or on_comp):
+                    errors.append(
+                        f"{mod_label}: panel_tab_aliases['{spoke_alias}'] -> '{target_tab}' "
+                        "does not match any pane in panel.html or companion.html"
+                    )
+
+    # Validate companion_tabs against companion.html when companion.html exists.
+    comp_tabs = data.get("companion_tabs")
+    if comp_tabs is not None:
+        if not isinstance(comp_tabs, list):
+            errors.append(f"{mod_label}: 'companion_tabs' must be a JSON array")
+        elif companion_exists:
+            for idx, tab_entry in enumerate(comp_tabs):
+                if not isinstance(tab_entry, dict):
+                    continue
+                tab_id = str(tab_entry.get("id") or "").strip()
+                if not tab_id:
+                    errors.append(f"{mod_label}: companion_tabs[{idx}] missing non-empty 'id'")
+                    continue
+                if not _tab_resolves_on_surface(tab_id, comp_panes, comp_aliases):
+                    errors.append(
+                        f"{mod_label}: companion_tabs[{idx}] id '{tab_id}' "
+                        "does not resolve to any pane in companion.html"
+                    )
+
+    # Validate VR presets and panel_switch_tab targets inside triggers and sequences.
+    vr_presets_raw = data.get("default_vr_presets")
+    vr_presets_norm: set[str] = set()
+    if isinstance(vr_presets_raw, dict):
+        vr_presets_norm = {str(k).strip().lower() for k in vr_presets_raw.keys() if str(k).strip()}
+
+    def _check_vr_target(ctx: str, obj: dict[str, Any]) -> None:
+        preset = str(
+            obj.get("preset_name") or obj.get("preset") or obj.get("target") or ""
+        ).strip()
+        if not preset:
+            errors.append(f"{mod_label}: {ctx} (vr_hud_preset) missing 'preset_name'")
+        elif preset.lower() not in vr_presets_norm:
+            errors.append(
+                f"{mod_label}: {ctx} references unknown vr_hud_preset '{preset}' "
+                f"(declared presets: {sorted(vr_presets_raw.keys()) if isinstance(vr_presets_raw, dict) else []})"
+            )
+
+    def _check_switch_tab_target(ctx: str, obj: dict[str, Any]) -> None:
+        target_tab = str(
+            obj.get("tab") or obj.get("target") or obj.get("panel_tab") or obj.get("phrase") or ""
+        ).strip()
+        if not target_tab:
+            errors.append(f"{mod_label}: {ctx} (panel_switch_tab) missing target 'tab'")
+            return
+        if panel_exists or companion_exists:
+            on_panel = panel_exists and _tab_resolves_on_surface(
+                target_tab, panel_panes, panel_aliases
+            )
+            on_comp = companion_exists and _tab_resolves_on_surface(
+                target_tab, comp_panes, comp_aliases
+            )
+            alias_match = isinstance(tab_aliases, dict) and target_tab.lower() in {
+                str(k).strip().lower() for k in tab_aliases.keys()
+            }
+            if not (on_panel or on_comp or alias_match):
+                errors.append(
+                    f"{mod_label}: {ctx} (panel_switch_tab) target '{target_tab}' "
+                    "does not resolve to any pane in panel.html or companion.html"
+                )
+
+    triggers = data.get("default_triggers")
+    if isinstance(triggers, list):
+        for idx, trig in enumerate(triggers):
+            if not isinstance(trig, dict):
+                continue
+            tid = str(trig.get("id") or f"index_{idx}").strip()
+            atype = str(trig.get("action_type") or "").strip().lower()
+            if atype == "vr_hud_preset":
+                _check_vr_target(f"default_triggers['{tid}']", trig)
+            elif atype == "panel_switch_tab":
+                _check_switch_tab_target(f"default_triggers['{tid}']", trig)
+            steps = trig.get("steps")
+            if isinstance(steps, list):
+                for s_idx, step in enumerate(steps):
+                    if not isinstance(step, dict):
+                        continue
+                    s_act = str(step.get("action") or "").strip().lower()
+                    if s_act == "vr_hud_preset":
+                        _check_vr_target(f"default_triggers['{tid}'].steps[{s_idx}]", step)
+                    elif s_act == "panel_switch_tab":
+                        _check_switch_tab_target(f"default_triggers['{tid}'].steps[{s_idx}]", step)
+
+    sequences = data.get("sequences")
+    if isinstance(sequences, dict):
+        for seq_id, seq_def in sequences.items():
+            if not isinstance(seq_def, dict):
+                continue
+            steps = seq_def.get("steps")
+            if isinstance(steps, list):
+                for s_idx, step in enumerate(steps):
+                    if not isinstance(step, dict):
+                        continue
+                    s_act = str(step.get("action") or "").strip().lower()
+                    if s_act == "vr_hud_preset":
+                        _check_vr_target(f"sequences['{seq_id}'].steps[{s_idx}]", step)
+                    elif s_act == "panel_switch_tab":
+                        _check_switch_tab_target(f"sequences['{seq_id}'].steps[{s_idx}]", step)
+
+    return errors, warnings
+
+
+def check_triggers_and_actions(
+    data: dict[str, Any], mod_label: str
+) -> tuple[list[str], list[str]]:
+    """Validate default_triggers structure, cooldowns, sequences, and keybind/macro cross-refs."""
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    bind_vocab, seq_vocab, has_binds_vocab = _collect_declared_action_vocab(data)
+
+    def _validate_step(ctx: str, step: Any) -> None:
+        if not isinstance(step, dict):
+            errors.append(f"{mod_label}: {ctx} must be a JSON object")
+            return
+        act = str(step.get("action") or "").strip().lower()
+        if not act:
+            errors.append(f"{mod_label}: {ctx} missing required 'action' field")
+            return
+        if act not in KNOWN_STEP_ACTIONS:
+            errors.append(f"{mod_label}: {ctx} uses unknown step action '{act}'")
+            return
+        if act in {"trigger_bind", "keybind"}:
+            phrase = str(
+                step.get("phrase") or step.get("bind") or step.get("keybind") or ""
+            ).strip()
+            if not phrase:
+                errors.append(f"{mod_label}: {ctx} ({act}) missing 'phrase'")
+            elif has_binds_vocab and phrase.lower() not in bind_vocab and phrase.lower() not in seq_vocab:
+                errors.append(
+                    f"{mod_label}: {ctx} references unknown .binds/macro phrase '{phrase}'"
+                )
+        elif act in {"sequence", "macro"}:
+            target = str(
+                step.get("sequence") or step.get("macro") or step.get("phrase") or ""
+            ).strip()
+            if not target:
+                errors.append(f"{mod_label}: {ctx} ({act}) missing sequence/macro target")
+            elif target.lower() not in seq_vocab:
+                errors.append(
+                    f"{mod_label}: {ctx} references unknown sequence/macro '{target}'"
+                )
+
+    sequences = data.get("sequences")
+    if sequences is not None:
+        if not isinstance(sequences, dict):
+            errors.append(f"{mod_label}: 'sequences' must be a JSON object")
+        else:
+            for seq_id, seq_def in sequences.items():
+                if not isinstance(seq_def, dict):
+                    errors.append(f"{mod_label}: sequences['{seq_id}'] must be an object")
+                    continue
+                steps = seq_def.get("steps")
+                if not isinstance(steps, list) or not steps:
+                    errors.append(
+                        f"{mod_label}: sequences['{seq_id}'] must define a non-empty 'steps' array"
+                    )
+                    continue
+                for s_idx, step in enumerate(steps):
+                    _validate_step(f"sequences['{seq_id}'].steps[{s_idx}]", step)
+
+    triggers = data.get("default_triggers")
+    if triggers is None:
+        return errors, warnings
+    if not isinstance(triggers, list):
+        errors.append(f"{mod_label}: 'default_triggers' must be a JSON array")
+        return errors, warnings
+
+    trigger_events_raw = data.get("trigger_events")
+    declared_trigger_events: set[str] = set()
+    if isinstance(trigger_events_raw, list):
+        for ev_entry in trigger_events_raw:
+            if isinstance(ev_entry, dict) and str(ev_entry.get("event") or "").strip():
+                declared_trigger_events.add(str(ev_entry["event"]).strip())
+
+    prefixed_id_count = sum(
+        1
+        for trig in triggers
+        if isinstance(trig, dict)
+        and PREFIXED_TRIGGER_ID_RE.match(str(trig.get("id") or "").strip())
+    )
+    module_uses_prefixed_ids = prefixed_id_count >= max(1, len(triggers) // 2)
+
+    for idx, trig in enumerate(triggers):
+        if not isinstance(trig, dict):
+            errors.append(f"{mod_label}: default_triggers[{idx}] must be a JSON object")
+            continue
+
+        raw_id = trig.get("id")
+        tid = str(raw_id or "").strip()
+        ctx = f"default_triggers['{tid or f'index_{idx}'}']"
+        if not tid:
+            warnings.append(f"{mod_label}: default_triggers[{idx}] is missing a non-empty 'id'")
+        elif module_uses_prefixed_ids and not PREFIXED_TRIGGER_ID_RE.match(tid):
+            warnings.append(
+                f"{mod_label}: {ctx} id '{tid}' does not follow snake_case category_name prefix convention"
+            )
+
+        event_name = str(trig.get("event") or "").strip()
+        if not event_name:
+            errors.append(f"{mod_label}: {ctx} missing required non-empty 'event' field")
+        elif declared_trigger_events and event_name not in declared_trigger_events:
+            warnings.append(
+                f"{mod_label}: {ctx} event '{event_name}' is not listed in 'trigger_events'"
+            )
+
+        if "condition" in trig and trig["condition"] is not None and not isinstance(trig["condition"], str):
+            errors.append(f"{mod_label}: {ctx} 'condition' must be a string")
+
+        # Validate cooldown_sec / cooldown
+        cd_key = "cooldown_sec" if "cooldown_sec" in trig else ("cooldown" if "cooldown" in trig else None)
+        if cd_key is not None:
+            cd_val = trig[cd_key]
+            if isinstance(cd_val, bool) or not isinstance(cd_val, (int, float)) or not math.isfinite(float(cd_val)):
+                errors.append(
+                    f"{mod_label}: {ctx} '{cd_key}' must be a finite number (got {cd_val!r})"
+                )
+            elif float(cd_val) < 0:
+                errors.append(
+                    f"{mod_label}: {ctx} '{cd_key}' cannot be negative (got {cd_val!r})"
+                )
+        elif bool(trig.get("enabled", True)):
+            warnings.append(
+                f"{mod_label}: {ctx} is enabled without an explicit 'cooldown_sec' field"
+            )
+
+        # Validate action_type & target references
+        atype = str(trig.get("action_type") or "").strip().lower()
+        if not atype:
+            errors.append(f"{mod_label}: {ctx} missing required non-empty 'action_type'")
+            continue
+        if atype not in KNOWN_TRIGGER_ACTION_TYPES:
+            errors.append(f"{mod_label}: {ctx} uses unknown action_type '{atype}'")
+            continue
+
+        if atype == "keybind":
+            phrase = str(
+                trig.get("phrase") or trig.get("bind") or trig.get("keybind") or ""
+            ).strip()
+            if not phrase:
+                errors.append(f"{mod_label}: {ctx} (keybind) missing 'phrase'")
+            elif has_binds_vocab and phrase.lower() not in bind_vocab and phrase.lower() not in seq_vocab:
+                errors.append(
+                    f"{mod_label}: {ctx} references unknown .binds/macro phrase '{phrase}'"
+                )
+        elif atype == "key_sequence":
+            steps = trig.get("steps")
+            if not isinstance(steps, list) or not steps:
+                errors.append(
+                    f"{mod_label}: {ctx} (key_sequence) must define a non-empty 'steps' array"
+                )
+            else:
+                for s_idx, step in enumerate(steps):
+                    _validate_step(f"{ctx}.steps[{s_idx}]", step)
+        elif atype in {"sequence", "macro"}:
+            target = str(
+                trig.get("sequence") or trig.get("macro") or trig.get("phrase") or ""
+            ).strip()
+            if not target:
+                errors.append(f"{mod_label}: {ctx} ({atype}) missing sequence/macro target")
+            elif target.lower() not in seq_vocab:
+                errors.append(
+                    f"{mod_label}: {ctx} references unknown sequence/macro '{target}'"
+                )
+        elif atype == "speak":
+            speak_text = str(
+                trig.get("speak_text") or trig.get("text") or trig.get("message") or ""
+            ).strip()
+            if not speak_text:
+                errors.append(f"{mod_label}: {ctx} (speak) missing 'speak_text'")
+
+    return errors, warnings
+
+
+def check_manifest_hygiene(
+    data: dict[str, Any],
+    mod_label: str,
+    panel_path: Path,
+    companion_path: Path,
+) -> list[str]:
+    """Emit non-fatal hygiene warnings for metadata inconsistencies."""
+    warnings: list[str] = []
+
+    if data.get("panel_label") and not panel_path.is_file():
+        warnings.append(
+            f"{mod_label}: 'panel_label' is set in module.json but panel.html is missing"
+        )
+    if data.get("companion_panel_label") and not companion_path.is_file():
+        warnings.append(
+            f"{mod_label}: 'companion_panel_label' is set in module.json but companion.html is missing"
+        )
+
+    bind_vocab, seq_vocab, has_binds_vocab = _collect_declared_action_vocab(data)
+    quick_controls = data.get("companion_quick_controls")
+    if has_binds_vocab and isinstance(quick_controls, list):
+        for idx, qc in enumerate(quick_controls):
+            if not isinstance(qc, dict):
+                continue
+            qid = str(qc.get("id") or f"index_{idx}").strip()
+            for field in ("phrase", "active_phrase"):
+                phrase = str(qc.get(field) or "").strip()
+                if phrase and phrase.lower() not in bind_vocab and phrase.lower() not in seq_vocab:
+                    warnings.append(
+                        f"{mod_label}: companion_quick_controls['{qid}'].{field} "
+                        f"'{phrase}' does not match any declared .binds action or sequence"
+                    )
+
+    return warnings
+
+
+def validate_module_json(
+    file_path: Path,
+    expected_id: str,
+    panel_path: Path | None = None,
+    companion_path: Path | None = None,
+) -> tuple[str | None, list[str], list[str]]:
+    errors: list[str] = []
+    warnings: list[str] = []
+    rel = _display_path(file_path)
 
     size = file_path.stat().st_size
     if size == 0:
-        return None, [f"{rel}: file is empty"]
+        return None, [f"{rel}: file is empty"], []
     if size > MAX_MODULE_BYTES:
-        return None, [f"{rel}: exceeds 2 MB limit ({size:,} bytes)"]
+        return None, [f"{rel}: exceeds 2 MB limit ({size:,} bytes)"], []
 
     try:
-        data = json.loads(file_path.read_text(encoding="utf-8"))
+        raw_text = file_path.read_text(encoding="utf-8")
+        data, raw_dup_keys = _loads_checking_duplicate_keys(raw_text)
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        return None, [f"{rel}: invalid UTF-8 JSON ({exc})"]
+        return None, [f"{rel}: invalid UTF-8 JSON ({exc})"], []
 
     if not isinstance(data, dict):
-        return None, [f"{rel}: top-level JSON value must be an object"]
+        return None, [f"{rel}: top-level JSON value must be an object"], []
 
     module_id = extract_module_id(data)
+    mod_label = module_id or expected_id
     if not module_id:
         errors.append(f"{rel}: missing required 'module_id' (or 'id') field")
     elif module_id != expected_id:
@@ -185,12 +802,34 @@ def validate_module_json(file_path: Path, expected_id: str) -> tuple[str | None,
         )
 
     walk_json_checks(data, rel, errors)
-    return module_id or expected_id, errors
+
+    resolved_panel = panel_path if panel_path is not None else (file_path.parent / PANEL_FILENAME)
+    resolved_companion = (
+        companion_path if companion_path is not None else (file_path.parent / COMPANION_FILENAME)
+    )
+
+    errors.extend(check_duplicate_ids(data, mod_label, raw_dup_keys))
+
+    trig_errs, trig_warns = check_triggers_and_actions(data, mod_label)
+    errors.extend(trig_errs)
+    warnings.extend(trig_warns)
+
+    tab_errs, tab_warns = check_vr_and_panel_tabs(
+        data, mod_label, resolved_panel, resolved_companion
+    )
+    errors.extend(tab_errs)
+    warnings.extend(tab_warns)
+
+    warnings.extend(
+        check_manifest_hygiene(data, mod_label, resolved_panel, resolved_companion)
+    )
+
+    return mod_label, errors, warnings
 
 
 def validate_html_panel(file_path: Path) -> list[str]:
     errors: list[str] = []
-    rel = file_path.relative_to(REPO_ROOT).as_posix()
+    rel = _display_path(file_path)
 
     size = file_path.stat().st_size
     if size == 0:
@@ -249,18 +888,29 @@ def _is_safe_relative_py_path(rel_path: str) -> bool:
     return rel_path.endswith(".py")
 
 
-def find_forbidden_artifacts(module_dir: Path) -> list[str]:
+def find_forbidden_artifacts(
+    module_dir: Path, is_external: bool = False
+) -> tuple[list[str], list[str]]:
     """Reject __pycache__ directories and .pyc/.pyd/.dll/.exe files inside module_dir."""
     errors: list[str] = []
+    warnings: list[str] = []
     for path in sorted(module_dir.rglob("*")):
-        rel = path.relative_to(REPO_ROOT).as_posix()
+        rel = _display_path(path)
+        rel_parts = path.relative_to(module_dir).parts
         if path.is_dir() and path.name == "__pycache__":
-            errors.append(f"{rel}: '__pycache__' directories are not allowed inside modules/")
+            if is_external:
+                warnings.append(
+                    f"{rel}: '__pycache__' directory present in dev target (clean before syncing)"
+                )
+            else:
+                errors.append(f"{rel}: '__pycache__' directories are not allowed inside modules/")
         elif path.is_file() and path.suffix.lower() in FORBIDDEN_BINARY_EXTENSIONS:
+            if is_external and path.suffix.lower() == ".pyc" and "__pycache__" in rel_parts:
+                continue
             errors.append(
-                f"{rel}: forbidden compiled/binary file '{path.suffix}' inside modules/"
+                f"{rel}: forbidden compiled/binary file '{path.suffix}' inside module directory"
             )
-    return errors
+    return errors, warnings
 
 
 def discover_python_files(module_dir: Path) -> dict[str, Path]:
@@ -281,9 +931,9 @@ def validate_signed_extension(
 ) -> list[str]:
     """Validate extension.sig.json, file parity, SHA-256 digests, and Ed25519 signature."""
     errors: list[str] = []
-    rel_dir = module_dir.relative_to(REPO_ROOT).as_posix()
+    rel_dir = _display_path(module_dir)
     sig_path = module_dir / EXTENSION_SIG_FILENAME
-    rel_sig = sig_path.relative_to(REPO_ROOT).as_posix()
+    rel_sig = _display_path(sig_path)
 
     if not sig_path.is_file():
         return [
@@ -318,7 +968,9 @@ def validate_signed_extension(
 
     files_map = sig_data.get("files")
     if not isinstance(files_map, dict) or not files_map:
-        errors.append(f"{rel_sig}: 'files' must be a non-empty object mapping .py paths to SHA-256 digests")
+        errors.append(
+            f"{rel_sig}: 'files' must be a non-empty object mapping .py paths to SHA-256 digests"
+        )
         return errors
 
     module_root_resolved = module_dir.resolve()
@@ -383,133 +1035,255 @@ def validate_signed_extension(
     return errors
 
 
-def main() -> int:
-    if not MODULES_DIR.exists():
-        print(f"ERROR: Missing directory: {MODULES_DIR}", file=sys.stderr)
-        return 1
+def _validate_module_directory(
+    entry: Path,
+    *,
+    is_external: bool,
+    require_signature: bool,
+    seen_ids: dict[str, str],
+) -> tuple[bool, bool, bool, bool, list[str], list[str]]:
+    """Validate one module folder and return (counted, has_panel, has_comp, signed_ext, errors, warnings)."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    rel_entry = _display_path(entry)
+    folder_id = entry.name
+
+    if not SNAKE_CASE_RE.match(folder_id):
+        errors.append(
+            f"{rel_entry}: folder name '{folder_id}' must be lowercase snake_case"
+        )
+
+    art_errs, art_warns = find_forbidden_artifacts(entry, is_external=is_external)
+    errors.extend(art_errs)
+    warnings.extend(art_warns)
+
+    py_files = discover_python_files(entry)
+    has_sig_file = (entry / EXTENSION_SIG_FILENAME).exists()
+    is_extension_module = bool(py_files) or has_sig_file
+
+    if is_extension_module:
+        for item in sorted(entry.rglob("*")):
+            rel_from_mod = item.relative_to(entry)
+            if any(part.startswith(".") for part in rel_from_mod.parts):
+                continue
+            if item.is_dir():
+                continue
+            if "__pycache__" in rel_from_mod.parts:
+                continue
+            if item.suffix.lower() in FORBIDDEN_BINARY_EXTENSIONS:
+                continue
+            rel_item = _display_path(item)
+            if item.parent == entry:
+                if item.name not in ALLOWED_EXTENSION_ROOT_FILES and item.suffix != ".py":
+                    errors.append(
+                        f"{rel_item}: unsupported file '{item.name}' in extension module"
+                    )
+            elif item.suffix != ".py":
+                errors.append(
+                    f"{rel_item}: only .py files are allowed in subdirectories of an extension module"
+                )
+    else:
+        for child in sorted(entry.iterdir()):
+            if child.name.startswith("."):
+                continue
+            rel_child = _display_path(child)
+            if child.is_dir():
+                if child.name != "__pycache__":
+                    errors.append(
+                        f"{rel_child}: nested subdirectories are not allowed inside {rel_entry}/"
+                    )
+            elif child.name not in ALLOWED_FILES:
+                if child.suffix.lower() not in FORBIDDEN_BINARY_EXTENSIONS:
+                    errors.append(
+                        f"{rel_child}: unsupported file '{child.name}'; "
+                        f"allowed files are: {', '.join(sorted(ALLOWED_FILES))}"
+                    )
+
+    module_json = entry / MODULE_FILENAME
+    if not module_json.is_file():
+        errors.append(f"{rel_entry}: missing required '{MODULE_FILENAME}'")
+        return False, False, False, False, errors, warnings
+
+    desktop_panel = entry / PANEL_FILENAME
+    companion_panel = entry / COMPANION_FILENAME
+
+    mod_id, errs, mod_warns = validate_module_json(
+        module_json, folder_id, panel_path=desktop_panel, companion_path=companion_panel
+    )
+    errors.extend(errs)
+    warnings.extend(mod_warns)
+
+    if mod_id:
+        if mod_id in seen_ids:
+            errors.append(
+                f"{rel_entry}: duplicate module_id '{mod_id}' (already defined in {seen_ids[mod_id]})"
+            )
+        seen_ids[mod_id] = rel_entry
+
+    has_panel = desktop_panel.is_file()
+    if has_panel:
+        errors.extend(validate_html_panel(desktop_panel))
+
+    has_comp = companion_panel.is_file()
+    if has_comp:
+        errors.extend(validate_html_panel(companion_panel))
+
+    signed_ext = False
+    if is_extension_module:
+        if is_external and not has_sig_file and not require_signature:
+            warnings.append(
+                f"{rel_entry}: unsigned dev extension ({len(py_files)} .py file(s) without '{EXTENSION_SIG_FILENAME}'); "
+                "sign with sign_extension.py before syncing to Soleneth-Modules"
+            )
+        else:
+            ext_errs = validate_signed_extension(entry, folder_id, py_files)
+            errors.extend(ext_errs)
+            if not ext_errs:
+                signed_ext = True
+
+    return True, has_panel, has_comp, signed_ext, errors, warnings
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Validate Soleneth modules, HTML panels, manifest integrity, and signed extensions."
+    )
+    parser.add_argument(
+        "--target",
+        action="append",
+        default=[],
+        type=Path,
+        help="Validate an external module folder directly (repeatable).",
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Treat validation warnings as failures (exit code 1).",
+    )
+    parser.add_argument(
+        "--require-signature",
+        action="store_true",
+        help="Require valid extension.sig.json even for external --target folders with .py files.",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
 
     all_errors: list[str] = []
+    all_warnings: list[str] = []
     seen_ids: dict[str, str] = {}
     module_count = 0
     desktop_panel_count = 0
     companion_panel_count = 0
     signed_extension_count = 0
 
-    for entry in sorted(MODULES_DIR.iterdir()):
-        if entry.name == "__pycache__":
-            rel_entry = entry.relative_to(REPO_ROOT).as_posix()
-            all_errors.append(
-                f"{rel_entry}: '__pycache__' directories are not allowed inside modules/"
+    if args.target:
+        for raw_target in args.target:
+            target_dir = raw_target.resolve()
+            if not target_dir.exists() or not target_dir.is_dir():
+                all_errors.append(
+                    f"{raw_target}: --target path does not exist or is not a directory"
+                )
+                continue
+            counted, has_panel, has_comp, signed_ext, errs, warns = _validate_module_directory(
+                target_dir,
+                is_external=True,
+                require_signature=args.require_signature,
+                seen_ids=seen_ids,
             )
-            continue
-        if entry.name.startswith("."):
-            continue
-
-        rel_entry = entry.relative_to(REPO_ROOT).as_posix()
-        if not entry.is_dir():
-            if entry.suffix.lower() in FORBIDDEN_BINARY_EXTENSIONS:
-                all_errors.append(
-                    f"{rel_entry}: forbidden compiled/binary file '{entry.suffix}' inside modules/"
-                )
-            else:
-                all_errors.append(
-                    f"{rel_entry}: loose files are not allowed in modules/; "
-                    f"place each game inside modules/<game_id>/{MODULE_FILENAME}"
-                )
-            continue
-
-        folder_id = entry.name
-        if not SNAKE_CASE_RE.match(folder_id):
-            all_errors.append(
-                f"{rel_entry}: folder name '{folder_id}' must be lowercase snake_case"
-            )
-
-        all_errors.extend(find_forbidden_artifacts(entry))
-        py_files = discover_python_files(entry)
-        has_sig_file = (entry / EXTENSION_SIG_FILENAME).exists()
-        is_extension_module = bool(py_files) or has_sig_file
-
-        if is_extension_module:
-            for item in sorted(entry.rglob("*")):
-                rel_from_mod = item.relative_to(entry)
-                if any(part.startswith(".") for part in rel_from_mod.parts):
-                    continue
-                if item.is_dir():
-                    continue
-                if "__pycache__" in rel_from_mod.parts:
-                    continue
-                if item.suffix.lower() in FORBIDDEN_BINARY_EXTENSIONS:
-                    continue
-                rel_item = item.relative_to(REPO_ROOT).as_posix()
-                if item.parent == entry:
-                    if item.name not in ALLOWED_EXTENSION_ROOT_FILES and item.suffix != ".py":
-                        all_errors.append(
-                            f"{rel_item}: unsupported file '{item.name}' in extension module"
-                        )
-                elif item.suffix != ".py":
-                    all_errors.append(
-                        f"{rel_item}: only .py files are allowed in subdirectories of an extension module"
-                    )
-        else:
-            for child in sorted(entry.iterdir()):
-                if child.name.startswith("."):
-                    continue
-                rel_child = child.relative_to(REPO_ROOT).as_posix()
-                if child.is_dir():
-                    if child.name != "__pycache__":
-                        all_errors.append(
-                            f"{rel_child}: nested subdirectories are not allowed inside {rel_entry}/"
-                        )
-                elif child.name not in ALLOWED_FILES:
-                    if child.suffix.lower() not in FORBIDDEN_BINARY_EXTENSIONS:
-                        all_errors.append(
-                            f"{rel_child}: unsupported file '{child.name}'; "
-                            f"allowed files are: {', '.join(sorted(ALLOWED_FILES))}"
-                        )
-
-        module_json = entry / MODULE_FILENAME
-        if not module_json.is_file():
-            all_errors.append(f"{rel_entry}: missing required '{MODULE_FILENAME}'")
-            continue
-
-        module_count += 1
-        mod_id, errs = validate_module_json(module_json, folder_id)
-        all_errors.extend(errs)
-        if mod_id:
-            if mod_id in seen_ids:
-                all_errors.append(
-                    f"{rel_entry}: duplicate module_id '{mod_id}' (already defined in {seen_ids[mod_id]})"
-                )
-            seen_ids[mod_id] = rel_entry
-
-        desktop_panel = entry / PANEL_FILENAME
-        if desktop_panel.is_file():
-            desktop_panel_count += 1
-            all_errors.extend(validate_html_panel(desktop_panel))
-
-        companion_panel = entry / COMPANION_FILENAME
-        if companion_panel.is_file():
-            companion_panel_count += 1
-            all_errors.extend(validate_html_panel(companion_panel))
-
-        if is_extension_module:
-            ext_errs = validate_signed_extension(entry, folder_id, py_files)
-            all_errors.extend(ext_errs)
-            if not ext_errs:
+            if counted:
+                module_count += 1
+            if has_panel:
+                desktop_panel_count += 1
+            if has_comp:
+                companion_panel_count += 1
+            if signed_ext:
                 signed_extension_count += 1
+            all_errors.extend(errs)
+            all_warnings.extend(warns)
+    else:
+        if not MODULES_DIR.exists():
+            print(f"[ERROR] Missing directory: {MODULES_DIR}", file=sys.stderr)
+            return 1
 
-    if module_count == 0:
-        print("WARNING: No module folders found in modules/.")
+        for entry in sorted(MODULES_DIR.iterdir()):
+            if entry.name == "__pycache__":
+                rel_entry = _display_path(entry)
+                all_errors.append(
+                    f"{rel_entry}: '__pycache__' directories are not allowed inside modules/"
+                )
+                continue
+            if entry.name.startswith("."):
+                continue
+
+            rel_entry = _display_path(entry)
+            if not entry.is_dir():
+                if entry.suffix.lower() in FORBIDDEN_BINARY_EXTENSIONS:
+                    all_errors.append(
+                        f"{rel_entry}: forbidden compiled/binary file '{entry.suffix}' inside modules/"
+                    )
+                else:
+                    all_errors.append(
+                        f"{rel_entry}: loose files are not allowed in modules/; "
+                        f"place each game inside modules/<game_id>/{MODULE_FILENAME}"
+                    )
+                continue
+
+            counted, has_panel, has_comp, signed_ext, errs, warns = _validate_module_directory(
+                entry,
+                is_external=False,
+                require_signature=True,
+                seen_ids=seen_ids,
+            )
+            if counted:
+                module_count += 1
+            if has_panel:
+                desktop_panel_count += 1
+            if has_comp:
+                companion_panel_count += 1
+            if signed_ext:
+                signed_extension_count += 1
+            all_errors.extend(errs)
+            all_warnings.extend(warns)
+
+        if module_count == 0:
+            all_warnings.append("modules/: no module folders found")
+
+    if all_warnings:
+        print("Module validation WARNINGS:\n", file=sys.stderr)
+        for warn in all_warnings:
+            print(f"  [WARN] {warn}", file=sys.stderr)
+        print("", file=sys.stderr)
 
     if all_errors:
         print("Module validation FAILED:\n", file=sys.stderr)
         for err in all_errors:
-            print(f"  - {err}", file=sys.stderr)
+            print(f"  [ERROR] {err}", file=sys.stderr)
+        print(
+            f"\nSUMMARY: {module_count} module(s), {desktop_panel_count} desktop panel(s), "
+            f"{companion_panel_count} companion panel(s), {signed_extension_count} signed extension(s) — "
+            f"{len(all_errors)} error(s), {len(all_warnings)} warning(s).",
+            file=sys.stderr,
+        )
+        return 1
+
+    if args.strict and all_warnings:
+        print(
+            "Module validation FAILED (--strict mode treats warnings as failures).\n"
+            f"SUMMARY: {module_count} module(s), {desktop_panel_count} desktop panel(s), "
+            f"{companion_panel_count} companion panel(s), {signed_extension_count} signed extension(s) — "
+            f"0 error(s), {len(all_warnings)} warning(s).",
+            file=sys.stderr,
+        )
         return 1
 
     print(
         f"OK: Validated {module_count} module(s), {desktop_panel_count} desktop panel(s), "
-        f"{companion_panel_count} companion panel(s), and {signed_extension_count} signed extension(s) cleanly."
+        f"{companion_panel_count} companion panel(s), and {signed_extension_count} signed extension(s) "
+        f"({len(all_errors)} error(s), {len(all_warnings)} warning(s))."
     )
     return 0
 

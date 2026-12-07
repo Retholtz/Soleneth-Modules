@@ -20,6 +20,12 @@ from .callouts import CALLOUT_TOGGLES, EliteCalloutsEngine
 from .eddn_sync import EddnUploaderWorker
 from .engineering_shopping import EngineeringShoppingManager, normalize_shopping_item_input
 from .journal_indexer import JournalIndexer
+from .massacre_tracker import MassacreStackTracker
+from .material_optimizer import (
+    optimize_material_trades,
+    parse_ship_build_json,
+    resolve_horizons_material,
+)
 from .plotter import ElitePlotterManager, is_elite_dangerous_game
 from .surface_nav import SurfaceNavManager
 
@@ -182,10 +188,12 @@ class EliteDangerousExtension(GameExtension):
         self.shopping_manager: EngineeringShoppingManager = EngineeringShoppingManager()
         self.bgs_powerplay: BgsPowerplayTracker = BgsPowerplayTracker()
         self.surface_nav: SurfaceNavManager = SurfaceNavManager()
+        self.massacre_tracker: Optional[MassacreStackTracker] = None
         self._profile_extras_cache: Dict[str, Any] = {}
         self._live_carrier_stats: Optional[Dict[str, Any]] = None
         self._live_carrier_system: str = ""
         self._live_reputation: Optional[Dict[str, float]] = None
+        self._live_loadout_modules: List[Dict[str, Any]] = []
         self._auto_tab_seq: int = 0
         self._last_auto_tab_event: Optional[Dict[str, Any]] = None
 
@@ -261,6 +269,8 @@ class EliteDangerousExtension(GameExtension):
             except Exception as e:
                 logger.debug("[ED_EXT] Error starting journal_indexer: %s", e)
 
+        self._ensure_massacre_tracker(game_manager)
+
         try:
             jdir = self._resolve_journal_dir(game_manager)
             if jdir:
@@ -307,6 +317,21 @@ class EliteDangerousExtension(GameExtension):
                 self.journal_indexer.stop()
             except Exception as e:
                 logger.debug("[ED_EXT] Error stopping journal_indexer: %s", e)
+        if self.massacre_tracker is not None:
+            try:
+                self.massacre_tracker.close()
+            except Exception as e:
+                logger.debug("[ED_EXT] Error closing massacre_tracker: %s", e)
+
+    def _ensure_massacre_tracker(self, game_manager: Any = None) -> MassacreStackTracker:
+        gm = game_manager or self.game_manager
+        indexer = self.journal_indexer or (getattr(gm, "ed_journal_indexer", None) if gm is not None else None)
+        target_db = getattr(indexer, "db_path", None) if indexer is not None else None
+        if self.massacre_tracker is None:
+            self.massacre_tracker = MassacreStackTracker(db_path=target_db)
+        elif target_db and os.path.abspath(str(target_db)) != os.path.abspath(self.massacre_tracker.db_path):
+            self.massacre_tracker.rebind_db(str(target_db))
+        return self.massacre_tracker
 
     def _inject_history_context(
         self,
@@ -373,10 +398,20 @@ class EliteDangerousExtension(GameExtension):
             self.surface_nav.update_from_telemetry(event_type, raw_event, state_snapshot)
         except Exception as e:
             logger.debug("[ED_EXT] surface_nav.update_from_telemetry error: %s", e)
+        try:
+            m_tracker = self._ensure_massacre_tracker(self.game_manager)
+            m_res = m_tracker.handle_journal_event(event_type, raw_event)
+            for ready_stack in (m_res.get("newly_ready_stacks") or []):
+                if self.callouts is not None:
+                    self.callouts.emit_massacre_stack_ready(game_id, ready_stack)
+        except Exception as e:
+            logger.debug("[ED_EXT] massacre_tracker.handle_journal_event error: %s", e)
 
         ev_name = str(event_type or (raw_event.get("event") if isinstance(raw_event, dict) else "") or "").strip()
         if isinstance(raw_event, dict):
-            if ev_name == "CarrierStats":
+            if ev_name == "Loadout" and isinstance(raw_event.get("Modules"), list):
+                self._live_loadout_modules = list(raw_event.get("Modules") or [])
+            elif ev_name == "CarrierStats":
                 parsed_fc = _format_carrier_stats_payload(raw_event, current_system=self._live_carrier_system)
                 if parsed_fc is not None:
                     self._live_carrier_stats = parsed_fc
@@ -465,6 +500,47 @@ class EliteDangerousExtension(GameExtension):
         diff = self.shopping_manager.compute_shopping_diff(items)
         return {"success": True, **diff}
 
+    def _compute_material_trades_payload(self, shopping_payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        mats = shopping_payload.get("materials") if isinstance(shopping_payload, dict) else None
+        if not isinstance(mats, list) or not mats:
+            return None
+        missing_map: Dict[str, int] = {}
+        reserved_map: Dict[str, int] = {}
+        for row in mats:
+            if not isinstance(row, dict):
+                continue
+            name = str(row.get("name") or "").strip()
+            if resolve_horizons_material(name) is None:
+                continue
+            need = int(row.get("need") or 0)
+            miss = int(row.get("missing") or 0)
+            if need > 0:
+                reserved_map[name] = reserved_map.get(name, 0) + need
+            if miss > 0:
+                missing_map[name] = missing_map.get(name, 0) + miss
+        if not missing_map:
+            return None
+        inv = self.shopping_manager.get_inventory_snapshot()
+        return optimize_material_trades(missing_map, inv, reserved_map)
+
+    def _get_active_loadout_modules(self, game_id: str, game_manager: Any = None) -> List[Dict[str, Any]]:
+        if self._live_loadout_modules:
+            return list(self._live_loadout_modules)
+        gm = game_manager or self.game_manager
+        try:
+            if gm is not None and hasattr(gm, "_get_module_local_profile_cfg"):
+                prof = gm.get_profile(game_id) if hasattr(gm, "get_profile") else None
+                lp_cfg = gm._get_module_local_profile_cfg(game_id, profile=prof)
+                if isinstance(lp_cfg, dict):
+                    from core.local_profile_index import get_local_profile_index
+                    events = get_local_profile_index()._ensure_indexed(game_id, lp_cfg)
+                    lo = events.get("Loadout") if isinstance(events, dict) else None
+                    if isinstance(lo, dict) and isinstance(lo.get("Modules"), list):
+                        return list(lo["Modules"])
+        except Exception:
+            pass
+        return []
+
     def enrich_panel_telemetry(
         self,
         game_id: str,
@@ -531,9 +607,14 @@ class EliteDangerousExtension(GameExtension):
             telemetry=telemetry if isinstance(telemetry, dict) else None,
             active_sample=active_sample,
         )
+        shopping_payload = self._build_shopping_list_payload(gm)
+        ed_material_trades = self._compute_material_trades_payload(shopping_payload)
+        ed_massacre_stacks = self._ensure_massacre_tracker(gm).build_snapshot()
         out: Dict[str, Any] = {
             "bgs_powerplay": self.bgs_powerplay.get_state_snapshot(),
-            "shopping_list": self._build_shopping_list_payload(gm),
+            "shopping_list": shopping_payload,
+            "ed_material_trades": ed_material_trades,
+            "ed_massacre_stacks": ed_massacre_stacks,
             "unsold_data": unsold_data,
             "ed_surface_nav": ed_surface_nav,
             "auto_tab_event": dict(self._last_auto_tab_event) if self._last_auto_tab_event else None,
@@ -562,7 +643,9 @@ class EliteDangerousExtension(GameExtension):
             "tick countdown, call `get_bgs_powerplay_status`.\n"
             "   - For planetary Lat/Long waypoints, call `manage_surface_waypoint`.\n"
             "   - For Fleet Carrier Tritium routing or Road to Riches exploration plotting, call `plot_carrier_route` or `plot_road_to_riches`.\n"
-            "   - For lifetime visited systems, docked stations, encountered/destroyed NPCs, ships, or exobiology scans, call "
+            "   - For active Massacre mission stack counts, lowest-faction Grab Next hints, or stack payout/Cr-per-hour, call `get_massacre_stack_status`.\n"
+            "   - For Horizons Material Trader swaps/downgrades needed to cover Engineering Shopping List shortfalls, call `get_material_trader_plan`.\n"
+            "   - For Frontier Codex lifetime totals, Pilot's Federation/Navy ranks, monthly session summaries, visited systems, docked stations, encountered/destroyed NPCs, ships, or exobiology scans, call "
             "`query_commander_history`."
         )
 
@@ -585,6 +668,10 @@ class EliteDangerousExtension(GameExtension):
                         "type": "string",
                         "enum": [
                             "summary",
+                            "codex",
+                            "lifetime",
+                            "ranks",
+                            "monthly",
                             "system",
                             "station",
                             "npc",
@@ -963,6 +1050,66 @@ class EliteDangerousExtension(GameExtension):
                 engine=engine,
             ) or {"success": False, "error": "Road to Riches plotter unavailable."}
 
+        @dispatcher.register(
+            name="get_massacre_stack_status",
+            description=(
+                "Returns active pirate Massacre mission stacks: true minimum kills remaining under parallel attribution, "
+                "overlap multiplier, which issuing faction to grab missions from next ('Grab Next'), payout totals, and session Cr/hour."
+            ),
+            parameters={
+                "type": "object",
+                "properties": {},
+            },
+        )
+        def get_massacre_stack_status() -> Dict[str, Any]:
+            snap = ext._ensure_massacre_tracker(game_manager).build_snapshot()
+            return {"success": True, **snap}
+
+        @dispatcher.register(
+            name="get_material_trader_plan",
+            description=(
+                "Computes reserve-safe Horizons Material Trader swap/downgrade steps (Raw, Manufactured, Encoded) "
+                "using surplus stock to cover missing materials in the Engineering Shopping List."
+            ),
+            parameters={
+                "type": "object",
+                "properties": {
+                    "trader_type": {
+                        "type": "string",
+                        "enum": ["all", "raw", "manufactured", "encoded"],
+                        "description": "Optional Material Trader filter (default 'all').",
+                    },
+                },
+            },
+        )
+        def get_material_trader_plan(trader_type: str = "all") -> Dict[str, Any]:
+            t_clean = str(trader_type or "all").strip().lower()
+            shop = ext._build_shopping_list_payload(game_manager)
+            plan = ext._compute_material_trades_payload(shop)
+            if plan is None:
+                return {
+                    "success": True,
+                    "trader_type": t_clean,
+                    "trades": [],
+                    "by_trader": {"raw": [], "manufactured": [], "encoded": []},
+                    "still_missing": {},
+                    "fully_resolvable": True,
+                    "total_trades": 0,
+                    "message": "No missing Horizons materials on the active Engineering Shopping List.",
+                }
+            if t_clean in ("raw", "manufactured", "encoded"):
+                filtered_trades = list(plan["by_trader"].get(t_clean) or [])
+                return {
+                    "success": True,
+                    "trader_type": t_clean,
+                    "trades": filtered_trades,
+                    "by_trader": {t_clean: filtered_trades},
+                    "still_missing": plan.get("still_missing") or {},
+                    "fully_resolvable": bool(plan.get("fully_resolvable")),
+                    "total_trades": len(filtered_trades),
+                }
+            return {"success": True, "trader_type": "all", **plan}
+
         return [
             "query_commander_history",
             "manage_commander_bookmarks",
@@ -971,6 +1118,8 @@ class EliteDangerousExtension(GameExtension):
             "manage_surface_waypoint",
             "plot_carrier_route",
             "plot_road_to_riches",
+            "get_massacre_stack_status",
+            "get_material_trader_plan",
         ]
 
     def _get_live_location_fields(self, game_manager: Any = None) -> Dict[str, str]:
@@ -1012,6 +1161,11 @@ class EliteDangerousExtension(GameExtension):
         if action == "get_commander_history_stats":
             if indexer is None:
                 return {"success": False, "error": "Commander history indexer is not initialized."}
+            if hasattr(indexer, "catch_up"):
+                try:
+                    indexer.catch_up()
+                except Exception as exc:
+                    logger.debug("[ED_EXT] Refresh catch_up error: %s", exc)
             res = indexer.get_stats()
             if isinstance(res, dict):
                 res["ext_action"] = action
@@ -1269,6 +1423,88 @@ class EliteDangerousExtension(GameExtension):
                 return {"success": False, "ext_action": action, "error": "Plotter unavailable."}
             res = plotter.clear_route(data.get("route_type"))
             return {**res, "ext_action": action, "plotter": plotter.get_snapshot()}
+
+        if action == "clear_massacre_stack":
+            m_tracker = self._ensure_massacre_tracker(gm)
+            res = m_tracker.clear_stack(
+                target_faction=data.get("target_faction"),
+                destination_system=data.get("destination_system"),
+            )
+            if self.callouts is not None and hasattr(self.callouts, "clear_massacre_callout_dedup"):
+                self.callouts.clear_massacre_callout_dedup()
+            return {**res, "ext_action": action}
+
+        if action == "preview_ship_build_import":
+            diff_ship = bool(data.get("diff_against_active_ship"))
+            loadout = self._get_active_loadout_modules("elite_dangerous", gm) if diff_ship else None
+            parsed = parse_ship_build_json(
+                data.get("raw_json") if data.get("raw_json") is not None else data.get("build"),
+                current_loadout=loadout,
+                diff_against_active_ship=diff_ship,
+            )
+            return {**parsed, "ext_action": action}
+
+        if action == "commit_ship_build_import":
+            if indexer is None:
+                return {"success": False, "ext_action": action, "error": "Commander history indexer is not initialized."}
+            diff_ship = bool(data.get("diff_against_active_ship"))
+            replace_existing = bool(data.get("replace_existing"))
+            raw_payload = data.get("raw_json") if data.get("raw_json") is not None else data.get("build")
+            parsed: Dict[str, Any]
+            if raw_payload is not None and raw_payload != "":
+                loadout = self._get_active_loadout_modules("elite_dangerous", gm) if diff_ship else None
+                parsed = parse_ship_build_json(
+                    raw_payload,
+                    current_loadout=loadout,
+                    diff_against_active_ship=diff_ship,
+                )
+                if not parsed.get("success"):
+                    return {**parsed, "ext_action": action}
+                items_to_add = list(parsed.get("matched_items") or [])
+            else:
+                items_to_add = list(data.get("items") or [])
+                parsed = {
+                    "success": True,
+                    "ship_name": str(data.get("ship_name") or "Custom Build"),
+                    "source_format": str(data.get("source_format") or "manual"),
+                    "matched_items": items_to_add,
+                    "skipped_unmapped": [],
+                    "already_installed_count": 0,
+                }
+
+            if replace_existing:
+                indexer.clear_shopping_list()
+
+            imported_count = 0
+            for it in items_to_add:
+                if not isinstance(it, dict):
+                    continue
+                add_res = indexer.add_shopping_list_item(
+                    module_name=str(it.get("module_name") or ""),
+                    blueprint_name=str(it.get("blueprint_name") or ""),
+                    grade_from=int(it.get("grade_from") or 1),
+                    grade_to=int(it.get("grade_to") or 5),
+                    experimental_effect=str(it.get("experimental_effect") or ""),
+                    engineer_name=str(it.get("engineer_name") or ""),
+                    category=str(it.get("category") or "ship"),
+                )
+                if add_res.get("success"):
+                    imported_count += 1
+
+            shop = self._build_shopping_list_payload(gm)
+            trades = self._compute_material_trades_payload(shop)
+            return {
+                "success": True,
+                "ext_action": action,
+                "ship_name": parsed.get("ship_name"),
+                "source_format": parsed.get("source_format"),
+                "imported_count": imported_count,
+                "replace_existing": replace_existing,
+                "skipped_unmapped": parsed.get("skipped_unmapped") or [],
+                "already_installed_count": parsed.get("already_installed_count", 0),
+                "shopping_list": shop,
+                "ed_material_trades": trades,
+            }
 
         return None
 

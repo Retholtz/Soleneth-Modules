@@ -44,8 +44,133 @@ INDEXED_EVENTS = frozenset(
         "SellOrganicData",
         "Died",
         "MissionCompleted",
+        "Statistics",
+        "Rank",
+        "Progress",
     }
 )
+
+
+_STATS_EXTRACTION_SCHEMA: Dict[str, Tuple[str, ...]] = {
+    "Exploration": (
+        "Total_Hyperspace_Jumps",
+        "Total_Hyperspace_Distance",
+        "Systems_Visited",
+        "Greatest_Distance_From_Start",
+        "Exploration_Profits",
+        "Planets_Scanned_To_Level_3",
+        "Efficient_Scans",
+        "Time_Played",
+    ),
+    "Exobiology": (
+        "Organic_Genus_Encountered",
+        "Organic_Species_Encountered",
+        "Organic_Variant_Encountered",
+        "Organic_Data_Profits",
+        "Organic_Data",
+        "First_Logged",
+        "First_Logged_Profits",
+        "Organic_Systems",
+        "Organic_Planets",
+    ),
+    "Combat": (
+        "Bounties_Claimed",
+        "Bounty_Hunting_Profit",
+        "Combat_Bonds",
+        "Combat_Bond_Profits",
+        "Assassinations",
+    ),
+    "Bank_Account": (
+        "Current_Wealth",
+        "Spent_On_Ships",
+        "Spent_On_Outfitting",
+        "Spent_On_Repairs",
+        "Spent_On_Fuel",
+        "Insurance_Claims",
+    ),
+    "Trading": (
+        "Market_Profits",
+        "Markets_Traded_With",
+        "Resources_Traded",
+    ),
+    "Mining": (
+        "Quantity_Mined",
+        "Mining_Profits",
+    ),
+}
+
+_ELITE_SUFFIX_RANKS = ("Elite", "Elite I", "Elite II", "Elite III", "Elite IV", "Elite V")
+
+_RANK_NAMES: Dict[str, Tuple[str, ...]] = {
+    "Combat": ("Harmless", "Mostly Harmless", "Novice", "Competent", "Expert", "Master", "Dangerous", "Deadly", *_ELITE_SUFFIX_RANKS),
+    "Trade": ("Penniless", "Mostly Penniless", "Peddler", "Dealer", "Merchant", "Broker", "Entrepreneur", "Tycoon", *_ELITE_SUFFIX_RANKS),
+    "Explore": ("Aimless", "Mostly Aimless", "Scout", "Surveyor", "Trailblazer", "Pathfinder", "Ranger", "Pioneer", *_ELITE_SUFFIX_RANKS),
+    "Soldier": ("Defenceless", "Mostly Defenceless", "Rookie", "Soldier", "Gunslinger", "Warrior", "Gladiator", "Deadeye", *_ELITE_SUFFIX_RANKS),
+    "Exobiologist": ("Directionless", "Mostly Directionless", "Compiler", "Collector", "Cataloguer", "Taxonomist", "Ecologist", "Geneticist", *_ELITE_SUFFIX_RANKS),
+    "Federation": (
+        "None", "Recruit", "Cadet", "Midshipman", "Petty Officer", "Chief Petty Officer",
+        "Warrant Officer", "Ensign", "Lieutenant", "Lieutenant Commander", "Post Commander",
+        "Post Captain", "Rear Admiral", "Vice Admiral", "Admiral",
+    ),
+    "Empire": (
+        "None", "Outsider", "Serf", "Master", "Squire", "Knight",
+        "Lord", "Baron", "Viscount", "Count", "Earl",
+        "Marquis", "Duke", "Prince", "King",
+    ),
+    "CQC": ("Helpless", "Mostly Helpless", "Amateur", "Semi Professional", "Professional", "Champion", "Hero", "Legend", *_ELITE_SUFFIX_RANKS),
+}
+
+_RANK_ORDER: Tuple[Tuple[str, str], ...] = (
+    ("Combat", "Combat"),
+    ("Trade", "Trade"),
+    ("Explore", "Explorer"),
+    ("Exobiologist", "Exobiologist"),
+    ("Soldier", "Mercenary"),
+    ("Federation", "Federation Navy"),
+    ("Empire", "Empire Navy"),
+    ("CQC", "CQC"),
+)
+
+
+def _extract_month_ym(ts: str) -> str:
+    raw = str(ts or "").strip()
+    if len(raw) >= 7 and raw[4] == "-" and raw[:4].isdigit() and raw[5:7].isdigit():
+        return raw[:7]
+    return ""
+
+
+def _resolve_rank_name(key: str, level: int) -> str:
+    names = _RANK_NAMES.get(key) or ()
+    idx = max(0, int(level))
+    if not names:
+        return f"Rank {idx}"
+    if idx < len(names):
+        return names[idx]
+    return names[-1]
+
+
+def _normalize_codex_statistics(ev: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+    codex: Dict[str, Dict[str, Any]] = {}
+    for section, keys in _STATS_EXTRACTION_SCHEMA.items():
+        raw_sec = ev.get(section)
+        if not isinstance(raw_sec, dict):
+            codex[section] = {k: 0 for k in keys}
+            continue
+        sec_out: Dict[str, Any] = {}
+        for k in keys:
+            val = raw_sec.get(k, 0)
+            if isinstance(val, bool):
+                sec_out[k] = int(val)
+            elif isinstance(val, (int, float)):
+                sec_out[k] = val
+            else:
+                try:
+                    num = float(val)
+                    sec_out[k] = int(num) if num.is_integer() else num
+                except (TypeError, ValueError):
+                    sec_out[k] = 0
+        codex[section] = sec_out
+    return codex
 
 
 def estimate_carto_body_value(ev: Dict[str, Any], dss_mapped: bool = False) -> int:
@@ -325,6 +450,27 @@ class JournalIndexer:
                     was_discovered INTEGER,
                     star_type TEXT DEFAULT ''
                 );
+                CREATE TABLE IF NOT EXISTS monthly_activity (
+                    month_ym TEXT PRIMARY KEY,
+                    jumps INTEGER DEFAULT 0,
+                    distance_ly REAL DEFAULT 0.0,
+                    docks INTEGER DEFAULT 0,
+                    bounties INTEGER DEFAULT 0,
+                    bounty_credits INTEGER DEFAULT 0,
+                    exobio_scans INTEGER DEFAULT 0
+                );
+                CREATE TABLE IF NOT EXISTS monthly_systems (
+                    month_ym TEXT NOT NULL,
+                    system_name TEXT NOT NULL,
+                    visits INTEGER DEFAULT 0,
+                    PRIMARY KEY (month_ym, system_name)
+                );
+                CREATE TABLE IF NOT EXISTS monthly_ships (
+                    month_ym TEXT NOT NULL,
+                    ship_label TEXT NOT NULL,
+                    jumps INTEGER DEFAULT 0,
+                    PRIMARY KEY (month_ym, ship_label)
+                );
                 """
             )
             conn.commit()
@@ -460,6 +606,7 @@ class JournalIndexer:
 
         pattern = os.path.join(self.journal_dir, "Journal.*.log")
         files = sorted(glob.glob(pattern), key=lambda p: os.path.basename(p))
+        self._backfill_monthly_rollups_if_needed(files)
         files_scanned = 0
         events_indexed = 0
 
@@ -558,7 +705,208 @@ class JournalIndexer:
                         self._catchup_watermark_ts = max_ts_seen
                 self._conn.commit()
 
+        self._backfill_frontier_snapshots_if_missing(files)
         return {"files_scanned": files_scanned, "events_indexed": events_indexed}
+
+    def _backfill_monthly_rollups_if_needed(self, files: List[str]) -> None:
+        """One-time safe backfill of monthly tables across already-indexed byte ranges."""
+        with self._lock:
+            if self._conn is None:
+                return
+            if self._get_meta("monthly_rollups_v1", "") == "1":
+                return
+            idx_rows = self._conn.execute("SELECT filename, byte_offset FROM indexed_files").fetchall()
+            if not idx_rows:
+                self._set_meta("monthly_rollups_v1", "1")
+                self._conn.commit()
+                return
+            offset_map = {str(r["filename"]): int(r["byte_offset"] or 0) for r in idx_rows}
+
+        saved_ship_id = self._active_ship_id
+        ship_names: Dict[int, str] = {}
+        with self._lock:
+            if self._conn is not None:
+                for sr in self._conn.execute("SELECT ship_id, ship_name, ship_type FROM ships").fetchall():
+                    lbl = str(sr["ship_name"] or sr["ship_type"] or "").strip()
+                    if lbl:
+                        ship_names[int(sr["ship_id"])] = lbl
+
+        temp_ship_id = saved_ship_id
+        for filepath in files:
+            if self._stop_event.is_set():
+                break
+            fname = os.path.basename(filepath)
+            max_bytes = offset_map.get(fname, 0)
+            if max_bytes <= 0:
+                continue
+            try:
+                with open(filepath, "rb") as fh:
+                    while not self._stop_event.is_set() and fh.tell() < max_bytes:
+                        raw_line = fh.readline()
+                        if not raw_line:
+                            break
+                        if fh.tell() > max_bytes:
+                            break
+                        stripped = raw_line.strip()
+                        if not stripped:
+                            continue
+                        try:
+                            ev = json.loads(stripped.decode("utf-8", errors="replace"))
+                        except Exception:
+                            continue
+                        if not isinstance(ev, dict):
+                            continue
+                        ev_name = str(ev.get("event") or "").strip()
+                        ts = str(ev.get("timestamp") or "").strip()
+                        if ev_name in ("LoadGame", "Loadout"):
+                            raw_id = ev.get("ShipID")
+                            try:
+                                if raw_id is not None:
+                                    temp_ship_id = int(raw_id)
+                                    lbl = str(ev.get("ShipName") or ev.get("Ship_Localised") or ev.get("Ship") or "").strip()
+                                    if lbl:
+                                        ship_names[temp_ship_id] = lbl
+                            except (TypeError, ValueError):
+                                pass
+                            continue
+                        ym = _extract_month_ym(ts)
+                        if not ym:
+                            continue
+                        with self._lock:
+                            if self._conn is None:
+                                return
+                            if ev_name == "FSDJump" or (ev_name == "CarrierJump" and bool(ev.get("Docked"))):
+                                sys_name = str(ev.get("StarSystem") or "").strip()
+                                jdist = max(0.0, _safe_float(ev.get("JumpDist"), 0.0))
+                                slbl = ship_names.get(temp_ship_id, "") if temp_ship_id is not None else ""
+                                if not slbl:
+                                    slbl = str(ev.get("Ship_Localised") or ev.get("Ship") or "").strip()
+                                self._record_monthly_jump(ym, jdist, sys_name, slbl)
+                            elif ev_name == "Docked":
+                                if str(ev.get("StationName") or "").strip():
+                                    self._record_monthly_activity(ym, docks=1)
+                            elif ev_name == "Bounty":
+                                rew = self._extract_bounty_reward(ev)
+                                self._record_monthly_activity(ym, bounties=1, bounty_credits=rew)
+                            elif ev_name == "ScanOrganic" and str(ev.get("ScanType") or "").strip() == "Analyse":
+                                self._record_monthly_activity(ym, exobio_scans=1)
+            except OSError:
+                continue
+
+        with self._lock:
+            if self._conn is not None:
+                self._set_meta("monthly_rollups_v1", "1")
+                self._conn.commit()
+
+    def _backfill_frontier_snapshots_if_missing(self, files: List[str]) -> None:
+        """
+        If any Frontier Codex / Rank / Progress snapshot is missing from `meta`,
+        scans local journals newest-first without touching local cumulative counters.
+        """
+        with self._lock:
+            if self._conn is None:
+                return
+            need_stats = not bool(self._get_meta("frontier_stats_json", ""))
+            need_ranks = not bool(self._get_meta("frontier_ranks_json", ""))
+            need_prog = not bool(self._get_meta("frontier_progress_json", ""))
+        if not (need_stats or need_ranks or need_prog):
+            return
+
+        best_stats: Optional[Tuple[str, Dict[str, Any], int]] = None
+        best_ranks: Optional[Tuple[str, Dict[str, Any], int]] = None
+        best_prog: Optional[Tuple[str, Dict[str, Any], int]] = None
+        seq = 0
+
+        for filepath in reversed(files):
+            if self._stop_event.is_set():
+                break
+            try:
+                with open(filepath, "rb") as fh:
+                    lines = fh.readlines()
+            except OSError:
+                continue
+
+            for raw_line in reversed(lines):
+                stripped = raw_line.strip()
+                if not stripped:
+                    continue
+                try:
+                    ev = json.loads(stripped.decode("utf-8", errors="replace"))
+                except Exception:
+                    continue
+                if not isinstance(ev, dict):
+                    continue
+                ev_name = str(ev.get("event") or "").strip()
+                ts = str(ev.get("timestamp") or "").strip()
+                seq += 1
+                if need_stats and ev_name == "Statistics":
+                    if best_stats is None or (ts and (not best_stats[0] or ts > best_stats[0])):
+                        best_stats = (ts, ev, seq)
+                elif need_ranks and ev_name == "Rank":
+                    if best_ranks is None or (ts and (not best_ranks[0] or ts > best_ranks[0])):
+                        best_ranks = (ts, ev, seq)
+                elif need_prog and ev_name == "Progress":
+                    if best_prog is None or (ts and (not best_prog[0] or ts > best_prog[0])):
+                        best_prog = (ts, ev, seq)
+
+            if (not need_stats or best_stats is not None) and (not need_ranks or best_ranks is not None) and (not need_prog or best_prog is not None):
+                break
+
+        delta_jumps = 0
+        delta_dist = 0.0
+        delta_bounties = 0
+        delta_bounty_cr = 0
+        stats_ts = best_stats[0] if best_stats else ""
+
+        if need_stats and best_stats is not None and stats_ts:
+            for filepath in files:
+                if self._stop_event.is_set():
+                    break
+                try:
+                    with open(filepath, "rb") as fh:
+                        for raw_line in fh:
+                            stripped = raw_line.strip()
+                            if not stripped:
+                                continue
+                            try:
+                                ev = json.loads(stripped.decode("utf-8", errors="replace"))
+                            except Exception:
+                                continue
+                            if not isinstance(ev, dict):
+                                continue
+                            ev_name = str(ev.get("event") or "").strip()
+                            ev_ts = str(ev.get("timestamp") or "").strip()
+                            if not ev_ts or ev_ts <= stats_ts:
+                                continue
+                            if ev_name == "FSDJump" or (ev_name == "CarrierJump" and bool(ev.get("Docked"))):
+                                delta_jumps += 1
+                                delta_dist += max(0.0, _safe_float(ev.get("JumpDist"), 0.0))
+                            elif ev_name == "Bounty":
+                                delta_bounties += 1
+                                delta_bounty_cr += self._extract_bounty_reward(ev)
+                except OSError:
+                    continue
+
+        with self._lock:
+            if self._conn is None:
+                return
+            changed = False
+            if need_stats and best_stats is not None:
+                changed = self._handle_statistics_event(best_stats[1], best_stats[0]) or changed
+                if delta_jumps > 0:
+                    self._set_meta("stats_delta_jumps", str(delta_jumps))
+                if delta_dist > 0.0:
+                    self._set_meta("stats_delta_distance_ly", str(round(delta_dist, 4)))
+                if delta_bounties > 0:
+                    self._set_meta("stats_delta_bounties", str(delta_bounties))
+                if delta_bounty_cr > 0:
+                    self._set_meta("stats_delta_bounty_credits", str(delta_bounty_cr))
+            if need_ranks and best_ranks is not None:
+                changed = self._handle_rank_event(best_ranks[1], best_ranks[0]) or changed
+            if need_prog and best_prog is not None:
+                changed = self._handle_progress_event(best_prog[1], best_prog[0]) or changed
+            if changed:
+                self._conn.commit()
 
     # ------------------------------------------------------------------
     # Live Event Processing & Deduplication
@@ -692,7 +1040,141 @@ class JournalIndexer:
             self._incr_meta_int("total_missions", 1)
             return True
 
+        if ev_name == "Statistics":
+            return self._handle_statistics_event(ev, ts)
+
+        if ev_name == "Rank":
+            return self._handle_rank_event(ev, ts)
+
+        if ev_name == "Progress":
+            return self._handle_progress_event(ev, ts)
+
         return False
+
+    def _is_monotonic_ts(self, prev_ts: str, ev_ts: str) -> bool:
+        if not prev_ts:
+            return True
+        if not ev_ts:
+            return False
+        return ev_ts >= prev_ts
+
+    def _handle_statistics_event(self, ev: Dict[str, Any], ts: str) -> bool:
+        prev_ts = self._get_meta("frontier_stats_ts", "")
+        if not self._is_monotonic_ts(prev_ts, ts):
+            return False
+        codex = _normalize_codex_statistics(ev)
+        self._set_meta("frontier_stats_json", json.dumps(codex, separators=(",", ":")))
+        self._set_meta("frontier_stats_ts", ts or "")
+        self._set_meta("stats_delta_jumps", "0")
+        self._set_meta("stats_delta_distance_ly", "0.0")
+        self._set_meta("stats_delta_bounties", "0")
+        self._set_meta("stats_delta_bounty_credits", "0")
+        return True
+
+    def _handle_rank_event(self, ev: Dict[str, Any], ts: str) -> bool:
+        prev_ts = self._get_meta("frontier_ranks_ts", "")
+        if not self._is_monotonic_ts(prev_ts, ts):
+            return False
+        ranks = {k: _safe_int(ev.get(k), 0) for k, _lbl in _RANK_ORDER if k in ev}
+        if not ranks:
+            return False
+        self._set_meta("frontier_ranks_json", json.dumps(ranks, separators=(",", ":")))
+        self._set_meta("frontier_ranks_ts", ts or "")
+        return True
+
+    def _handle_progress_event(self, ev: Dict[str, Any], ts: str) -> bool:
+        prev_ts = self._get_meta("frontier_progress_ts", "")
+        if not self._is_monotonic_ts(prev_ts, ts):
+            return False
+        prog = {k: max(0, min(100, _safe_int(ev.get(k), 0))) for k, _lbl in _RANK_ORDER if k in ev}
+        if not prog:
+            return False
+        self._set_meta("frontier_progress_json", json.dumps(prog, separators=(",", ":")))
+        self._set_meta("frontier_progress_ts", ts or "")
+        return True
+
+    def _record_monthly_activity(
+        self,
+        ym: str,
+        jumps: int = 0,
+        distance_ly: float = 0.0,
+        docks: int = 0,
+        bounties: int = 0,
+        bounty_credits: int = 0,
+        exobio_scans: int = 0,
+    ) -> None:
+        if not ym:
+            return
+        conn = self._require_conn()
+        conn.execute(
+            """
+            INSERT INTO monthly_activity (month_ym, jumps, distance_ly, docks, bounties, bounty_credits, exobio_scans)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(month_ym) DO UPDATE SET
+                jumps = monthly_activity.jumps + excluded.jumps,
+                distance_ly = ROUND(monthly_activity.distance_ly + excluded.distance_ly, 4),
+                docks = monthly_activity.docks + excluded.docks,
+                bounties = monthly_activity.bounties + excluded.bounties,
+                bounty_credits = monthly_activity.bounty_credits + excluded.bounty_credits,
+                exobio_scans = monthly_activity.exobio_scans + excluded.exobio_scans
+            """,
+            (ym, int(jumps), round(float(distance_ly), 4), int(docks), int(bounties), int(bounty_credits), int(exobio_scans)),
+        )
+
+    def _record_monthly_jump(
+        self,
+        ym: str,
+        distance_ly: float,
+        system_name: str,
+        ship_label: str,
+    ) -> None:
+        if not ym:
+            return
+        self._record_monthly_activity(ym, jumps=1, distance_ly=distance_ly)
+        conn = self._require_conn()
+        if system_name:
+            conn.execute(
+                """
+                INSERT INTO monthly_systems (month_ym, system_name, visits)
+                VALUES (?, ?, 1)
+                ON CONFLICT(month_ym, system_name) DO UPDATE SET visits = monthly_systems.visits + 1
+                """,
+                (ym, system_name),
+            )
+        if ship_label:
+            conn.execute(
+                """
+                INSERT INTO monthly_ships (month_ym, ship_label, jumps)
+                VALUES (?, ?, 1)
+                ON CONFLICT(month_ym, ship_label) DO UPDATE SET jumps = monthly_ships.jumps + 1
+                """,
+                (ym, ship_label),
+            )
+
+    def _resolve_active_ship_label(self, ev: Dict[str, Any]) -> str:
+        if self._active_ship_id is not None and self._conn is not None:
+            row = self._conn.execute(
+                "SELECT ship_name, ship_type FROM ships WHERE ship_id = ?",
+                (self._active_ship_id,),
+            ).fetchone()
+            if row is not None:
+                lbl = str(row["ship_name"] or row["ship_type"] or "").strip()
+                if lbl:
+                    return lbl
+        return str(ev.get("Ship_Localised") or ev.get("Ship") or "").strip()
+
+    @staticmethod
+    def _extract_bounty_reward(ev: Dict[str, Any]) -> int:
+        reward = _safe_int(ev.get("TotalReward"), -1)
+        if reward < 0:
+            reward = _safe_int(ev.get("Reward"), -1)
+        if reward < 0:
+            rewards_list = ev.get("Rewards")
+            if isinstance(rewards_list, list):
+                reward = sum(_safe_int(r.get("Reward"), 0) for r in rewards_list if isinstance(r, dict))
+            else:
+                reward = 0
+        return max(0, reward)
 
     def _handle_ship_event(
         self,
@@ -795,6 +1277,16 @@ class JournalIndexer:
         if jump_dist > 0:
             self._incr_meta_float("total_distance_ly", jump_dist)
 
+        frontier_ts = self._get_meta("frontier_stats_ts", "")
+        if frontier_ts and ts and ts > frontier_ts:
+            self._incr_meta_int("stats_delta_jumps", 1)
+            if jump_dist > 0:
+                self._incr_meta_float("stats_delta_distance_ly", jump_dist)
+
+        ym = _extract_month_ym(ts)
+        if ym:
+            self._record_monthly_jump(ym, jump_dist, star_system, self._resolve_active_ship_label(ev))
+
         if update_context:
             self._set_system_context(star_system, new_visits, prev_last_visit, ts)
         return True
@@ -843,6 +1335,10 @@ class JournalIndexer:
                 "VALUES (?, ?, ?, ?, 1, ?, ?)",
                 (station_key, station_name, system_name, station_type, ts, ts),
             )
+
+        ym = _extract_month_ym(ts)
+        if ym:
+            self._record_monthly_activity(ym, docks=1)
 
         if update_context:
             self._set_station_context(station_name, new_docks, prev_last_dock, ts)
@@ -923,16 +1419,7 @@ class JournalIndexer:
         return True
 
     def _handle_bounty_event(self, ev: Dict[str, Any], ts: str) -> bool:
-        reward = _safe_int(ev.get("TotalReward"), -1)
-        if reward < 0:
-            reward = _safe_int(ev.get("Reward"), -1)
-        if reward < 0:
-            rewards_list = ev.get("Rewards")
-            if isinstance(rewards_list, list):
-                reward = sum(_safe_int(r.get("Reward"), 0) for r in rewards_list if isinstance(r, dict))
-            else:
-                reward = 0
-        reward = max(0, reward)
+        reward = self._extract_bounty_reward(ev)
 
         victim_faction = str(ev.get("VictimFaction") or ev.get("VictimFaction_Localised") or "").strip()
         target_loc = str(ev.get("Target_Localised") or ev.get("Target") or "").strip()
@@ -983,6 +1470,16 @@ class JournalIndexer:
         self._incr_meta_int("total_bounties", 1)
         if reward > 0:
             self._incr_meta_int("total_bounty_credits", reward)
+
+        frontier_ts = self._get_meta("frontier_stats_ts", "")
+        if frontier_ts and ts and ts > frontier_ts:
+            self._incr_meta_int("stats_delta_bounties", 1)
+            if reward > 0:
+                self._incr_meta_int("stats_delta_bounty_credits", reward)
+
+        ym = _extract_month_ym(ts)
+        if ym:
+            self._record_monthly_activity(ym, bounties=1, bounty_credits=reward)
         return True
 
     def _find_unsold_body(
@@ -1214,6 +1711,10 @@ class JournalIndexer:
         exo_val = _estimate_exobio_payout(species, genus, was_ff)
         self._incr_meta_int("unsold_exobio_cr", exo_val)
         self._incr_meta_int("unsold_exobio_count", 1)
+
+        ym = _extract_month_ym(ts)
+        if ym:
+            self._record_monthly_activity(ym, exobio_scans=1)
         return True
 
     # ------------------------------------------------------------------
@@ -1345,21 +1846,143 @@ class JournalIndexer:
     # Read-Only LLM & Bridge Queries
     # ------------------------------------------------------------------
 
+    def get_monthly_summaries(self, limit: int = 6) -> List[Dict[str, Any]]:
+        """Returns recent monthly session rollups ordered newest month first."""
+        lim = max(1, min(36, _safe_int(limit, 6)))
+        with self._lock:
+            if self._conn is None:
+                return []
+            conn = self._conn
+            m_rows = conn.execute(
+                """
+                SELECT month_ym, jumps, distance_ly, docks, bounties, bounty_credits, exobio_scans
+                FROM monthly_activity
+                ORDER BY month_ym DESC
+                LIMIT ?
+                """,
+                (lim,),
+            ).fetchall()
+            out: List[Dict[str, Any]] = []
+            for mr in m_rows:
+                ym = str(mr["month_ym"])
+                u_sys = int(
+                    conn.execute(
+                        "SELECT COUNT(*) FROM monthly_systems WHERE month_ym = ?",
+                        (ym,),
+                    ).fetchone()[0]
+                )
+                sys_rows = conn.execute(
+                    "SELECT system_name, visits FROM monthly_systems WHERE month_ym = ? "
+                    "ORDER BY visits DESC, system_name ASC LIMIT 5",
+                    (ym,),
+                ).fetchall()
+                ship_rows = conn.execute(
+                    "SELECT ship_label, jumps FROM monthly_ships WHERE month_ym = ? "
+                    "ORDER BY jumps DESC, ship_label ASC LIMIT 4",
+                    (ym,),
+                ).fetchall()
+                out.append({
+                    "month_ym": ym,
+                    "jumps": int(mr["jumps"] or 0),
+                    "distance_ly": round(float(mr["distance_ly"] or 0.0), 2),
+                    "docks": int(mr["docks"] or 0),
+                    "bounties": int(mr["bounties"] or 0),
+                    "bounty_credits": int(mr["bounty_credits"] or 0),
+                    "exobio_scans": int(mr["exobio_scans"] or 0),
+                    "unique_systems": u_sys,
+                    "top_systems": [{"name": r["system_name"], "visits": int(r["visits"] or 0)} for r in sys_rows],
+                    "favorite_ships": [{"name": r["ship_label"], "jumps": int(r["jumps"] or 0)} for r in ship_rows],
+                })
+            return out
+
+    def _build_commander_ranks(self) -> List[Dict[str, Any]]:
+        ranks_raw = self._get_meta("frontier_ranks_json", "")
+        prog_raw = self._get_meta("frontier_progress_json", "")
+        ranks_map: Dict[str, int] = {}
+        prog_map: Dict[str, int] = {}
+        if ranks_raw:
+            try:
+                loaded = json.loads(ranks_raw)
+                if isinstance(loaded, dict):
+                    ranks_map = {str(k): int(v) for k, v in loaded.items()}
+            except Exception:
+                pass
+        if prog_raw:
+            try:
+                loaded_p = json.loads(prog_raw)
+                if isinstance(loaded_p, dict):
+                    prog_map = {str(k): int(v) for k, v in loaded_p.items()}
+            except Exception:
+                pass
+        if not ranks_map and not prog_map:
+            return []
+        ranks_out: List[Dict[str, Any]] = []
+        for rkey, rlabel in _RANK_ORDER:
+            if rkey not in ranks_map and rkey not in prog_map:
+                continue
+            lvl = max(0, _safe_int(ranks_map.get(rkey, 0), 0))
+            pct = max(0, min(100, _safe_int(prog_map.get(rkey, 0), 0)))
+            ranks_out.append({
+                "key": rkey,
+                "label": rlabel,
+                "level": lvl,
+                "rank_name": _resolve_rank_name(rkey, lvl),
+                "progress_pct": pct,
+            })
+        return ranks_out
+
     def get_stats(self) -> Dict[str, Any]:
         """Returns lifetime Commander history summary metrics for UI cards."""
         with self._lock:
             if self._conn is None:
                 return {"success": False, "error": "Journal indexer database is closed."}
             conn = self._conn
-            unique_systems = int(conn.execute("SELECT COUNT(*) FROM systems").fetchone()[0])
+            local_unique_systems = int(conn.execute("SELECT COUNT(*) FROM systems").fetchone()[0])
             total_docks = int(conn.execute("SELECT COALESCE(SUM(docks), 0) FROM stations").fetchone()[0])
-            total_jumps = _safe_int(self._get_meta("total_jumps", "0"), 0)
-            total_distance_ly = round(_safe_float(self._get_meta("total_distance_ly", "0.0"), 0.0), 2)
-            total_bounties = _safe_int(self._get_meta("total_bounties", "0"), 0)
-            total_bounty_credits = _safe_int(self._get_meta("total_bounty_credits", "0"), 0)
+            local_jumps = _safe_int(self._get_meta("total_jumps", "0"), 0)
+            local_distance_ly = round(_safe_float(self._get_meta("total_distance_ly", "0.0"), 0.0), 2)
+            local_bounties = _safe_int(self._get_meta("total_bounties", "0"), 0)
+            local_bounty_credits = _safe_int(self._get_meta("total_bounty_credits", "0"), 0)
             total_missions = _safe_int(self._get_meta("total_missions", "0"), 0)
-            exobiology_species = int(conn.execute("SELECT COUNT(*) FROM exobiology").fetchone()[0])
+            local_exobiology_species = int(conn.execute("SELECT COUNT(*) FROM exobiology").fetchone()[0])
             ships_tracked = int(conn.execute("SELECT COUNT(*) FROM ships").fetchone()[0])
+
+            stats_raw = self._get_meta("frontier_stats_json", "")
+            frontier_stats_ts = self._get_meta("frontier_stats_ts", "")
+            frontier_codex: Dict[str, Dict[str, Any]] = {}
+            has_frontier_stats = False
+            if stats_raw:
+                try:
+                    loaded_codex = json.loads(stats_raw)
+                    if isinstance(loaded_codex, dict) and loaded_codex:
+                        frontier_codex = loaded_codex
+                        has_frontier_stats = True
+                except Exception:
+                    pass
+
+            if has_frontier_stats:
+                delta_jumps = max(0, _safe_int(self._get_meta("stats_delta_jumps", "0"), 0))
+                delta_dist = max(0.0, _safe_float(self._get_meta("stats_delta_distance_ly", "0.0"), 0.0))
+                delta_bounties = max(0, _safe_int(self._get_meta("stats_delta_bounties", "0"), 0))
+                delta_bounty_cr = max(0, _safe_int(self._get_meta("stats_delta_bounty_credits", "0"), 0))
+
+                exp_sec = frontier_codex.get("Exploration") or {}
+                exo_sec = frontier_codex.get("Exobiology") or {}
+                cmb_sec = frontier_codex.get("Combat") or {}
+
+                total_jumps = max(_safe_int(exp_sec.get("Total_Hyperspace_Jumps"), 0) + delta_jumps, local_jumps)
+                total_distance_ly = round(max(_safe_float(exp_sec.get("Total_Hyperspace_Distance"), 0.0) + delta_dist, local_distance_ly), 2)
+                unique_systems = max(_safe_int(exp_sec.get("Systems_Visited"), 0), local_unique_systems)
+                total_bounties = max(_safe_int(cmb_sec.get("Bounties_Claimed"), 0) + delta_bounties, local_bounties)
+                total_bounty_credits = max(_safe_int(cmb_sec.get("Bounty_Hunting_Profit"), 0) + delta_bounty_cr, local_bounty_credits)
+                exobiology_species = max(_safe_int(exo_sec.get("Organic_Species_Encountered"), 0), local_exobiology_species)
+            else:
+                total_jumps = local_jumps
+                total_distance_ly = local_distance_ly
+                unique_systems = local_unique_systems
+                total_bounties = local_bounties
+                total_bounty_credits = local_bounty_credits
+                exobiology_species = local_exobiology_species
 
             top_station_rows = conn.execute(
                 "SELECT station_name, system_name, station_type, docks, last_dock "
@@ -1376,6 +1999,41 @@ class JournalIndexer:
                 for r in top_station_rows
             ]
 
+            top_sys_rows = conn.execute(
+                "SELECT name, visits, first_visit, last_visit, allegiance, economy "
+                "FROM systems ORDER BY visits DESC, last_visit DESC LIMIT 8"
+            ).fetchall()
+            top_systems = [
+                {
+                    "name": r["name"],
+                    "visits": int(r["visits"] or 0),
+                    "first_visit": r["first_visit"] or "",
+                    "last_visit": r["last_visit"] or "",
+                    "allegiance": r["allegiance"] or "",
+                    "economy": r["economy"] or "",
+                }
+                for r in top_sys_rows
+            ]
+
+            top_ship_rows = conn.execute(
+                "SELECT ship_id, ship_type, ship_name, ship_ident, jumps, distance_ly, bounties_claimed, bounty_credits, last_used "
+                "FROM ships ORDER BY jumps DESC, distance_ly DESC LIMIT 6"
+            ).fetchall()
+            top_ships = [
+                {
+                    "ship_id": int(r["ship_id"]),
+                    "ship_type": r["ship_type"] or "",
+                    "ship_name": r["ship_name"] or "",
+                    "ship_ident": r["ship_ident"] or "",
+                    "jumps": int(r["jumps"] or 0),
+                    "distance_ly": round(float(r["distance_ly"] or 0.0), 2),
+                    "bounties_claimed": int(r["bounties_claimed"] or 0),
+                    "bounty_credits": int(r["bounty_credits"] or 0),
+                    "last_used": r["last_used"] or "",
+                }
+                for r in top_ship_rows
+            ]
+
             unsold = self.get_unsold_data()
             return {
                 "success": True,
@@ -1388,7 +2046,20 @@ class JournalIndexer:
                 "total_missions": total_missions,
                 "exobiology_species": exobiology_species,
                 "ships_tracked": ships_tracked,
+                "local_jumps": local_jumps,
+                "local_distance_ly": local_distance_ly,
+                "local_unique_systems": local_unique_systems,
+                "local_bounties": local_bounties,
+                "local_bounty_credits": local_bounty_credits,
+                "local_exobiology_species": local_exobiology_species,
+                "has_frontier_stats": has_frontier_stats,
+                "frontier_stats_ts": frontier_stats_ts,
+                "frontier_codex": frontier_codex,
+                "commander_ranks": self._build_commander_ranks(),
+                "monthly_summaries": self.get_monthly_summaries(limit=6),
                 "top_stations": top_stations,
+                "top_systems": top_systems,
+                "top_ships": top_ships,
                 **unsold,
             }
 
@@ -1415,6 +2086,34 @@ class JournalIndexer:
                 stats = self.get_stats()
                 stats["query_type"] = "summary"
                 return stats
+
+            if qtype in ("codex", "lifetime", "ranks"):
+                stats = self.get_stats()
+                return {
+                    "success": True,
+                    "query_type": qtype,
+                    "has_frontier_stats": stats.get("has_frontier_stats", False),
+                    "frontier_stats_ts": stats.get("frontier_stats_ts", ""),
+                    "frontier_codex": stats.get("frontier_codex", {}),
+                    "commander_ranks": stats.get("commander_ranks", []),
+                    "total_jumps": stats.get("total_jumps", 0),
+                    "total_distance_ly": stats.get("total_distance_ly", 0.0),
+                    "unique_systems": stats.get("unique_systems", 0),
+                    "total_bounties": stats.get("total_bounties", 0),
+                    "total_bounty_credits": stats.get("total_bounty_credits", 0),
+                    "exobiology_species": stats.get("exobiology_species", 0),
+                }
+
+            if qtype == "monthly":
+                summaries = self.get_monthly_summaries(limit=36 if tgt else lim)
+                if tgt:
+                    summaries = [m for m in summaries if m.get("month_ym") == tgt]
+                return {
+                    "success": True,
+                    "query_type": "monthly",
+                    "target": tgt or None,
+                    "items": summaries[:lim],
+                }
 
             if qtype == "unsold":
                 unsold = self.get_unsold_data()

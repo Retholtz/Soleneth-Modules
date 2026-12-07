@@ -932,6 +932,11 @@ class EngineeringShoppingManager:
                 if name:
                     self._register_material_count(name, cnt, category=cat)
 
+    def get_inventory_snapshot(self) -> Dict[str, int]:
+        """Returns a thread-safe normalized copy of live material inventory counts."""
+        with self._lock:
+            return dict(self._inventory)
+
     def get_have_count(self, material_key_or_name: str) -> int:
         mk = _norm_key(material_key_or_name)
         meta = MATERIAL_META.get(mk)

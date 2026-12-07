@@ -1121,6 +1121,81 @@
       font-size: 0.76rem;
     }
     /* === END ROUTE PLOTTER FORM === */
+    /* === MASSACRE STACK TRACKER === */
+    .massacre-pill {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(239, 68, 68, 0.52);
+      background: rgba(239, 68, 68, 0.14);
+      color: var(--amber-bright);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .massacre-stack-card {
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--inset);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .massacre-grab-badge {
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      color: var(--tone-emerald-text);
+      text-transform: uppercase;
+    }
+    .massacre-ready-banner {
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      color: var(--tone-emerald-text);
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    /* === END MASSACRE STACK TRACKER === */
+    /* === MATERIAL TRADER OPTIMIZER === */
+    .trader-opt-group {
+      padding: 7px 9px;
+      border-radius: 9px;
+      background: var(--inset);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .trader-opt-step {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.73rem;
+      padding: 3px 0;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .trader-opt-ratio {
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+    /* === END MATERIAL TRADER OPTIMIZER === */
   </style>
 </head>
 <body>
@@ -1144,6 +1219,7 @@
       <button type="button" class="subtab-btn" data-subtab="construction">🏗️ Construction</button>
       <button type="button" class="subtab-btn" data-subtab="shopping">🛒 Cart</button>
       <button type="button" class="subtab-btn" data-subtab="bgs_pp">⚔️ BGS / PP</button>
+      <button type="button" class="subtab-btn" data-subtab="career">🏅 Career</button>
     </nav>
   </header>
 
@@ -1151,6 +1227,12 @@
     <section id="pane-controls" class="deck-pane"></section>
 
     <section id="pane-ship" class="deck-pane hidden">
+      <!-- === MASSACRE STACK TRACKER === -->
+      <button type="button" id="phoneShipMassacrePill" class="massacre-pill hidden">
+        <span id="phoneShipMassacrePillText">⚔️ Massacre: —</span>
+        <span style="font-size:0.68rem;color:var(--cyan);">Open →</span>
+      </button>
+      <!-- === END MASSACRE STACK TRACKER === -->
       <div id="phoneShipCoreWrap" style="display:flex;flex-direction:column;gap:10px;"></div>
 
       <details id="phoneShipCarrierDetails" class="card phone-accordion hidden">
@@ -1172,31 +1254,6 @@
           <input id="phoneStoredModSearch" type="search" class="search-input" placeholder="Search stored modules, systems..." autocomplete="off" />
           <div id="phoneStoredModList" class="item-list">
             <div class="empty-state">No stored modules indexed yet.</div>
-          </div>
-        </div>
-      </details>
-
-      <details id="phoneShipRepDetails" class="card phone-accordion">
-        <summary>
-          <span>🎖️ Superpower Reputation</span>
-          <span class="sys-mini-tag">STANDING</span>
-        </summary>
-        <div id="phoneRepBody" class="phone-acc-body">
-          <div class="empty-state">No Reputation event indexed yet.</div>
-        </div>
-      </details>
-
-      <details id="phoneShipStatsDetails" class="card phone-accordion">
-        <summary>
-          <span>📊 Commander Career History</span>
-          <span id="phoneStatsSyncPill" class="sys-mini-tag">LOAD</span>
-        </summary>
-        <div class="phone-acc-body">
-          <div style="display:flex;justify-content:flex-end;">
-            <button type="button" id="btnPhoneRefreshStats" class="btn-sm">Refresh Stats</button>
-          </div>
-          <div id="phoneStatsBody">
-            <div class="empty-state">Expand to load Commander history.</div>
           </div>
         </div>
       </details>
@@ -1395,6 +1452,17 @@
         </div>
       </div>
       <div id="phoneShopList" class="item-list"></div>
+      <!-- === MATERIAL TRADER OPTIMIZER === -->
+      <details id="phoneMatTraderOptDetails" class="card phone-accordion">
+        <summary>
+          <span>⚖️ Material Trader Swap Plan</span>
+          <span id="phoneMatTraderOptPill" class="sys-mini-tag">STANDBY</span>
+        </summary>
+        <div id="phoneMatTraderOptBody" class="phone-acc-body">
+          <div class="empty-state">Pin blueprints with missing Horizons materials to compute swap steps.</div>
+        </div>
+      </details>
+      <!-- === END MATERIAL TRADER OPTIMIZER === -->
     </section>
 
     <section id="pane-bgs_pp" class="deck-pane hidden">
@@ -1421,13 +1489,73 @@
         <div id="phoneBgsFactions" class="item-list"></div>
       </div>
     </section>
+
+    <!-- === CAREER TAB === -->
+    <section id="pane-career" class="deck-pane hidden">
+      <!-- === MASSACRE STACK TRACKER === -->
+      <details id="phoneMassacreStackDetails" class="card phone-accordion">
+        <summary>
+          <span>⚔️ Massacre Stack Tracker</span>
+          <span id="phoneMassacreSummaryPill" class="sys-mini-tag">NO STACKS</span>
+        </summary>
+        <div class="phone-acc-body">
+          <div style="display:flex;justify-content:flex-end;">
+            <button type="button" id="btnPhoneClearMassacre" class="shop-rm-btn">Clear Stack</button>
+          </div>
+          <div id="phoneMassacreBody" class="item-list">
+            <div class="empty-state">No active combat/pirate massacre missions indexed.</div>
+          </div>
+        </div>
+      </details>
+      <!-- === END MASSACRE STACK TRACKER === -->
+
+      <div class="card" id="phoneCareerStatsCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <span class="card-title" style="margin:0;">Commander Career &amp; Codex</span>
+          <div style="display:inline-flex;align-items:center;gap:6px;">
+            <span id="phoneCareerSourcePill" class="sys-mini-tag">LOCAL LOGS</span>
+            <button type="button" id="btnPhoneRefreshStats" class="btn-sm">Refresh Stats</button>
+          </div>
+        </div>
+        <div id="phoneCareerStatsBody">
+          <div class="empty-state">Loading Commander history…</div>
+        </div>
+        <details id="phoneCareerMonthlyDetails" class="phone-accordion" style="margin-top:8px;">
+          <summary><span>📅 Monthly Session Summaries (Local Logs)</span></summary>
+          <div id="phoneCareerMonthlyBody" class="phone-acc-body item-list">
+            <div class="empty-state">Tap Refresh Stats to load monthly summaries.</div>
+          </div>
+        </details>
+        <details id="phoneCareerTopDetails" class="phone-accordion" style="margin-top:8px;">
+          <summary><span>🏆 Top Systems, Stations &amp; Ships</span></summary>
+          <div id="phoneCareerTopBody" class="phone-acc-body item-list">
+            <div class="empty-state">Tap Refresh Stats to load top records.</div>
+          </div>
+        </details>
+      </div>
+
+      <div class="card" id="phoneCareerRanksCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <span class="card-title" style="margin:0;">Commander Ranks</span>
+          <span id="phoneCareerRanksPill" class="sys-mini-tag">STANDING</span>
+        </div>
+        <div id="phoneCareerRanksBody" style="margin-bottom:10px;">
+          <div class="empty-state">Awaiting Rank / Progress events…</div>
+        </div>
+        <div class="card-title">Superpower Reputation</div>
+        <div id="phoneCareerRepBody">
+          <div class="empty-state">No Reputation event indexed yet.</div>
+        </div>
+      </div>
+    </section>
+    <!-- === END CAREER TAB === -->
   </main>
 
   <script>
     (function () {
       const SHIP_TITLE_MAP = {
         adder: 'Adder', anaconda: 'Anaconda', asp: 'Asp Explorer', asp_scout: 'Asp Scout',
-        belugaliner: 'Beluga Liner', caspian: 'Caspian Explorer', challenger: 'Alliance Challenger',
+        belugaliner: 'Beluga Liner', caspian: 'Caspian Explorer', explorer_nx: 'Caspian Explorer', challenger: 'Alliance Challenger',
         chieftain: 'Alliance Chieftain', cobra_mkiii: 'Cobra Mark III', cobramkiii: 'Cobra Mark III',
         cobramkiv: 'Cobra Mark IV', cobramkv: 'Cobra Mark V', corsair: 'Corsair',
         crusader: 'Alliance Crusader', cutter: 'Imperial Cutter', diamondback: 'Diamondback Scout',
@@ -1436,12 +1564,16 @@
         federation_corvette: 'Federal Corvette', federation_dropship: 'Federal Dropship',
         federation_dropship_mkii: 'Federal Assault Ship', federation_gunship: 'Federal Gunship',
         ferdelance: 'Fer-de-Lance', hauler: 'Hauler', independant_trader: 'Keelback',
-        krait_light: 'Krait Phantom', krait_mkii: 'Krait Mark II', mamba: 'Mamba',
-        mandalay: 'Mandalay', orca: 'Orca', panther_clipper: 'Panther Clipper',
+        krait_light: 'Krait Phantom', krait_mkii: 'Krait Mark II', lakonminer: 'Type-11 Prospector',
+        mamba: 'Mamba', mandalay: 'Mandalay', mediumtransport01: 'Lynx Highliner',
+        orca: 'Orca', panther_clipper: 'Panther Clipper',
         pantherlx: 'Panther Clipper', panthermkii: 'Panther Clipper', python: 'Python',
-        python_nx: 'Python Mark II', sidewinder: 'Sidewinder', type6: 'Type-6 Transporter',
+        python_nx: 'Python Mark II', sidewinder: 'Sidewinder', smallcombat01_nx: 'Kestrel Mark II',
+        type6: 'Type-6 Transporter',
         type6_military: 'Keelback', type7: 'Type-7 Transporter', type8: 'Type-8 Transporter',
-        type9: 'Type-9 Heavy', type9_military: 'Type-10 Defender', viper: 'Viper Mark III',
+        type9: 'Type-9 Heavy', type9_military: 'Type-10 Defender',
+        typex: 'Alliance Chieftain', typex_2: 'Alliance Crusader', typex_3: 'Alliance Challenger',
+        viper: 'Viper Mark III',
         viper_mkiv: 'Viper Mark IV', vulture: 'Vulture', empire_fighter: 'Imperial Fighter',
         federation_fighter: 'F63 Condor', independent_fighter: 'Taipan',
         gdn_hybrid_fighter_v1: 'Trident', gdn_hybrid_fighter_v2: 'Javelin', gdn_hybrid_fighter_v3: 'Lance'
@@ -1472,7 +1604,17 @@
         bgs: 'bgs_pp',
         powerplay: 'bgs_pp',
         factions: 'bgs_pp',
-        pp: 'bgs_pp'
+        pp: 'bgs_pp',
+        career: 'career',
+        commander: 'career',
+        cmdr: 'career',
+        history: 'career',
+        stats: 'career',
+        missions: 'career',
+        massacre: 'career',
+        reputation: 'career',
+        ranks: 'career',
+        codex: 'career'
       };
 
       const deckState = {
@@ -1499,6 +1641,9 @@
         autoSwitchUserToggled: false,
         snavUserToggled: false,
         prevSnavActive: false,
+        massacreUserToggled: false,
+        prevMassacreActive: false,
+        matOptUserToggled: false,
         plotFormDirty: new Set(),
         lastManualTabTs: 0,
         lastAutoTabSeq: null,
@@ -1552,7 +1697,7 @@
         } catch (_) {}
       }
 
-      const SUBTAB_ORDER = ['controls', 'ship', 'cargo', 'system', 'route', 'construction', 'shopping', 'bgs_pp'];
+      const SUBTAB_ORDER = ['controls', 'ship', 'cargo', 'system', 'route', 'construction', 'shopping', 'bgs_pp', 'career'];
 
       function switchSubTab(rawTab, opts) {
         if (opts && opts.manual) {
@@ -1577,7 +1722,7 @@
         });
         const bodyEl = document.querySelector('.deck-body');
         if (bodyEl) bodyEl.scrollTop = 0;
-        if (key === 'ship' && !deckState.historyStatsRequested) {
+        if (key === 'career' && !deckState.historyStatsRequested) {
           requestPhoneHistoryStats();
         }
         if (key === 'route' && !deckState.bookmarksLoaded) {
@@ -1737,19 +1882,39 @@
         });
       }
 
+      /* === CAREER TAB === */
       function renderPhoneStatsCard(stats, unsold) {
-        const body = document.getElementById('phoneStatsBody');
-        const pill = document.getElementById('phoneStatsSyncPill');
+        const body = document.getElementById('phoneCareerStatsBody');
+        const pill = document.getElementById('phoneCareerSourcePill');
+        const mBody = document.getElementById('phoneCareerMonthlyBody');
+        const topBody = document.getElementById('phoneCareerTopBody');
         if (!body) return;
         const s = stats && stats.success ? stats : null;
         const u = unsold || (s ? s : {});
         if (!s) {
-          setHtmlIfChanged(body, '<div class="empty-state">Tap Refresh Stats to load Commander history.</div>');
-          if (pill) pill.textContent = 'READY';
+          setHtmlIfChanged(body, '<div class="empty-state">Tap Refresh Stats to load Commander history &amp; Codex.</div>');
+          if (pill) { pill.textContent = 'READY'; pill.title = ''; }
           return;
         }
-        if (pill) pill.textContent = `${Number(s.unique_systems || 0).toLocaleString()} SYS`;
+        const hasCodex = Boolean(s.has_frontier_stats && s.frontier_codex && Object.keys(s.frontier_codex).length);
+        if (pill) {
+          pill.textContent = hasCodex ? 'FRONTIER CODEX' : 'LOCAL LOGS';
+          pill.title = hasCodex && s.frontier_stats_ts ? `Synced @ ${s.frontier_stats_ts}` : 'Local indexed logs';
+        }
         const totalRisk = Number(u.unsold_total_cr ?? ((Number(u.unsold_exobio_cr || 0)) + (Number(u.unsold_carto_cr || 0))));
+        let codexGrid = '';
+        if (hasCodex) {
+          const c = s.frontier_codex || {};
+          const trdMin = Number((c.Trading && c.Trading.Market_Profits) || 0) + Number((c.Mining && c.Mining.Mining_Profits) || 0);
+          codexGrid = `
+            <div class="kv-grid" style="margin-top:6px;">
+              <div class="kv-box"><div class="kv-k">Wealth</div><div class="kv-v" style="color:var(--tone-emerald-text);">${formatCreditsShort((c.Bank_Account && c.Bank_Account.Current_Wealth) || 0)}</div></div>
+              <div class="kv-box"><div class="kv-k">Expl. Profit</div><div class="kv-v">${formatCreditsShort((c.Exploration && c.Exploration.Exploration_Profits) || 0)}</div></div>
+              <div class="kv-box"><div class="kv-k">Exobio Profit</div><div class="kv-v">${formatCreditsShort((c.Exobiology && c.Exobiology.Organic_Data_Profits) || 0)}</div></div>
+              <div class="kv-box"><div class="kv-k">Trade/Min Profit</div><div class="kv-v">${formatCreditsShort(trdMin)}</div></div>
+              <div class="kv-box"><div class="kv-k">Max Dist Start</div><div class="kv-v">${Math.round(Number((c.Exploration && c.Exploration.Greatest_Distance_From_Start) || 0)).toLocaleString()} ly</div></div>
+            </div>`;
+        }
         setHtmlIfChanged(body, `
           <div class="kv-grid">
             <div class="kv-box"><div class="kv-k">Total Jumps</div><div class="kv-v">${Number(s.total_jumps || 0).toLocaleString()}</div></div>
@@ -1758,9 +1923,83 @@
             <div class="kv-box"><div class="kv-k">Stations</div><div class="kv-v">${Number(s.total_docks || 0).toLocaleString()}</div></div>
             <div class="kv-box"><div class="kv-k">Bounties</div><div class="kv-v">${Number(s.total_bounties || 0).toLocaleString()} (${formatCreditsShort(s.total_bounty_credits || 0)})</div></div>
             <div class="kv-box"><div class="kv-k">Exobio / Risk</div><div class="kv-v">${Number(s.exobiology_species || 0)} sp • ${formatCreditsShort(totalRisk)}</div></div>
-          </div>
+          </div>${codexGrid}
         `);
+        if (mBody) {
+          const months = Array.isArray(s.monthly_summaries) ? s.monthly_summaries : [];
+          setHtmlIfChanged(mBody, months.length
+            ? months.map((m) => {
+                const topSys = (Array.isArray(m.top_systems) ? m.top_systems : []).map((x) => `${esc(x.name)} (${Number(x.visits || 0)})`).join(', ');
+                const favShp = (Array.isArray(m.favorite_ships) ? m.favorite_ships : []).map((x) => `${esc(x.name)} (${Number(x.jumps || 0)}j)`).join(', ');
+                return `
+                  <div class="massacre-stack-card">
+                    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;">
+                      <strong style="color:var(--amber-bright);">${esc(m.month_ym || '')}</strong>
+                      <span style="font-size:0.70rem;color:var(--dim);">${Number(m.jumps || 0)}j • ${Math.round(Number(m.distance_ly || 0)).toLocaleString()} ly • ${Number(m.docks || 0)}d</span>
+                    </div>
+                    ${topSys ? `<div style="font-size:0.70rem;color:var(--text);">Top: ${topSys}</div>` : ''}
+                    ${favShp ? `<div style="font-size:0.69rem;color:var(--dim);">Ships: ${favShp}</div>` : ''}
+                  </div>`;
+              }).join('')
+            : '<div class="empty-state">No monthly summaries recorded yet.</div>');
+        }
+        if (topBody) {
+          const blocks = [];
+          (Array.isArray(s.top_systems) ? s.top_systems : []).slice(0, 5).forEach((x) => {
+            blocks.push(`<div class="item-row"><span>⭐ ${esc(x.name)}</span><strong>${Number(x.visits || 0)} visits</strong></div>`);
+          });
+          (Array.isArray(s.top_ships) ? s.top_ships : []).slice(0, 4).forEach((x) => {
+            blocks.push(`<div class="item-row"><span>🚀 ${esc(x.ship_name || formatShipType(x.ship_type) || 'Ship')}</span><strong>${Number(x.jumps || 0)}j</strong></div>`);
+          });
+          setHtmlIfChanged(topBody, blocks.length ? blocks.join('') : '<div class="empty-state">No local top records yet.</div>');
+        }
       }
+
+      function renderPhoneRanksAndRep(stats, t) {
+        const ranksBody = document.getElementById('phoneCareerRanksBody');
+        const repBody = document.getElementById('phoneCareerRepBody');
+        const rPill = document.getElementById('phoneCareerRanksPill');
+        if (ranksBody) {
+          const ranks = stats && Array.isArray(stats.commander_ranks) ? stats.commander_ranks : [];
+          if (rPill) rPill.textContent = ranks.length ? `${ranks.length} TRACKS` : 'STANDING';
+          const vis = ranks.filter((r) => r.key !== 'CQC' || Number(r.level || 0) > 0 || Number(r.progress_pct || 0) > 0);
+          setHtmlIfChanged(ranksBody, vis.length
+            ? vis.map((r) => {
+                const pct = Math.max(0, Math.min(100, Number(r.progress_pct || 0)));
+                return `
+                  <div class="vital-row">
+                    <div class="vital-meta"><span>${esc(r.label || r.key)}</span><strong>${esc(r.rank_name || '')} (${pct}%)</strong></div>
+                    <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+                  </div>`;
+              }).join('')
+            : '<div class="empty-state">Awaiting Rank / Progress events…</div>');
+        }
+        if (repBody) {
+          const rep = t && t.ed_reputation && typeof t.ed_reputation === 'object' ? t.ed_reputation : null;
+          if (!rep) {
+            setHtmlIfChanged(repBody, '<div class="empty-state">No Reputation event indexed yet.</div>');
+          } else {
+            const powers = ['Federation', 'Empire', 'Alliance', 'Independent'].filter((k) => rep[k] !== undefined);
+            setHtmlIfChanged(repBody, powers.map((k) => {
+              const val = Number(rep[k] || 0);
+              const pct = Math.max(0, Math.min(100, (val + 100) / 2));
+              return `
+                <div class="vital-row">
+                  <div class="vital-meta"><span>${esc(k)}</span><strong>${val > 0 ? `+${val.toFixed(1)}` : val.toFixed(1)}%</strong></div>
+                  <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+                </div>`;
+            }).join('') || '<div class="empty-state">No Reputation data.</div>');
+          }
+        }
+      }
+
+      function renderCareer() {
+        const t = deckState.latestMsg.telemetry || {};
+        renderPhoneMassacreStacks(t);
+        renderPhoneStatsCard(deckState.historyStatsCache, t.unsold_data);
+        renderPhoneRanksAndRep(deckState.historyStatsCache, t);
+      }
+      /* === END CAREER TAB === */
 
       function renderPhoneBookmarks() {
         const listEl = document.getElementById('phoneBmList');
@@ -1836,6 +2075,17 @@
 
         const unsold = t.unsold_data || {};
         const unsoldTotal = Number(unsold.unsold_total_cr ?? ((Number(unsold.unsold_exobio_cr || 0)) + (Number(unsold.unsold_carto_cr || 0))));
+
+        const ms = t.ed_massacre_stacks || {};
+        const msPill = document.getElementById('phoneShipMassacrePill');
+        const msPillTxt = document.getElementById('phoneShipMassacrePillText');
+        if (msPill && msPillTxt) {
+          const activeCnt = Number(ms.active_stack_count || 0);
+          msPill.classList.toggle('hidden', activeCnt <= 0);
+          if (activeCnt > 0) {
+            msPillTxt.textContent = `⚔️ Massacre: ${Number(ms.total_min_kills_remaining || 0)} kills left • ${formatCreditsShort(ms.total_reward_cr || 0)}`;
+          }
+        }
 
         setHtmlIfChanged(coreWrap, `
           <div class="card">
@@ -1920,28 +2170,6 @@
               : `<div class="empty-state">${mq ? 'No stored modules match search.' : 'No stored modules indexed yet.'}</div>`
           );
         }
-
-        // Superpower Reputation
-        const repBody = document.getElementById('phoneRepBody');
-        const rep = t.ed_reputation && typeof t.ed_reputation === 'object' ? t.ed_reputation : null;
-        if (repBody) {
-          if (!rep) {
-            setHtmlIfChanged(repBody, '<div class="empty-state">No Reputation event indexed yet.</div>');
-          } else {
-            const powers = ['Federation', 'Empire', 'Alliance', 'Independent'].filter((k) => rep[k] !== undefined);
-            setHtmlIfChanged(repBody, powers.map((k) => {
-              const val = Number(rep[k] || 0);
-              const pct = Math.max(0, Math.min(100, (val + 100) / 2));
-              return `
-                <div class="vital-row">
-                  <div class="vital-meta"><span>${esc(k)}</span><strong>${val > 0 ? `+${val.toFixed(1)}` : val.toFixed(1)}%</strong></div>
-                  <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
-                </div>`;
-            }).join('') || '<div class="empty-state">No Reputation data.</div>');
-          }
-        }
-
-        renderPhoneStatsCard(deckState.historyStatsCache, t.unsold_data);
       }
 
       function renderCargo() {
@@ -2495,8 +2723,62 @@
           </div>`;
       }
 
+      /* === MATERIAL TRADER OPTIMIZER === */
+      let _progPhoneMatOptToggle = false;
+      function renderPhoneMaterialTrades(t) {
+        const detEl = document.getElementById('phoneMatTraderOptDetails');
+        const pillEl = document.getElementById('phoneMatTraderOptPill');
+        const bodyEl = document.getElementById('phoneMatTraderOptBody');
+        if (!bodyEl) return;
+        const plan = t && t.ed_material_trades;
+        if (!plan || !Array.isArray(plan.trades)) {
+          if (pillEl) pillEl.textContent = 'READY';
+          setHtmlIfChanged(bodyEl, '<div class="empty-state">No missing Horizons materials on the active shopping cart.</div>');
+          return;
+        }
+        const totalTrades = Number(plan.total_trades || 0);
+        const stillEntries = Object.entries(plan.still_missing || {});
+        if (pillEl) {
+          pillEl.textContent = `${totalTrades} SWAP${totalTrades === 1 ? '' : 'S'}${stillEntries.length ? ' • PARTIAL' : ' • FULL'}`;
+        }
+        if (detEl && !deckState.matOptUserToggled && totalTrades > 0 && !detEl.open) {
+          _progPhoneMatOptToggle = true;
+          detEl.open = true;
+          _progPhoneMatOptToggle = false;
+        }
+        const parts = [];
+        const byTrader = plan.by_trader || {};
+        ['raw', 'manufactured', 'encoded'].forEach((tType) => {
+          const list = Array.isArray(byTrader[tType]) ? byTrader[tType] : [];
+          if (!list.length) return;
+          const label = tType.charAt(0).toUpperCase() + tType.slice(1);
+          parts.push(`
+            <div class="trader-opt-group">
+              <div style="font-size:0.74rem;font-weight:700;color:var(--cyan);">⚖️ ${esc(label)} Trader (${list.length})</div>
+              ${list.map((tr) => `
+                <div class="trader-opt-step">
+                  <span>Give <strong>${Number(tr.give_qty)}× ${esc(tr.from_material)}</strong> (G${Number(tr.from_grade)}) → Get <strong style="color:var(--tone-emerald-text);">${Number(tr.receive_qty)}× ${esc(tr.to_material)}</strong> (G${Number(tr.to_grade)})</span>
+                  <span class="trader-opt-ratio">${esc(tr.ratio_label || '')}</span>
+                </div>
+              `).join('')}
+            </div>`);
+        });
+        if (stillEntries.length) {
+          parts.push(`
+            <div class="trader-opt-group" style="border-color:rgba(245,158,11,0.45);">
+              <div style="font-size:0.73rem;font-weight:700;color:var(--amber-bright);">⚠ Still Need to Farm</div>
+              <div style="font-size:0.73rem;">${stillEntries.map(([m, q]) => `${esc(m)} (${Number(q)})`).join(' • ')}</div>
+            </div>`);
+        } else if (totalTrades === 0) {
+          parts.push('<div class="empty-state">No surplus materials available to trade yet.</div>');
+        }
+        setHtmlIfChanged(bodyEl, parts.join(''));
+      }
+      /* === END MATERIAL TRADER OPTIMIZER === */
+
       function renderShopping() {
         const t = deckState.latestMsg.telemetry || {};
+        renderPhoneMaterialTrades(t);
         const sl = t.shopping_list || {};
         const items = Array.isArray(sl.items) ? sl.items : [];
         const mats = Array.isArray(sl.materials) ? sl.materials : [];
@@ -2580,6 +2862,74 @@
           });
         }
       }
+
+      /* === MASSACRE STACK TRACKER === */
+      let _progPhoneMassacreToggle = false;
+      function renderPhoneMassacreStacks(t) {
+        const ms = (t && t.ed_massacre_stacks) || {};
+        const detEl = document.getElementById('phoneMassacreStackDetails');
+        const pillEl = document.getElementById('phoneMassacreSummaryPill');
+        const bodyEl = document.getElementById('phoneMassacreBody');
+        const stacks = Array.isArray(ms.stacks) ? ms.stacks : [];
+        const hasActive = stacks.length > 0;
+        if (detEl && !deckState.massacreUserToggled && hasActive && !deckState.prevMassacreActive) {
+          _progPhoneMassacreToggle = true;
+          detEl.open = true;
+          _progPhoneMassacreToggle = false;
+        }
+        deckState.prevMassacreActive = hasActive;
+        if (pillEl) {
+          const cph = Number(ms.credits_per_hour || 0);
+          const cphTxt = cph > 0 ? ` • ${formatCreditsShort(cph)}/hr` : '';
+          pillEl.textContent = hasActive
+            ? `${Number(ms.total_min_kills_remaining || 0)} LEFT • ${formatCreditsShort(ms.total_reward_cr || 0)}${cphTxt}`
+            : 'NO STACKS';
+        }
+        if (!bodyEl) return;
+        if (!hasActive) {
+          setHtmlIfChanged(bodyEl, '<div class="empty-state">No active combat/pirate massacre missions indexed.</div>');
+          return;
+        }
+        const html = stacks.map((st) => {
+          const fRows = Array.isArray(st.factions) ? st.factions : [];
+          const readyBanner = st.all_ready
+            ? `<div class="massacre-ready-banner">✅ Ready for Turn-In! (${Number(st.missions_total || 0)} missions • ${formatCreditsShort(st.total_reward_cr || 0)})</div>`
+            : '';
+          const facHtml = fRows.map((fr) => {
+            const kTot = Math.max(1, Number(fr.kills_total || 1));
+            const kDone = Math.max(0, Number(fr.kills_done || 0));
+            const pct = Math.max(0, Math.min(100, Math.round((kDone / kTot) * 100)));
+            const grabBadge = fr.is_grab_next && !st.all_ready
+              ? '<span class="massacre-grab-badge">Grab Next</span>'
+              : '';
+            return `
+              <div style="display:flex;flex-direction:column;gap:3px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:0.73rem;">
+                  <span style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;"><strong>${esc(fr.issuing_faction || '')}</strong> (${Number(fr.mission_count || 0)}m) ${grabBadge}</span>
+                  <span>${kDone}/${kTot} • <strong>${Number(fr.kills_remaining || 0)} left</strong></span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+              </div>`;
+          }).join('');
+          return `
+            <div class="massacre-stack-card">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;">
+                <strong style="color:var(--amber-bright);font-size:0.84rem;">${esc(st.target_faction || 'Pirates')}</strong>
+                <span style="font-size:0.72rem;color:var(--dim);">${esc(st.destination_system || '')}</span>
+              </div>
+              <div style="font-size:0.74rem;display:flex;gap:8px;flex-wrap:wrap;">
+                <span>Min: <strong style="color:var(--cyan);">${Number(st.true_min_kills_remaining || 0)}</strong></span>
+                <span style="color:var(--dim);">${Number(st.overlap_multiplier || 1).toFixed(1)}× overlap</span>
+                <span style="color:var(--tone-emerald-text);font-weight:700;">${formatCreditsShort(st.total_reward_cr || 0)}</span>
+                ${Number(st.wing_reward_cr || 0) > 0 ? `<span style="color:var(--dim);">Wing ${formatCreditsShort(st.wing_reward_cr)}</span>` : ''}
+              </div>
+              ${readyBanner}
+              <div style="display:flex;flex-direction:column;gap:6px;">${facHtml}</div>
+            </div>`;
+        }).join('');
+        setHtmlIfChanged(bodyEl, html);
+      }
+      /* === END MASSACRE STACK TRACKER === */
 
       function renderBgsPp() {
         const t = deckState.latestMsg.telemetry || {};
@@ -2725,6 +3075,7 @@
         else if (deckState.activeTab === 'construction') renderConstruction();
         else if (deckState.activeTab === 'shopping') renderShopping();
         else if (deckState.activeTab === 'bgs_pp') renderBgsPp();
+        else if (deckState.activeTab === 'career') renderCareer();
       }
 
       document.querySelectorAll('.subtab-btn').forEach((btn) => {
@@ -2746,12 +3097,6 @@
       document.getElementById('phoneStoredModSearch')?.addEventListener('input', (e) => {
         deckState.storedModSearch = (e.target && e.target.value) || '';
         renderShip();
-      });
-
-      document.getElementById('phoneShipStatsDetails')?.addEventListener('toggle', (e) => {
-        if (e.target && e.target.open && !deckState.historyStatsCache) {
-          requestPhoneHistoryStats();
-        }
       });
 
       document.getElementById('btnPhoneRefreshStats')?.addEventListener('click', () => {
@@ -2986,6 +3331,25 @@
         });
       }
 
+      /* === MASSACRE STACK TRACKER === */
+      document.getElementById('phoneShipMassacrePill')?.addEventListener('click', () => {
+        switchSubTab('career', { manual: true });
+      });
+      document.getElementById('phoneMassacreStackDetails')?.addEventListener('toggle', () => {
+        if (!_progPhoneMassacreToggle) deckState.massacreUserToggled = true;
+      });
+      document.getElementById('btnPhoneClearMassacre')?.addEventListener('click', () => {
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        sendAction('extension_action', { game_id: gid, ext_action: 'clear_massacre_stack', data: {} });
+      });
+      /* === END MASSACRE STACK TRACKER === */
+
+      /* === MATERIAL TRADER OPTIMIZER === */
+      document.getElementById('phoneMatTraderOptDetails')?.addEventListener('toggle', () => {
+        if (!_progPhoneMatOptToggle) deckState.matOptUserToggled = true;
+      });
+      /* === END MATERIAL TRADER OPTIMIZER === */
+
       // Horizontal left/right swipe gesture between top sub-tabs
       const deckBodyEl = document.querySelector('.deck-body');
       if (deckBodyEl) {
@@ -3151,6 +3515,7 @@
           if (extAct === 'get_commander_history_stats' && res.success) {
             deckState.historyStatsCache = res;
             renderPhoneStatsCard(res, (deckState.latestMsg.telemetry && deckState.latestMsg.telemetry.unsold_data) || null);
+            renderPhoneRanksAndRep(res, (deckState.latestMsg.telemetry) || {});
           } else if (extAct === 'list_bookmarks' && res.success) {
             deckState.bookmarksCache = Array.isArray(res.bookmarks) ? res.bookmarks : [];
             renderPhoneBookmarks();
@@ -3192,6 +3557,13 @@
             if (pSt) {
               pSt.textContent = res.success ? (extAct === 'plot_spansh_route' ? `Route plotted (${res.total_hops || 0} hops).` : 'Route cleared.') : (res.error || 'Plot failed.');
               pSt.classList.remove('hidden');
+            }
+          } else if (extAct === 'clear_massacre_stack') {
+            if (res.ed_massacre_stacks) {
+              if (!deckState.latestMsg.telemetry) deckState.latestMsg.telemetry = {};
+              deckState.latestMsg.telemetry.ed_massacre_stacks = res.ed_massacre_stacks;
+              renderShip();
+              if (deckState.activeTab === 'career') renderCareer();
             }
           }
         }
