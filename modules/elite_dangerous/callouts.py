@@ -370,6 +370,122 @@ def predict_high_value_bio(
     return sorted(deduped.values(), key=lambda x: x["value"], reverse=True)
 
 
+HIGH_G_CAUTION = 1.5
+HIGH_G_URGENT = 2.5
+FAST_ORBIT_MAX_SEC = 43200.0
+EXTREME_ECCENTRICITY_MIN = 0.85
+CLOSE_MOON_RADIUS_MULT = 3.0
+MAX_ANOMALY_CALLOUTS_PER_SYSTEM = 3
+
+NOTABLE_VOICE_ANOMALIES = (
+    "RINGED LANDABLE",
+    "FAST ORBIT",
+    "EXTREME ECCENTRICITY",
+    "SHEPHERD MOON",
+    "CLOSE MOON",
+)
+
+
+def classify_body_anomalies(
+    body_data: Dict[str, Any],
+    parent_body: Optional[Dict[str, Any]] = None,
+) -> List[str]:
+    """
+    Deterministic astronomical anomaly classifier supporting both raw ED Journal `Scan`
+    dicts and normalized `system_intel.py` body records.
+    """
+    if not isinstance(body_data, dict):
+        return []
+
+    tags: List[str] = []
+
+    if "landable" in body_data:
+        landable = bool(body_data.get("landable"))
+    elif "isLandable" in body_data:
+        landable = bool(body_data.get("isLandable"))
+    else:
+        landable = bool(body_data.get("Landable"))
+
+    grav_g = _safe_float(body_data.get("gravity_g"))
+    if grav_g is None:
+        grav_g = _safe_float(body_data.get("gravity"))
+    if grav_g is None:
+        sg = _safe_float(body_data.get("SurfaceGravity"))
+        if sg is not None:
+            grav_g = sg / EARTH_GRAVITY_MS2
+
+    if landable and grav_g is not None and grav_g >= HIGH_G_CAUTION:
+        tags.append("HIGH-G")
+
+    rings = body_data.get("rings") if isinstance(body_data.get("rings"), list) else (
+        body_data.get("Rings") if isinstance(body_data.get("Rings"), list) else []
+    )
+    if landable and len(rings) > 0:
+        tags.append("RINGED LANDABLE")
+
+    orb_sec = _safe_float(body_data.get("orbital_period_sec"))
+    if orb_sec is None:
+        orb_sec = _safe_float(body_data.get("OrbitalPeriod"))
+    if orb_sec is not None and 0.0 < orb_sec < FAST_ORBIT_MAX_SEC:
+        tags.append("FAST ORBIT")
+
+    ecc = _safe_float(body_data.get("eccentricity"))
+    if ecc is None:
+        ecc = _safe_float(body_data.get("Eccentricity"))
+    if ecc is None:
+        ecc = _safe_float(body_data.get("orbitalEccentricity"))
+    if ecc is not None and ecc >= EXTREME_ECCENTRICITY_MIN:
+        tags.append("EXTREME ECCENTRICITY")
+
+    # Moon checks (close moon & shepherd moon)
+    is_moon = str(body_data.get("kind") or "").strip().lower() == "moon"
+    if not is_moon:
+        parents = body_data.get("parents") or body_data.get("Parents") or []
+        if isinstance(parents, list) and parents and isinstance(parents[0], dict):
+            first_key = next(iter(parents[0].keys()), "")
+            is_moon = str(first_key).strip().lower() == "planet"
+
+    sma_m = _safe_float(body_data.get("semi_major_axis_m"))
+    if sma_m is None:
+        sma_m = _safe_float(body_data.get("SemiMajorAxis"))
+
+    if is_moon and sma_m is not None and sma_m > 0.0 and isinstance(parent_body, dict):
+        p_rad_m = _safe_float(parent_body.get("Radius"))
+        if p_rad_m is None:
+            p_rad_km = _safe_float(parent_body.get("radius_km")) or _safe_float(parent_body.get("radius"))
+            if p_rad_km is not None:
+                p_rad_m = p_rad_km * 1000.0
+        if p_rad_m is not None and p_rad_m > 0.0 and sma_m <= (CLOSE_MOON_RADIUS_MULT * p_rad_m):
+            tags.append("CLOSE MOON")
+
+        p_rings = parent_body.get("rings") if isinstance(parent_body.get("rings"), list) else (
+            parent_body.get("Rings") if isinstance(parent_body.get("Rings"), list) else []
+        )
+        for pr in p_rings:
+            if not isinstance(pr, dict):
+                continue
+            r_in = _safe_float(pr.get("inner_rad_m"))
+            if r_in is None:
+                r_in = _safe_float(pr.get("InnerRad"))
+            if r_in is None:
+                r_in_km = _safe_float(pr.get("innerRadius"))
+                if r_in_km is not None:
+                    r_in = r_in_km * 1000.0
+            r_out = _safe_float(pr.get("outer_rad_m"))
+            if r_out is None:
+                r_out = _safe_float(pr.get("OuterRad"))
+            if r_out is None:
+                r_out_km = _safe_float(pr.get("outerRadius"))
+                if r_out_km is not None:
+                    r_out = r_out_km * 1000.0
+            if r_in is not None and r_out is not None and r_out >= r_in > 0.0:
+                if r_in <= sma_m <= r_out:
+                    tags.append("SHEPHERD MOON")
+                    break
+
+    return tags
+
+
 class EliteCalloutsEngine:
     """
     Processes live Elite Dangerous journal and Status.json events to emit
@@ -416,6 +532,9 @@ class EliteCalloutsEngine:
         self._body_bio_signals: Dict[str, Dict[str, Any]] = {}
         self._announced_hv_bodies: Set[str] = set()
         self._announced_bio_bodies: Set[str] = set()
+        self._announced_high_g_bodies: Set[str] = set()
+        self._announced_anomaly_bodies: Set[str] = set()
+        self._system_anomaly_callout_count: Dict[str, int] = {}
 
         # BGS & Powerplay alerts state
         self._pledged_power: str = ""
@@ -696,6 +815,15 @@ class EliteCalloutsEngine:
     # Body Key & Telemetry Context Helpers
     # ------------------------------------------------------------------
 
+    def get_active_exobiology_sample(self) -> Optional[Dict[str, Any]]:
+        """Returns a thread-safe shallow copy of the active exobiology sample state."""
+        with self._lock:
+            if not isinstance(self._active_sample, dict):
+                return None
+            snap = dict(self._active_sample)
+            snap["samples"] = list(self._active_sample.get("samples") or [])
+            return snap
+
     def _resolve_system_name(self, raw_event: Dict[str, Any], state_snapshot: Optional[Dict[str, Any]]) -> str:
         sys_name = str(raw_event.get("StarSystem") or "").strip()
         if not sys_name and isinstance(state_snapshot, dict):
@@ -863,8 +991,17 @@ class EliteCalloutsEngine:
                 if ev_low in ("fsdjump", "carrierjump"):
                     self._last_coords["latitude"] = None
                     self._last_coords["longitude"] = None
+                    self._announced_high_g_bodies.clear()
+                    self._announced_anomaly_bodies.clear()
             if ev_low == "fsdjump" and self._is_toggle_enabled(game_id, "bgs_powerplay"):
                 emitted.extend(self._handle_bgs_powerplay_jump(game_id, ev))
+            return emitted
+
+        if ev_low == "approachbody":
+            if self._is_toggle_enabled(game_id, "fss_bio_predictor"):
+                out = self._handle_approach_body(game_id, ev, state_snapshot)
+                if out:
+                    emitted.append(out)
             return emitted
 
         if ev_low == "powerplaymerits":
@@ -1145,6 +1282,8 @@ class EliteCalloutsEngine:
             )
         elif ("high metal content" in planet_low or planet_low == "hmc") and is_terraformable:
             hv_desc = f"Terraformable High Metal Content World detected: {body_name}."
+        elif ("rocky body" in planet_low or planet_low == "rocky") and is_terraformable:
+            hv_desc = f"Terraformable Rocky World detected: {body_name}."
 
         if hv_desc:
             with self._lock:
@@ -1173,7 +1312,123 @@ class EliteCalloutsEngine:
             if bio_res:
                 results.append(bio_res)
 
+        # Astronomical anomaly detector (batched & throttled per system visit)
+        anom_res = self._evaluate_body_anomalies(game_id, b_key, b_name_key, ev, state_snapshot)
+        if anom_res:
+            results.append(anom_res)
+
         return results
+
+    def _resolve_parent_body_scan(
+        self,
+        ev: Dict[str, Any],
+        state_snapshot: Optional[Dict[str, Any]],
+    ) -> Optional[Dict[str, Any]]:
+        parents = ev.get("Parents") or []
+        if not isinstance(parents, list) or not parents:
+            return None
+        first_p = parents[0]
+        if not isinstance(first_p, dict) or not first_p:
+            return None
+        parent_id = next(iter(first_p.values()), None)
+        if parent_id is None:
+            return None
+        sys_low = self._resolve_system_name(ev, state_snapshot).lower()
+        p_key = f"{sys_low}::id:{parent_id}"
+        with self._lock:
+            return self._body_scans.get(p_key)
+
+    def _evaluate_body_anomalies(
+        self,
+        game_id: str,
+        b_key: str,
+        b_name_key: str,
+        ev: Dict[str, Any],
+        state_snapshot: Optional[Dict[str, Any]],
+    ) -> Optional[Dict[str, Any]]:
+        parent_scan = self._resolve_parent_body_scan(ev, state_snapshot)
+        all_tags = classify_body_anomalies(ev, parent_body=parent_scan)
+        notable = [t for t in all_tags if t in NOTABLE_VOICE_ANOMALIES]
+        if not notable:
+            return None
+
+        sys_low = self._resolve_system_name(ev, state_snapshot).lower()
+        with self._lock:
+            if b_key in self._announced_anomaly_bodies or b_name_key in self._announced_anomaly_bodies:
+                return None
+            sys_cnt = int(self._system_anomaly_callout_count.get(sys_low, 0))
+            if sys_cnt >= MAX_ANOMALY_CALLOUTS_PER_SYSTEM:
+                return None
+            self._announced_anomaly_bodies.add(b_key)
+            self._announced_anomaly_bodies.add(b_name_key)
+            self._system_anomaly_callout_count[sys_low] = sys_cnt + 1
+
+        body_name = str(ev.get("BodyName") or "this body").strip()
+        labels = [t.title() for t in notable]
+        if len(labels) == 1:
+            anom_txt = labels[0]
+        else:
+            anom_txt = ", ".join(labels[:-1]) + f" and {labels[-1]}"
+        msg = f"Astronomical anomaly detected on {body_name}: {anom_txt}."
+        return self._emit_callout(
+            game_id=game_id,
+            category="fss_anomaly",
+            preferred_roles=("science", "exobiology"),
+            text=msg,
+            dedup_key=f"fss_anom:{b_key}",
+            topic_hint=f"science astronomy anomaly {body_name} {' '.join(notable).lower()}",
+        )
+
+    def _handle_approach_body(
+        self,
+        game_id: str,
+        ev: Dict[str, Any],
+        state_snapshot: Optional[Dict[str, Any]],
+    ) -> Optional[Dict[str, Any]]:
+        b_key, b_name_key = self._body_keys_for_event(ev, state_snapshot)
+        body_name = str(ev.get("BodyName") or ev.get("Body") or "target body").strip()
+        with self._lock:
+            if b_key in self._announced_high_g_bodies or b_name_key in self._announced_high_g_bodies:
+                return None
+            cached_scan = self._body_scans.get(b_key) or self._body_scans.get(b_name_key)
+
+        src = dict(cached_scan) if isinstance(cached_scan, dict) else {}
+        for k, v in ev.items():
+            if v is not None:
+                src[k] = v
+
+        if "Landable" in src and src.get("Landable") is False:
+            return None
+        if "landable" in src and src.get("landable") is False:
+            return None
+
+        grav_g = _safe_float(src.get("gravity_g"))
+        if grav_g is None:
+            sg = _safe_float(src.get("SurfaceGravity"))
+            if sg is not None:
+                grav_g = sg / EARTH_GRAVITY_MS2
+        if grav_g is None or grav_g < HIGH_G_CAUTION:
+            return None
+
+        with self._lock:
+            self._announced_high_g_bodies.add(b_key)
+            self._announced_high_g_bodies.add(b_name_key)
+
+        if grav_g >= HIGH_G_URGENT:
+            msg = f"Warning: Extreme high-gravity approach on {body_name} — {grav_g:.1f} G. Watch your descent speed."
+            roles: Tuple[str, ...] = ("tactical", "science")
+        else:
+            msg = f"Caution: High-gravity approach on {body_name} — {grav_g:.1f} G."
+            roles = ("science", "tactical")
+
+        return self._emit_callout(
+            game_id=game_id,
+            category="high_g_approach",
+            preferred_roles=roles,
+            text=msg,
+            dedup_key=f"high_g:{b_key}",
+            topic_hint=f"high gravity planetary approach {body_name}",
+        )
 
     def _handle_body_signals(
         self,

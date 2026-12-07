@@ -2504,6 +2504,14 @@
         "path": "PlanetRadius",
         "allow_none": true
       },
+      "heading": {
+        "path": "Heading",
+        "allow_none": true
+      },
+      "altitude": {
+        "path": "Altitude",
+        "allow_none": true
+      },
       "status_body_name": {
         "path": "BodyName",
         "allow_none": true

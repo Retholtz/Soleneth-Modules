@@ -5,13 +5,14 @@
   "files": {
     "ambient_radio.py": "622a8f250d870891d6034c1e87e016814dae8ef84888cc0daf662d4c3c77079e",
     "bgs_powerplay.py": "b05edcaa4d1599902c3baa8049804e95bcceea9b533baef77569b86b6b94bdec",
-    "callouts.py": "cb84386329af177a5198c88b7dc960cb176f5253c26d1e48a9c77cce4ae30fcf",
+    "callouts.py": "fc5f882e79321a1b2bc7f7639bc00fcb516b8f19a3b29af42d779219f1437f2c",
     "eddn_sync.py": "bc082d9785f11126c6378954ff71b634e006a4c935358178211ac8233853b239",
     "engineering_shopping.py": "14824d9a84fef33bb1c748eedc133c4f5a4271cf0e54aeb638148ace7f64867f",
-    "extension.py": "2ec09dcd03ae1ed02f0ccca23e831e57c9cd14957c2435061f7933a5f467f2c4",
+    "extension.py": "054c934bd1c87ae12ee74d35cc6ae2129d353214c1a64084a21116ae41c5bdb5",
     "journal_indexer.py": "22431652d49c4a242eb792068bcbaddef2aed323d764fa890c385824e8617dc2",
-    "plotter.py": "0f2fe378936c00f5763dea1eb9948b3174422b61943361086133984ef0bc256e",
-    "system_intel.py": "2ad13a96eadb374bfb5293dd796ee1a483f68f38a993453d75962184c2ac8c0e"
+    "plotter.py": "5b703914e837ff80bf32fffd254d244e57789fb414c9451f3396b55fefd9c94c",
+    "surface_nav.py": "6d02e88349e8d86fcbcf03f02e604c4dbb08c9a8389ad8b9f646681d7e67f345",
+    "system_intel.py": "0dcbd827052f89137d943fa99dcb7c37b6dd19bc1b93209eaeed43c44a4b3c8b"
   },
-  "signature": "1gFkdCfVKgAQkBUeJVBZZZyc+AFVd3DiD4Igqs1yMvCZxlAzFbJkbbaHNWASmixztYxFpqEBMz1tPLjdLuNeAg=="
+  "signature": "0lKkio+DFZeCeCHk+CMYsZ/Mw5+612jutRl3uiJFYZOns8D0mfcCkDlBJhKukWTzArotXMdbcOje2aMSjOz+BQ=="
 }

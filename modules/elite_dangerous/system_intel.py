@@ -246,16 +246,49 @@ def _normalize_body_record(b: Dict[str, Any], source: str = "edsm") -> Optional[
     rings = []
     for rg in (b.get("rings") or b.get("Rings") or []):
         if isinstance(rg, dict) and (rg.get("name") or rg.get("Name")):
+            r_in = rg.get("InnerRad")
+            r_out = rg.get("OuterRad")
+            if r_in is None and isinstance(rg.get("innerRadius"), (int, float)):
+                r_in = float(rg["innerRadius"]) * 1000.0
+            if r_out is None and isinstance(rg.get("outerRadius"), (int, float)):
+                r_out = float(rg["outerRadius"]) * 1000.0
             rings.append({
                 "name": str(rg.get("name") or rg.get("Name")),
                 "class": str(rg.get("type") or rg.get("RingClass") or "").replace("eRingClass_", ""),
+                "inner_rad_m": float(r_in) if isinstance(r_in, (int, float)) else None,
+                "outer_rad_m": float(r_out) if isinstance(r_out, (int, float)) else None,
             })
 
     parents = b.get("parents") or b.get("Parents") or []
     is_moon = False
-    if isinstance(parents, list) and parents:
-        first_parent_key = next(iter(parents[0].keys()), "") if isinstance(parents[0], dict) else ""
+    parent_body_id = None
+    if isinstance(parents, list) and parents and isinstance(parents[0], dict):
+        first_parent_key = next(iter(parents[0].keys()), "")
         is_moon = first_parent_key.lower() == "planet"
+        raw_pid = next(iter(parents[0].values()), None)
+        if isinstance(raw_pid, int):
+            parent_body_id = raw_pid
+
+    orb_sec = None
+    if isinstance(b.get("OrbitalPeriod"), (int, float)):
+        orb_sec = float(b["OrbitalPeriod"])
+    elif isinstance(b.get("orbitalPeriod"), (int, float)):
+        # EDSM orbitalPeriod is in Earth days
+        orb_sec = float(b["orbitalPeriod"]) * 86400.0
+
+    ecc = None
+    if isinstance(b.get("Eccentricity"), (int, float)):
+        ecc = float(b["Eccentricity"])
+    elif isinstance(b.get("orbitalEccentricity"), (int, float)):
+        ecc = float(b["orbitalEccentricity"])
+
+    sma_m = None
+    if isinstance(b.get("SemiMajorAxis"), (int, float)):
+        sma_m = float(b["SemiMajorAxis"])
+    elif isinstance(b.get("semiMajorAxis"), (int, float)):
+        raw_sma = float(b["semiMajorAxis"])
+        # EDSM semiMajorAxis is in AU (< 10000); Spansh/Journal may be in meters
+        sma_m = raw_sma * 1.495978707e11 if raw_sma < 10_000.0 else raw_sma
 
     bio_signals = 0
     geo_signals = 0
@@ -309,6 +342,11 @@ def _normalize_body_record(b: Dict[str, Any], source: str = "edsm") -> Optional[
         "composition": comp_out,
         "rings": rings,
         "body_id": b.get("bodyId") if b.get("bodyId") is not None else b.get("BodyID"),
+        "parent_body_id": parent_body_id,
+        "orbital_period_sec": round(orb_sec, 1) if orb_sec is not None else None,
+        "eccentricity": round(ecc, 4) if ecc is not None else None,
+        "semi_major_axis_m": sma_m,
+        "anomalies": [],
         "source": source,
     }
 
@@ -755,8 +793,23 @@ class EDSystemIntelManager:
                 stations_by_body.setdefault(bname_low, []).append(st)
 
         bodies_list = sorted(merged_bodies.values(), key=_natural_body_sort_key)
+        body_by_id: Dict[int, Dict[str, Any]] = {}
         for b in bodies_list:
             b["stations"] = stations_by_body.get(b["name"].lower(), [])
+            bid = b.get("body_id")
+            if isinstance(bid, int):
+                body_by_id[bid] = b
+
+        try:
+            from .callouts import classify_body_anomalies
+        except Exception:
+            classify_body_anomalies = None
+
+        if classify_body_anomalies is not None:
+            for b in bodies_list:
+                pid = b.get("parent_body_id")
+                parent_b = body_by_id.get(pid) if isinstance(pid, int) else None
+                b["anomalies"] = classify_body_anomalies(b, parent_body=parent_b)
 
         settlements_count = sum(1 for s in stations_list if s.get("is_settlement"))
         orbital_count = len(stations_list) - settlements_count

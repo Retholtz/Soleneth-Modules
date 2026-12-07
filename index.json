@@ -43,6 +43,7 @@
         "extension.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/extension.py",
         "journal_indexer.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/journal_indexer.py",
         "plotter.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/plotter.py",
+        "surface_nav.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/surface_nav.py",
         "system_intel.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/system_intel.py"
       }
     },

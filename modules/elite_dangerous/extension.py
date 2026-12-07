@@ -21,6 +21,7 @@ from .eddn_sync import EddnUploaderWorker
 from .engineering_shopping import EngineeringShoppingManager, normalize_shopping_item_input
 from .journal_indexer import JournalIndexer
 from .plotter import ElitePlotterManager, is_elite_dangerous_game
+from .surface_nav import SurfaceNavManager
 
 logger = get_logger("EliteDangerousExtension")
 
@@ -180,6 +181,7 @@ class EliteDangerousExtension(GameExtension):
         self.callouts: Optional[EliteCalloutsEngine] = None
         self.shopping_manager: EngineeringShoppingManager = EngineeringShoppingManager()
         self.bgs_powerplay: BgsPowerplayTracker = BgsPowerplayTracker()
+        self.surface_nav: SurfaceNavManager = SurfaceNavManager()
         self._profile_extras_cache: Dict[str, Any] = {}
         self._live_carrier_stats: Optional[Dict[str, Any]] = None
         self._live_carrier_system: str = ""
@@ -367,6 +369,10 @@ class EliteDangerousExtension(GameExtension):
                 self.callouts.handle_telemetry_event(game_id, event_type, raw_event, state_snapshot)
             except Exception as e:
                 logger.debug("[ED_EXT] callouts.handle_telemetry_event error: %s", e)
+        try:
+            self.surface_nav.update_from_telemetry(event_type, raw_event, state_snapshot)
+        except Exception as e:
+            logger.debug("[ED_EXT] surface_nav.update_from_telemetry error: %s", e)
 
         ev_name = str(event_type or (raw_event.get("event") if isinstance(raw_event, dict) else "") or "").strip()
         if isinstance(raw_event, dict):
@@ -516,10 +522,20 @@ class EliteDangerousExtension(GameExtension):
         }
 
         extras = self._get_profile_extras(game_id, gm)
+        active_sample = (
+            self.callouts.get_active_exobiology_sample()
+            if (self.callouts is not None and hasattr(self.callouts, "get_active_exobiology_sample"))
+            else None
+        )
+        ed_surface_nav = self.surface_nav.build_snapshot(
+            telemetry=telemetry if isinstance(telemetry, dict) else None,
+            active_sample=active_sample,
+        )
         out: Dict[str, Any] = {
             "bgs_powerplay": self.bgs_powerplay.get_state_snapshot(),
             "shopping_list": self._build_shopping_list_payload(gm),
             "unsold_data": unsold_data,
+            "ed_surface_nav": ed_surface_nav,
             "auto_tab_event": dict(self._last_auto_tab_event) if self._last_auto_tab_event else None,
             "auto_tab_prefs": auto_tab_prefs,
             **extras,
@@ -544,6 +560,8 @@ class EliteDangerousExtension(GameExtension):
             "Increased Range), ALWAYS call `manage_engineering_shopping_list`.\n"
             "   - For live Powerplay 2.0 pledge/rank/merits/system stance, BGS faction influences, active conflicts, or BGS "
             "tick countdown, call `get_bgs_powerplay_status`.\n"
+            "   - For planetary Lat/Long waypoints, call `manage_surface_waypoint`.\n"
+            "   - For Fleet Carrier Tritium routing or Road to Riches exploration plotting, call `plot_carrier_route` or `plot_road_to_riches`.\n"
             "   - For lifetime visited systems, docked stations, encountered/destroyed NPCs, ships, or exobiology scans, call "
             "`query_commander_history`."
         )
@@ -802,11 +820,157 @@ class EliteDangerousExtension(GameExtension):
         def get_bgs_powerplay_status() -> Dict[str, Any]:
             return {"success": True, **ext.bgs_powerplay.get_state_snapshot()}
 
+        @dispatcher.register(
+            name="manage_surface_waypoint",
+            description=(
+                "Sets, clears, or inspects a planetary surface Lat/Long waypoint for bearing, distance, "
+                "and heading guidance on the Surface Nav & Exobiology Radar."
+            ),
+            parameters={
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": ["set", "clear", "status"],
+                        "description": "Waypoint action to perform.",
+                    },
+                    "latitude": {
+                        "type": "number",
+                        "description": "Target planetary latitude (-90 to 90).",
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "description": "Target planetary longitude (-180 to 180).",
+                    },
+                    "label": {
+                        "type": "string",
+                        "description": "Optional label for the surface waypoint.",
+                    },
+                },
+                "required": ["action"],
+            },
+        )
+        def manage_surface_waypoint(
+            action: str,
+            latitude: Optional[float] = None,
+            longitude: Optional[float] = None,
+            label: str = "",
+        ) -> Dict[str, Any]:
+            act = str(action or "status").strip().lower()
+            if act == "set":
+                return ext.handle_bridge_action(
+                    "set_surface_waypoint",
+                    {"lat": latitude, "lon": longitude, "label": label},
+                    game_manager=game_manager,
+                    engine=engine,
+                ) or {"success": False, "error": "Failed setting surface waypoint."}
+            if act == "clear":
+                return ext.handle_bridge_action(
+                    "clear_surface_waypoint",
+                    {},
+                    game_manager=game_manager,
+                    engine=engine,
+                ) or {"success": False, "error": "Failed clearing surface waypoint."}
+            if act == "status":
+                active_sample = (
+                    ext.callouts.get_active_exobiology_sample()
+                    if (ext.callouts is not None and hasattr(ext.callouts, "get_active_exobiology_sample"))
+                    else None
+                )
+                return {"success": True, "ed_surface_nav": ext.surface_nav.build_snapshot(active_sample=active_sample)}
+            return {"success": False, "error": f"Unsupported surface waypoint action '{action}'."}
+
+        @dispatcher.register(
+            name="plot_carrier_route",
+            description=(
+                "Plots a Fleet Carrier route via Spansh with Tritium fuel calculations and refuel markers, "
+                "and copies the next carrier jump to the clipboard."
+            ),
+            parameters={
+                "type": "object",
+                "properties": {
+                    "destination": {"type": "string", "description": "Destination star system."},
+                    "source": {"type": "string", "description": "Optional starting star system."},
+                    "capacity_used": {"type": "integer", "description": "Carrier cargo/services used capacity in tonnes (default 1000)."},
+                    "tritium_fuel": {"type": "integer", "description": "Starting Tritium fuel in carrier tank (default 1000)."},
+                    "calculate_starting_fuel": {"type": "boolean", "description": "Whether Spansh calculates optimal starting fuel (default true)."},
+                },
+                "required": ["destination"],
+            },
+        )
+        def plot_carrier_route(
+            destination: str,
+            source: Optional[str] = None,
+            capacity_used: int = 1000,
+            tritium_fuel: int = 1000,
+            calculate_starting_fuel: bool = True,
+        ) -> Dict[str, Any]:
+            return ext.handle_bridge_action(
+                "plot_spansh_route",
+                {
+                    "route_type": "carrier",
+                    "destination": destination,
+                    "source": source,
+                    "capacity_used": capacity_used,
+                    "tritium_fuel": tritium_fuel,
+                    "calculate_starting_fuel": calculate_starting_fuel,
+                },
+                game_manager=game_manager,
+                engine=engine,
+            ) or {"success": False, "error": "Fleet Carrier route plotter unavailable."}
+
+        @dispatcher.register(
+            name="plot_road_to_riches",
+            description=(
+                "Plots a high-value Road to Riches exploration route via Spansh (point-to-point or local loop) "
+                "and copies the first system to the clipboard."
+            ),
+            parameters={
+                "type": "object",
+                "properties": {
+                    "source": {"type": "string", "description": "Optional starting star system (defaults to current system)."},
+                    "destination": {"type": "string", "description": "Optional destination system (omit for loop mode)."},
+                    "jump_range": {"type": "number", "description": "Ship jump range in LY (defaults to active ship)."},
+                    "radius": {"type": "integer", "description": "Search radius in LY (default 25)."},
+                    "max_results": {"type": "integer", "description": "Maximum systems to include (default 50)."},
+                    "min_value": {"type": "integer", "description": "Minimum body scan/map value in Cr (default 500000)."},
+                    "use_mapping_value": {"type": "boolean", "description": "Use DSS mapping values (default true)."},
+                },
+            },
+        )
+        def plot_road_to_riches(
+            source: Optional[str] = None,
+            destination: Optional[str] = None,
+            jump_range: Optional[float] = None,
+            radius: int = 25,
+            max_results: int = 50,
+            min_value: int = 500000,
+            use_mapping_value: bool = True,
+        ) -> Dict[str, Any]:
+            return ext.handle_bridge_action(
+                "plot_spansh_route",
+                {
+                    "route_type": "riches",
+                    "source": source,
+                    "destination": destination,
+                    "jump_range": jump_range,
+                    "radius": radius,
+                    "max_results": max_results,
+                    "min_value": min_value,
+                    "use_mapping_value": use_mapping_value,
+                },
+                game_manager=game_manager,
+                engine=engine,
+            ) or {"success": False, "error": "Road to Riches plotter unavailable."}
+
         return [
             "query_commander_history",
             "manage_commander_bookmarks",
             "manage_engineering_shopping_list",
             "get_bgs_powerplay_status",
+            "manage_surface_waypoint",
+            "plot_carrier_route",
+            "plot_road_to_riches",
         ]
 
     def _get_live_location_fields(self, game_manager: Any = None) -> Dict[str, str]:
@@ -1010,6 +1174,101 @@ class EliteDangerousExtension(GameExtension):
 
         if action == "get_bgs_powerplay_state":
             return {"success": True, **self.bgs_powerplay.get_state_snapshot()}
+
+        if action == "set_surface_waypoint":
+            lat_v = data.get("lat") if data.get("lat") is not None else data.get("latitude")
+            lon_v = data.get("lon") if data.get("lon") is not None else data.get("longitude")
+            res = self.surface_nav.set_waypoint(lat_v, lon_v, label=str(data.get("label") or ""))
+            active_sample = (
+                self.callouts.get_active_exobiology_sample()
+                if (self.callouts is not None and hasattr(self.callouts, "get_active_exobiology_sample"))
+                else None
+            )
+            snap = self.surface_nav.build_snapshot(active_sample=active_sample)
+            return {**res, "ext_action": action, "ed_surface_nav": snap}
+
+        if action == "clear_surface_waypoint":
+            res = self.surface_nav.clear_waypoint()
+            active_sample = (
+                self.callouts.get_active_exobiology_sample()
+                if (self.callouts is not None and hasattr(self.callouts, "get_active_exobiology_sample"))
+                else None
+            )
+            snap = self.surface_nav.build_snapshot(active_sample=active_sample)
+            return {**res, "ext_action": action, "ed_surface_nav": snap}
+
+        if action == "plot_spansh_route":
+            plotter = self.plotter or (getattr(gm, "ed_plotter", None) if gm is not None else None)
+            if plotter is None:
+                plotter = ElitePlotterManager()
+                self.plotter = plotter
+            rt = str(data.get("route_type") or "neutron").strip().lower()
+            if rt == "neutron":
+                res = plotter.plot_neutron_route(
+                    destination=str(data.get("destination") or ""),
+                    source=data.get("source"),
+                    jump_range=data.get("jump_range"),
+                    efficiency=int(data.get("efficiency") or 60),
+                )
+            elif rt == "cargo":
+                res = plotter.plot_cargo_vector(
+                    source_system=data.get("source") or data.get("source_system"),
+                    source_station=data.get("source_station"),
+                    max_hops=int(data.get("max_hops") or 5),
+                    jump_range=data.get("jump_range"),
+                    cargo_capacity=data.get("cargo_capacity"),
+                    starting_capital=data.get("starting_capital"),
+                    facility_filter=data.get("facility_filter"),
+                    max_ls=int(data.get("max_ls") or 5000),
+                    allow_loop=bool(data.get("allow_loop", True)),
+                )
+            elif rt == "xeno":
+                res = plotter.plot_xeno_survey(
+                    source=data.get("source"),
+                    destination=data.get("destination"),
+                    jump_range=data.get("jump_range"),
+                    radius=int(data.get("radius") or 50),
+                    max_systems=int(data.get("max_systems") or 30),
+                    high_payout_only=bool(data.get("high_payout_only", True)),
+                    min_payout_cr=data.get("min_payout_cr"),
+                    max_ls=int(data.get("max_ls") or 5000),
+                    allow_loop=bool(data.get("allow_loop", True)),
+                )
+            elif rt == "carrier":
+                fc_extras = self._get_profile_extras("elite_dangerous", gm).get("ed_carrier") or {}
+                default_fuel = int(fc_extras.get("fuel_level") or 1000)
+                spc = fc_extras.get("space_usage") if isinstance(fc_extras.get("space_usage"), dict) else {}
+                default_cap = int(spc.get("cargo") or 0) + int(spc.get("crew") or 0) + int(spc.get("ship_packs") or 0) + int(spc.get("module_packs") or 0)
+                if default_cap <= 0:
+                    default_cap = 1000
+                res = plotter.plot_carrier_route(
+                    destination=str(data.get("destination") or ""),
+                    source=data.get("source"),
+                    capacity_used=int(data.get("capacity_used") if data.get("capacity_used") not in (None, "") else default_cap),
+                    calculate_starting_fuel=bool(data.get("calculate_starting_fuel", True)),
+                    tritium_fuel=int(data.get("tritium_fuel") if data.get("tritium_fuel") not in (None, "") else default_fuel),
+                )
+            elif rt == "riches":
+                res = plotter.plot_road_to_riches(
+                    source=data.get("source"),
+                    destination=data.get("destination"),
+                    jump_range=data.get("jump_range"),
+                    radius=int(data.get("radius") or 25),
+                    max_results=int(data.get("max_results") or 50),
+                    min_value=int(data.get("min_value") if data.get("min_value") not in (None, "") else 500_000),
+                    use_mapping_value=bool(data.get("use_mapping_value", True)),
+                    max_ls=int(data.get("max_ls") or 5000),
+                )
+            else:
+                res = {"success": False, "error": f"Unsupported route_type '{rt}'."}
+            return {**res, "ext_action": action, "plotter": plotter.get_snapshot()}
+
+        if action == "clear_active_route":
+            plotter = self.plotter or (getattr(gm, "ed_plotter", None) if gm is not None else None)
+            if plotter is None:
+                return {"success": False, "ext_action": action, "error": "Plotter unavailable."}
+            res = plotter.clear_route(data.get("route_type"))
+            return {**res, "ext_action": action, "plotter": plotter.get_snapshot()}
 
         return None
 

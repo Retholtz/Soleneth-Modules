@@ -1617,6 +1617,94 @@
       background: rgba(15, 23, 42, 0.35);
       font-size: 0.74rem;
     }
+
+    /* === SURFACE NAV & EXOBIO RADAR === */
+    .surface-nav-grid {
+      display: grid;
+      grid-template-columns: 210px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+    @media (max-width: 720px) {
+      .surface-nav-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .surface-radar-svg {
+      width: 100%;
+      max-width: 210px;
+      aspect-ratio: 1 / 1;
+      display: block;
+      margin: 0 auto;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .surface-wp-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .surface-wp-input {
+      background: var(--bg-input, rgba(15, 23, 42, 0.75));
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.28));
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.74rem;
+      width: 96px;
+    }
+    .anom-chip {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.64rem;
+      font-weight: 700;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--tone-cyan-text);
+    }
+    .anom-chip.high-g {
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.16);
+      color: var(--tone-crimson-text);
+    }
+    .anom-chip.rare {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--amber-bright);
+    }
+    /* === END SURFACE NAV & EXOBIO RADAR === */
+
+    /* === ROUTE PLOTTER FORM === */
+    .plot-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 8px;
+      align-items: end;
+    }
+    .plot-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .plot-field label {
+      font-size: 0.67rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .plot-field input,
+    .plot-field select {
+      background: var(--bg-input, rgba(15, 23, 42, 0.75));
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.28));
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.75rem;
+    }
+    /* === END ROUTE PLOTTER FORM === */
   </style>
 </head>
 <body>
@@ -1911,6 +1999,36 @@
 
     <!-- TAB 3: ICARUS-STYLE SYSTEM EXPLORER -->
     <div id="pane-system" class="tab-view hidden">
+      <!-- === SURFACE NAV & EXOBIO RADAR === -->
+      <details id="surfaceNavDetails" class="panel-card ship-accordion" style="margin-bottom:10px;">
+        <summary>
+          <span>🧭 Surface Nav &amp; Exobiology Radar</span>
+          <span id="surfaceNavStatusPill" class="sys-source-pill">IN SPACE</span>
+        </summary>
+        <div class="ship-acc-body">
+          <div class="surface-nav-grid">
+            <svg id="surfaceRadarSvg" class="surface-radar-svg" viewBox="-120 -120 240 240" role="img" aria-label="Surface Navigation and Exobiology Radar"></svg>
+            <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+              <div id="surfaceNavReadout" class="stat-mini-grid">
+                <div class="stat-box"><span class="cell-label">Coordinates</span><span class="cell-value" id="snavCoordsVal">—</span></div>
+                <div class="stat-box"><span class="cell-label">Heading / Alt</span><span class="cell-value" id="snavHdgAltVal">—</span></div>
+                <div class="stat-box"><span class="cell-label">Waypoint</span><span class="cell-value" id="snavWpVal">None</span></div>
+                <div class="stat-box"><span class="cell-label">Bio Diversity</span><span class="cell-value" id="snavBioVal">No Active Sample</span></div>
+              </div>
+              <div class="surface-wp-row">
+                <input id="snavLatInput" type="number" step="0.0001" min="-90" max="90" class="surface-wp-input" placeholder="Lat (-90..90)" />
+                <input id="snavLonInput" type="number" step="0.0001" min="-180" max="180" class="surface-wp-input" placeholder="Lon (-180..180)" />
+                <input id="snavLabelInput" type="text" class="surface-wp-input" style="flex:1;min-width:110px;" placeholder="Waypoint label (optional)" />
+                <button type="button" id="btnSnavSetWp" class="plotter-btn">Set Waypoint</button>
+                <button type="button" id="btnSnavClearWp" class="plotter-btn danger">Clear</button>
+              </div>
+              <div id="snavMsgLine" class="hidden" style="font-size:0.71rem;color:var(--tone-emerald-text);"></div>
+            </div>
+          </div>
+        </div>
+      </details>
+      <!-- === END SURFACE NAV & EXOBIO RADAR === -->
+
       <div class="sys-summary-banner">
         <div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1953,6 +2071,70 @@
 
     <!-- TAB 4: DEDICATED ROUTE PLOTTER (SINGLE ACTIVE ROUTE) -->
     <div id="pane-route" class="tab-view hidden">
+      <!-- === ROUTE PLOTTER FORM === -->
+      <details id="routePlotFormDetails" class="panel-card ship-accordion" style="margin-bottom:10px;">
+        <summary>
+          <span>🛰️ Plot New Spansh Route</span>
+          <span id="plotFormModePill" class="sys-source-pill">NEUTRON</span>
+        </summary>
+        <div class="ship-acc-body">
+          <div class="plot-form-grid">
+            <div class="plot-field">
+              <label for="plotFormMode">Route Mode</label>
+              <select id="plotFormMode">
+                <option value="neutron">Neutron Superhighway</option>
+                <option value="cargo">Cargo Vector (Trade)</option>
+                <option value="xeno">Xeno-Survey (Exobio)</option>
+                <option value="carrier">Fleet Carrier Router</option>
+                <option value="riches">Road to Riches</option>
+              </select>
+            </div>
+            <div class="plot-field">
+              <label for="plotFormSource">Source System</label>
+              <input id="plotFormSource" type="text" placeholder="Current system" />
+            </div>
+            <div class="plot-field" data-plot-modes="neutron,xeno,carrier,riches">
+              <label for="plotFormDest">Destination (optional for loop)</label>
+              <input id="plotFormDest" type="text" placeholder="e.g. Colonia" />
+            </div>
+            <div class="plot-field" data-plot-modes="neutron,cargo,xeno,riches">
+              <label for="plotFormJumpRange">Jump Range (LY)</label>
+              <input id="plotFormJumpRange" type="number" step="0.1" min="5" placeholder="35.0" />
+            </div>
+            <div class="plot-field" data-plot-modes="cargo">
+              <label for="plotFormCargoCap">Cargo Capacity (t)</label>
+              <input id="plotFormCargoCap" type="number" step="1" min="1" placeholder="128" />
+            </div>
+            <div class="plot-field" data-plot-modes="cargo">
+              <label for="plotFormMaxHops">Max Hops</label>
+              <input id="plotFormMaxHops" type="number" step="1" min="1" max="50" value="5" />
+            </div>
+            <div class="plot-field" data-plot-modes="carrier">
+              <label for="plotFormCarrierFuel">Tritium Fuel (t)</label>
+              <input id="plotFormCarrierFuel" type="number" step="1" min="0" value="1000" />
+            </div>
+            <div class="plot-field" data-plot-modes="carrier">
+              <label for="plotFormCarrierCapUsed">Capacity Used (t)</label>
+              <input id="plotFormCarrierCapUsed" type="number" step="1" min="0" value="1000" />
+            </div>
+            <div class="plot-field" data-plot-modes="xeno,riches">
+              <label for="plotFormRadius">Search Radius (LY)</label>
+              <input id="plotFormRadius" type="number" step="1" min="5" max="200" value="25" />
+            </div>
+            <div class="plot-field" data-plot-modes="riches">
+              <label for="plotFormMinVal">Min Body Value (Cr)</label>
+              <input id="plotFormMinVal" type="number" step="50000" min="0" value="500000" />
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button type="button" id="btnPlotFormSubmit" class="plotter-btn">Plot Route</button>
+            <button type="button" id="btnPlotFormClear" class="plotter-btn danger">Clear Route</button>
+            <span id="plotFormStatus" style="font-size:0.73rem;color:var(--text-dim);"></span>
+          </div>
+        </div>
+      </details>
+      <!-- === END ROUTE PLOTTER FORM === -->
+
       <div class="plotter-header-strip">
         <div style="display:flex;flex-wrap:wrap;gap:22px;align-items:center;">
           <div>
@@ -2238,6 +2420,9 @@
       let lastManualTabTs = 0;
       let lastAutoTabSeq = null;
       let prevAutoState = null;
+      let snavUserToggled = false;
+      let prevSnavActive = false;
+      const plotFormDirty = new Set();
       const _lastRenderedHtml = new WeakMap();
 
       try {
@@ -2947,8 +3132,112 @@
           `);
         }
 
+        const anomalies = Array.isArray(body.anomalies) ? body.anomalies : [];
+        if (anomalies.length) {
+          parts.push(`
+            <div class="sys-insp-section">
+              <div class="cell-label" style="margin-bottom:5px;">Anomalies &amp; Hazards</div>
+              <div class="sys-service-wrap">
+                ${anomalies.map((a) => `<span class="anom-chip ${a === 'HIGH-G' ? 'high-g' : 'rare'}">${esc(a)}</span>`).join('')}
+              </div>
+            </div>
+          `);
+        }
+
         setHtmlIfChanged(insp, parts.join(''));
       }
+
+      /* === SURFACE NAV & EXOBIO RADAR === */
+      function renderSurfaceNavCard(t) {
+        const snav = (t && t.ed_surface_nav) || {};
+        const det = document.getElementById('surfaceNavDetails');
+        const pill = document.getElementById('surfaceNavStatusPill');
+        const isSurface = Boolean(snav.active_surface);
+        if (det) {
+          if (isSurface && !prevSnavActive && !snavUserToggled) det.open = true;
+          else if (!isSurface && prevSnavActive && !snavUserToggled) det.open = false;
+          prevSnavActive = isSurface;
+        }
+        if (pill) {
+          pill.textContent = isSurface ? (snav.body ? String(snav.body).toUpperCase() : 'ON SURFACE') : 'IN SPACE';
+        }
+
+        const coordsEl = document.getElementById('snavCoordsVal');
+        const hdgEl = document.getElementById('snavHdgAltVal');
+        const wpEl = document.getElementById('snavWpVal');
+        const bioEl = document.getElementById('snavBioVal');
+        if (coordsEl) {
+          coordsEl.textContent = isSurface ? `${Number(snav.lat).toFixed(4)}°, ${Number(snav.lon).toFixed(4)}°` : '—';
+        }
+        if (hdgEl) {
+          const hdgTxt = snav.heading != null ? `HDG ${String(Math.round(Number(snav.heading))).padStart(3, '0')}°` : 'HDG —';
+          const altTxt = snav.altitude != null ? `${Math.round(Number(snav.altitude)).toLocaleString()} m` : '—';
+          hdgEl.textContent = `${hdgTxt} • ${altTxt}`;
+        }
+        const wp = snav.waypoint && typeof snav.waypoint === 'object' ? snav.waypoint : null;
+        if (wpEl) {
+          if (!wp) wpEl.textContent = 'None';
+          else if (wp.arrived) wpEl.textContent = `ARRIVED • ${wp.label}`;
+          else if (wp.bearing_deg != null && wp.distance_m != null) {
+            const distStr = wp.distance_m >= 1000 ? `${(wp.distance_m / 1000).toFixed(2)} km` : `${Math.round(wp.distance_m)} m`;
+            const turnStr = wp.turn_delta_deg != null ? ` (${wp.turn_delta_deg >= 0 ? '+' : ''}${Math.round(wp.turn_delta_deg)}°)` : '';
+            wpEl.textContent = `BRG ${String(Math.round(wp.bearing_deg)).padStart(3, '0')}°${turnStr} • ${distStr}`;
+          } else {
+            wpEl.textContent = `${wp.label} (${Number(wp.lat).toFixed(2)}, ${Number(wp.lon).toFixed(2)})`;
+          }
+        }
+        const radar = snav.radar && typeof snav.radar === 'object' ? snav.radar : null;
+        if (bioEl) {
+          if (!radar) bioEl.textContent = 'No Active Sample';
+          else {
+            const status = radar.clear_of_all ? 'CLEAR' : 'TOO CLOSE';
+            const margin = radar.nearest_margin_m != null ? ` (${radar.nearest_margin_m >= 0 ? '+' : ''}${Math.round(radar.nearest_margin_m)} m)` : '';
+            bioEl.textContent = `${radar.display_name || 'Sample'} • ${radar.samples_done}/3 • ${status}${margin}`;
+          }
+        }
+
+        const svgEl = document.getElementById('surfaceRadarSvg');
+        if (svgEl) {
+          const pts = radar && Array.isArray(radar.points) ? radar.points : [];
+          const minDist = Number((radar && radar.min_distance_m) || 500);
+          let maxM = minDist * 1.6;
+          pts.forEach((p) => {
+            maxM = Math.max(maxM, Math.abs(Number(p.dx_m || 0)) + minDist, Math.abs(Number(p.dy_m || 0)) + minDist);
+          });
+          const scale = 88 / Math.max(100, maxM);
+          const svgParts = [
+            '<circle cx="0" cy="0" r="100" fill="none" stroke="rgba(56,189,248,0.32)" stroke-width="1.2"/>',
+            '<circle cx="0" cy="0" r="50" fill="none" stroke="rgba(148,163,184,0.2)" stroke-dasharray="3 3" stroke-width="1"/>',
+            '<line x1="-100" y1="0" x2="100" y2="0" stroke="rgba(148,163,184,0.18)" stroke-width="1"/>',
+            '<line x1="0" y1="-100" x2="0" y2="100" stroke="rgba(148,163,184,0.18)" stroke-width="1"/>',
+            '<text x="0" y="-105" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">N</text>',
+            '<text x="108" y="3" text-anchor="middle" fill="#94a3b8" font-size="9">E</text>',
+            '<text x="0" y="114" text-anchor="middle" fill="#94a3b8" font-size="9">S</text>',
+            '<text x="-108" y="3" text-anchor="middle" fill="#94a3b8" font-size="9">W</text>',
+          ];
+          pts.forEach((p) => {
+            const cx = Number(p.dx_m || 0) * scale;
+            const cy = -Number(p.dy_m || 0) * scale;
+            const rPx = Math.max(8, minDist * scale);
+            const col = p.cleared ? '#10b981' : '#f59e0b';
+            const fill = p.cleared ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.16)';
+            svgParts.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rPx.toFixed(1)}" fill="${fill}" stroke="${col}" stroke-width="1.3" stroke-dasharray="4 2"/>`);
+            svgParts.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.5" fill="${col}"/>`);
+            svgParts.push(`<text x="${(cx + 5).toFixed(1)}" y="${(cy - 4).toFixed(1)}" fill="${col}" font-size="9" font-weight="700">S${Number(p.idx || 1)}</text>`);
+          });
+          if (wp && wp.bearing_deg != null) {
+            const rad = (Number(wp.bearing_deg) * Math.PI) / 180;
+            const bx = Math.sin(rad) * 94;
+            const by = -Math.cos(rad) * 94;
+            svgParts.push(`<line x1="0" y1="0" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="5 3"/>`);
+            svgParts.push(`<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="5" fill="#38bdf8"/>`);
+          }
+          const hdg = Number(snav.heading || 0);
+          svgParts.push(`<polygon points="0,-9 6,7 0,4 -6,7" fill="#f59e0b" transform="rotate(${hdg.toFixed(1)})"/>`);
+          setHtmlIfChanged(svgEl, svgParts.join(''));
+        }
+      }
+      /* === END SURFACE NAV & EXOBIO RADAR === */
 
       function renderInspectorStation(st) {
         const hdr = document.getElementById('sysInspectorHeader');
@@ -2990,6 +3279,7 @@
       }
 
       function renderSystemTab(t) {
+        renderSurfaceNavCard(t);
         const intel = (t && t.system_intel) || {};
         const sysName = intel.star_system || t.star_system || 'Unknown';
         const info = intel.system_info || {};
@@ -3102,6 +3392,9 @@
               const geoBadge = Number(b.geo_signals || 0) > 0 ? `<span class="sys-mini-tag geo">🌋 ${b.geo_signals}</span>` : '';
               const landBadge = b.landable ? `<span class="sys-mini-tag">🛬</span>` : '';
               const ringBadge = Array.isArray(b.rings) && b.rings.length ? `<span class="sys-mini-tag">◎</span>` : '';
+              const anomBadges = (Array.isArray(b.anomalies) ? b.anomalies : []).slice(0, 2).map((a) =>
+                `<span class="anom-chip ${a === 'HIGH-G' ? 'high-g' : 'rare'}">${esc(a)}</span>`
+              ).join('');
               const distStr = b.distance_ls != null ? `${Math.round(Number(b.distance_ls)).toLocaleString()} Ls` : '';
               rows.push(`
                 <button type="button" class="sys-tree-row ${indent} ${sel}" data-sys-id="${esc(b.id)}">
@@ -3111,7 +3404,7 @@
                     <span class="sys-row-sub">${esc(b.spectral_class || b.subtype || b.type || '')}</span>
                   </span>
                   <span class="sys-row-badges">
-                    ${landBadge}${bioBadge}${geoBadge}${ringBadge}
+                    ${anomBadges}${landBadge}${bioBadge}${geoBadge}${ringBadge}
                     <span>${esc(distStr)}</span>
                   </span>
                 </button>`);
@@ -3207,8 +3500,14 @@
         const modeInfo = {
           neutron: { badge: '⚡ NEUTRON', title: '⚡ NEUTRON SUPERHIGHWAY — Long-range FSD supercharge routing' },
           cargo: { badge: '📦 CARGO', title: '📦 CARGO VECTOR — Trade Route Planner' },
-          xeno: { badge: '🧬 XENO', title: '🧬 XENO-SURVEY — Exobiology Plotter' }
+          xeno: { badge: '🧬 XENO', title: '🧬 XENO-SURVEY — Exobiology Plotter' },
+          carrier: { badge: '🛸 CARRIER', title: '🛸 FLEET CARRIER ROUTER — Tritium & Refuel Planner' },
+          riches: { badge: '💎 RICHES', title: '💎 ROAD TO RICHES — High-Value Exploration Route' }
         };
+
+        /* === ROUTE PLOTTER FORM === */
+        syncPlotFormFields(t);
+        /* === END ROUTE PLOTTER FORM === */
 
         if (!activeType || !route || !hops.length) {
           if (modeBadgeEl) modeBadgeEl.textContent = 'NONE';
@@ -3242,6 +3541,13 @@
           } else if (activeType === 'cargo') {
             const estP = route.est_total_profit != null ? `Est. Total Profit: ${Number(route.est_total_profit).toLocaleString()} Cr` : 'Trade Loop';
             bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Destination'} • ${estP}`;
+          } else if (activeType === 'carrier') {
+            const trit = Number(route.total_tritium_used || 0).toLocaleString();
+            const rstops = Number(route.restock_stops || 0);
+            bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Destination'} • Tritium Used: ${trit} t • Refuel Stops: ${rstops}`;
+          } else if (activeType === 'riches') {
+            const estR = formatCreditsShort(route.est_total_value || 0);
+            bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Loop'} • Est. Scan/Map Value: ${estR}`;
           } else {
             const estV = route.est_survey_value != null ? `Est. Survey Value: ${Number(route.est_survey_value).toLocaleString()} Cr` : 'Exobiology Survey';
             bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Destination'} • ${estV}`;
@@ -3253,6 +3559,10 @@
             setHtmlIfChanged(theadEl, '<tr><th>Status</th><th>System Name</th><th>Star Type</th><th>Jump Dist (LY)</th><th>Remaining (LY)</th></tr>');
           } else if (activeType === 'cargo') {
             setHtmlIfChanged(theadEl, '<tr><th>Status</th><th>System</th><th>Station / Settlement</th><th>Buy Manifest</th><th>Est. Profit</th></tr>');
+          } else if (activeType === 'carrier') {
+            setHtmlIfChanged(theadEl, '<tr><th>Status</th><th>System</th><th>Jump Dist (LY)</th><th>Tritium / Refuel</th><th>Tank Remaining</th></tr>');
+          } else if (activeType === 'riches') {
+            setHtmlIfChanged(theadEl, '<tr><th>Status</th><th>System</th><th>Dist (LY)</th><th>Target Bodies</th><th>Est. Value</th></tr>');
           } else {
             setHtmlIfChanged(theadEl, '<tr><th>Status</th><th>System</th><th>Planet / Body</th><th>Target Exobiology &amp; Est. Payout</th><th>Samples</th></tr>');
           }
@@ -3291,6 +3601,25 @@
                 : esc(h.buy_manifest_text || '—');
               const profCell = Number(h.est_profit || 0) > 0 ? `${Number(h.est_profit).toLocaleString()} Cr` : '—';
               return `<tr class="${rowCls}"><td>${statusTag}</td><td>${sysCell}</td><td>${stCell}</td><td>${manCell}</td><td>${profCell}</td></tr>`;
+            }
+
+            if (activeType === 'carrier') {
+              const jDist = h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)}` : '—';
+              const fuelUsed = `${Number(h.fuel_used || 0).toLocaleString()} t`;
+              const refuelTag = h.restock_tritium ? ' <span class="sys-mini-tag bio">⛽ REFUEL</span>' : '';
+              const icyTag = h.has_icy_ring ? ' <span class="sys-mini-tag">🧊 ICY</span>' : '';
+              const tankTxt = h.fuel_in_tank != null ? `${Number(h.fuel_in_tank).toLocaleString()} t` : '—';
+              return `<tr class="${rowCls}"><td>${statusTag}</td><td>${sysCell}</td><td>${jDist}</td><td>${fuelUsed}${refuelTag}${icyTag}</td><td>${tankTxt}</td></tr>`;
+            }
+
+            if (activeType === 'riches') {
+              const jDist = h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)}` : '—';
+              const bList = Array.isArray(h.bodies) ? h.bodies : [];
+              const bTxt = bList.length
+                ? bList.map((b) => `${esc(b.short_name || b.name || '')} (${esc(b.subtype || '')}, ${formatCreditsShort(b.value || 0)})`).join('; ')
+                : 'Transit hop';
+              const valTxt = Number(h.est_system_value || 0) > 0 ? formatCreditsShort(h.est_system_value) : '—';
+              return `<tr class="${rowCls}"><td>${statusTag}</td><td>${sysCell}</td><td>${jDist}</td><td>${bTxt}</td><td>${valTxt}</td></tr>`;
             }
 
             const ffBadge = h.first_footfall_bonus ? '<span class="sys-mini-tag bio">★ 5x FF</span> ' : '';
@@ -4814,9 +5143,120 @@
               bmSt.textContent = res.message || res.error || '';
               bmSt.classList.toggle('hidden', !bmSt.textContent);
             }
+          } else if (extAct === 'set_surface_waypoint' || extAct === 'clear_surface_waypoint') {
+            if (res.ed_surface_nav && latestStateMsg && latestStateMsg.telemetry) {
+              latestStateMsg.telemetry.ed_surface_nav = res.ed_surface_nav;
+              renderSurfaceNavCard(latestStateMsg.telemetry);
+            }
+            const msgEl = document.getElementById('snavMsgLine');
+            if (msgEl) {
+              msgEl.textContent = res.success
+                ? (extAct === 'set_surface_waypoint' ? 'Surface waypoint set.' : 'Surface waypoint cleared.')
+                : (res.error || 'Waypoint update failed.');
+              msgEl.classList.remove('hidden');
+            }
+          } else if (extAct === 'plot_spansh_route' || extAct === 'clear_active_route') {
+            const stEl = document.getElementById('plotFormStatus');
+            if (stEl) {
+              stEl.textContent = res.success
+                ? (extAct === 'clear_active_route' ? 'Route cleared.' : `Plotted ${res.total_hops || 0} hops (${res.next_hop || 'ready'}).`)
+                : (res.error || 'Route plotting failed.');
+            }
+            if (res.plotter && latestStateMsg && latestStateMsg.telemetry) {
+              latestStateMsg.telemetry.plotter = res.plotter;
+              if (activeTab === 'route') renderRouteTab(latestStateMsg.telemetry);
+            }
           }
         }
       });
+
+      /* === SURFACE NAV & ROUTE PLOTTER LISTENERS === */
+      function syncPlotFormFields(t) {
+        const modeSel = document.getElementById('plotFormMode');
+        const mode = modeSel ? modeSel.value : 'neutron';
+        const pill = document.getElementById('plotFormModePill');
+        if (pill) pill.textContent = String(mode).toUpperCase();
+        document.querySelectorAll('#routePlotFormDetails [data-plot-modes]').forEach((el) => {
+          const modes = String(el.getAttribute('data-plot-modes') || '').split(',');
+          el.classList.toggle('hidden', !modes.includes(mode));
+        });
+        const srcEl = document.getElementById('plotFormSource');
+        if (srcEl && !plotFormDirty.has('source') && t && t.star_system && t.star_system !== 'Unknown') {
+          srcEl.value = t.star_system;
+        }
+        const jrEl = document.getElementById('plotFormJumpRange');
+        if (jrEl && !plotFormDirty.has('jump_range') && t && typeof t.max_jump_range === 'number' && t.max_jump_range > 0) {
+          jrEl.value = Number(t.max_jump_range).toFixed(1);
+        }
+        const capEl = document.getElementById('plotFormCargoCap');
+        if (capEl && !plotFormDirty.has('cargo_cap') && t && typeof t.cargo_capacity === 'number' && t.cargo_capacity > 0) {
+          capEl.value = String(t.cargo_capacity);
+        }
+        const fcEl = document.getElementById('plotFormCarrierFuel');
+        if (fcEl && !plotFormDirty.has('carrier_fuel') && t && t.ed_carrier && typeof t.ed_carrier.fuel_level === 'number') {
+          fcEl.value = String(t.ed_carrier.fuel_level);
+        }
+      }
+
+      document.getElementById('surfaceNavDetails')?.addEventListener('toggle', (e) => {
+        if (e.isTrusted) snavUserToggled = true;
+      });
+
+      document.getElementById('btnSnavSetWp')?.addEventListener('click', () => {
+        const latVal = document.getElementById('snavLatInput')?.value;
+        const lonVal = document.getElementById('snavLonInput')?.value;
+        const lblVal = document.getElementById('snavLabelInput')?.value || '';
+        postAction('extension_action', {
+          ext_action: 'set_surface_waypoint',
+          data: { lat: latVal, lon: lonVal, label: lblVal },
+        });
+      });
+
+      document.getElementById('btnSnavClearWp')?.addEventListener('click', () => {
+        postAction('extension_action', { ext_action: 'clear_surface_waypoint', data: {} });
+      });
+
+      document.getElementById('plotFormMode')?.addEventListener('change', () => {
+        syncPlotFormFields((latestStateMsg && latestStateMsg.telemetry) || {});
+      });
+      [
+        ['plotFormSource', 'source'],
+        ['plotFormJumpRange', 'jump_range'],
+        ['plotFormCargoCap', 'cargo_cap'],
+        ['plotFormCarrierFuel', 'carrier_fuel'],
+      ].forEach(([elId, key]) => {
+        document.getElementById(elId)?.addEventListener('input', () => plotFormDirty.add(key));
+      });
+
+      document.getElementById('btnPlotFormSubmit')?.addEventListener('click', () => {
+        const mode = document.getElementById('plotFormMode')?.value || 'neutron';
+        const stEl = document.getElementById('plotFormStatus');
+        if (stEl) stEl.textContent = 'Plotting via Spansh...';
+        postAction('extension_action', {
+          ext_action: 'plot_spansh_route',
+          data: {
+            route_type: mode,
+            source: document.getElementById('plotFormSource')?.value || '',
+            destination: document.getElementById('plotFormDest')?.value || '',
+            jump_range: document.getElementById('plotFormJumpRange')?.value || null,
+            cargo_capacity: document.getElementById('plotFormCargoCap')?.value || null,
+            max_hops: document.getElementById('plotFormMaxHops')?.value || 5,
+            tritium_fuel: document.getElementById('plotFormCarrierFuel')?.value || 1000,
+            capacity_used: document.getElementById('plotFormCarrierCapUsed')?.value || 1000,
+            radius: document.getElementById('plotFormRadius')?.value || 25,
+            min_value: document.getElementById('plotFormMinVal')?.value || 500000,
+          },
+        });
+      });
+
+      document.getElementById('btnPlotFormClear')?.addEventListener('click', () => {
+        const mode = document.getElementById('plotFormMode')?.value || '';
+        postAction('extension_action', {
+          ext_action: 'clear_active_route',
+          data: { route_type: mode },
+        });
+      });
+      /* === END SURFACE NAV & ROUTE PLOTTER LISTENERS === */
 
       document.getElementById('chkAutoSwitchTabs')?.addEventListener('change', (e) => {
         autoSwitchEnabled = Boolean(e.target && e.target.checked);

@@ -29,12 +29,14 @@ logger = get_logger("ElitePlotter")
 SPANSH_BASE_URL = "https://spansh.co.uk/api"
 KGBFOAM_CLASSES = {"K", "G", "B", "F", "O", "A", "M"}
 DEFAULT_XENO_MIN_PAYOUT_CR = 7_000_000
-VALID_ROUTE_TYPES = ("neutron", "cargo", "xeno")
+VALID_ROUTE_TYPES = ("neutron", "cargo", "xeno", "carrier", "riches")
 VALID_CARGO_FILTERS = ("ports_only", "ports_and_settlements", "settlements_only")
 ROUTE_LABELS = {
     "neutron": "Neutron Superhighway",
     "cargo": "Cargo Vector",
     "xeno": "Xeno-Survey",
+    "carrier": "Fleet Carrier Router",
+    "riches": "Road to Riches",
 }
 
 _ELITE_GAME_IDS = {"elite_dangerous", "elite_dangerous_64"}
@@ -104,7 +106,8 @@ def _default_spansh_http(
             req_url = f"{url}?{qs}"
     elif m_up == "POST" and data is not None:
         encoded = urllib.parse.urlencode(
-            [(k, int(v) if isinstance(v, bool) else v) for k, v in data.items() if v is not None and v != ""]
+            [(k, int(v) if isinstance(v, bool) else v) for k, v in data.items() if v is not None and v != ""],
+            doseq=True,
         )
         body_bytes = encoded.encode("utf-8")
         headers["Content-Type"] = "application/x-www-form-urlencoded"
@@ -226,7 +229,7 @@ class ElitePlotterManager:
         return {
             "active_route_type": None,
             "ui_state": {
-                "collapsed": {"neutron": False, "cargo": False, "xeno": False},
+                "collapsed": {"neutron": False, "cargo": False, "xeno": False, "carrier": False, "riches": False},
                 "cargo_facility_filter": "ports_and_settlements",
                 "xeno_high_payout_only": True,
                 "xeno_min_payout_cr": DEFAULT_XENO_MIN_PAYOUT_CR,
@@ -248,6 +251,8 @@ class ElitePlotterManager:
                 "neutron": None,
                 "cargo": None,
                 "xeno": None,
+                "carrier": None,
+                "riches": None,
             },
         }
 
@@ -1109,6 +1114,303 @@ class ElitePlotterManager:
             "route": route_obj,
         }
 
+    # --- Plotter 4: Fleet Carrier Router ---
+
+    def plot_carrier_route(
+        self,
+        destination: str,
+        source: Optional[str] = None,
+        capacity_used: int = 1000,
+        calculate_starting_fuel: bool = True,
+        tritium_fuel: int = 1000,
+        set_active: bool = True,
+    ) -> Dict[str, Any]:
+        dest_clean = str(destination or "").strip()
+        if not dest_clean:
+            return {"success": False, "error": "Destination star system is required."}
+
+        with self._lock:
+            tel = dict(self._state["telemetry"])
+        src_clean = str(source or tel.get("star_system") or "").strip()
+        if not src_clean and isinstance(tel.get("star_pos"), list) and len(tel["star_pos"]) == 3:
+            src_clean = self.resolve_nearest_system(tel["star_pos"]) or ""
+        if not src_clean:
+            return {"success": False, "error": "Current star system is unknown; please provide a source system."}
+
+        cap_used = max(0, int(capacity_used if capacity_used is not None else 1000))
+        trit_fuel = max(0, int(tritium_fuel if tritium_fuel is not None else 1000))
+        calc_start = bool(calculate_starting_fuel)
+
+        params = {
+            "source": src_clean,
+            "destinations": [dest_clean],
+            "capacity_used": cap_used,
+            "calculate_starting_fuel": 1 if calc_start else 0,
+            "tritium_fuel": trit_fuel,
+        }
+        try:
+            result, resolved_source = self._query_spansh_with_nearest_fallback(
+                "fleetcarrier/route",
+                params,
+                source_param_key="source",
+            )
+        except Exception as exc:
+            return {"success": False, "error": f"Spansh Fleet Carrier Plotter error: {exc}"}
+
+        raw_jumps = (
+            result.get("jumps")
+            or result.get("route")
+            or result.get("result")
+            or []
+        )
+        if not isinstance(raw_jumps, list) or not raw_jumps:
+            return {"success": False, "error": "Spansh returned no jumps for that Fleet Carrier route."}
+
+        cur_sys_low = str(tel.get("star_system") or resolved_source).strip().lower()
+        hops: List[Dict[str, Any]] = []
+        total_tritium_used = 0
+        restock_stops = 0
+        total_dist = 0.0
+
+        for j in raw_jumps:
+            if isinstance(j, dict):
+                total_dist += float(j.get("distance") or 0.0)
+        if isinstance(result.get("distance"), (int, float)) and float(result["distance"]) > 0:
+            total_dist = float(result["distance"])
+
+        cum_dist = 0.0
+        for idx, j in enumerate(raw_jumps):
+            if not isinstance(j, dict):
+                continue
+            sys_name = str(j.get("name") or j.get("system") or "").strip()
+            dist_ly = round(float(j.get("distance") or 0.0), 2)
+            cum_dist += dist_ly
+            rem_ly = j.get("distance_to_destination")
+            if rem_ly is None:
+                rem_ly = max(0.0, total_dist - cum_dist)
+            rem_ly = round(float(rem_ly), 2)
+            fuel_used = int(round(float(j.get("fuel_used") or 0)))
+            fuel_tank = j.get("fuel_in_tank")
+            fuel_tank_val = int(round(float(fuel_tank))) if isinstance(fuel_tank, (int, float)) else None
+            trit_market = int(j.get("tritium_in_market") or 0)
+            restock_flag = bool(j.get("restock_tritium") or j.get("must_restock") or trit_market > 0)
+            has_icy_ring = bool(j.get("has_icy_ring") or j.get("icy_ring"))
+
+            total_tritium_used += fuel_used
+            if restock_flag:
+                restock_stops += 1
+
+            status = "pending"
+            if idx == 0 and sys_name.lower() == cur_sys_low:
+                status = "completed"
+
+            hops.append({
+                "index": len(hops) + 1,
+                "system": sys_name,
+                "status": status,
+                "distance_ly": dist_ly,
+                "remaining_ly": rem_ly,
+                "fuel_used": fuel_used,
+                "fuel_in_tank": fuel_tank_val,
+                "tritium_in_market": trit_market,
+                "restock_tritium": restock_flag,
+                "has_icy_ring": has_icy_ring,
+            })
+
+        route_obj = {
+            "route_type": "carrier",
+            "start_system": resolved_source or (hops[0]["system"] if hops else src_clean),
+            "destination_system": dest_clean,
+            "total_hops": len(hops),
+            "total_jumps": max(0, len(hops) - 1),
+            "total_distance_ly": round(total_dist, 2),
+            "remaining_ly": round(total_dist, 2),
+            "total_tritium_used": total_tritium_used,
+            "restock_stops": restock_stops,
+            "starting_tritium_fuel": trit_fuel,
+            "capacity_used": cap_used,
+            "query_params": params,
+            "updated_at": time.time(),
+            "hops": hops,
+        }
+        self._recompute_route_progress(route_obj)
+
+        copied_sys = None
+        with self._lock:
+            self._state["routes"]["carrier"] = route_obj
+            if set_active:
+                self._state["active_route_type"] = "carrier"
+            self._save_state()
+        if set_active:
+            copied_sys = self._push_hop_to_clipboard("carrier")
+
+        cur_hop = self._get_current_hop(route_obj)
+        return {
+            "success": True,
+            "route_type": "carrier",
+            "start_system": route_obj["start_system"],
+            "destination_system": route_obj["destination_system"],
+            "total_hops": len(hops),
+            "total_jumps": route_obj["total_jumps"],
+            "total_tritium_used": total_tritium_used,
+            "restock_stops": restock_stops,
+            "remaining_ly": route_obj["remaining_ly"],
+            "next_hop": cur_hop["system"] if cur_hop else None,
+            "clipboard_copied": bool(copied_sys),
+            "route": route_obj,
+        }
+
+    # --- Plotter 5: Road to Riches ---
+
+    def plot_road_to_riches(
+        self,
+        source: Optional[str] = None,
+        destination: Optional[str] = None,
+        jump_range: Optional[float] = None,
+        radius: int = 25,
+        max_results: int = 50,
+        min_value: int = 500_000,
+        use_mapping_value: bool = True,
+        max_ls: int = 5000,
+        set_active: bool = True,
+    ) -> Dict[str, Any]:
+        with self._lock:
+            tel = dict(self._state["telemetry"])
+        src_clean = str(source or tel.get("star_system") or "").strip()
+        if not src_clean and isinstance(tel.get("star_pos"), list) and len(tel["star_pos"]) == 3:
+            src_clean = self.resolve_nearest_system(tel["star_pos"]) or ""
+        if not src_clean:
+            return {"success": False, "error": "Current star system is unknown; please provide a source system."}
+
+        dest_clean = str(destination or "").strip()
+        rng = float(jump_range or tel.get("max_jump_range") or 35.0)
+        rad_ly = max(5, min(200, int(radius or 25)))
+        max_res = max(1, min(200, int(max_results or 50)))
+        min_val = max(0, int(min_value if min_value is not None else 500_000))
+        max_arr_ls = max(0, int(max_ls if max_ls is not None else 5000))
+
+        params: Dict[str, Any] = {
+            "from": src_clean,
+            "range": round(rng, 2),
+            "radius": rad_ly,
+            "max_results": max_res,
+            "min_value": min_val,
+            "use_mapping_value": 1 if use_mapping_value else 0,
+            "max_distance": max_arr_ls,
+        }
+        if dest_clean:
+            params["to"] = dest_clean
+        else:
+            params["loop"] = 1
+
+        try:
+            result, resolved_source = self._query_spansh_with_nearest_fallback(
+                "riches/route",
+                params,
+                source_param_key="from",
+            )
+        except Exception as exc:
+            return {"success": False, "error": f"Spansh Road to Riches error: {exc}"}
+
+        if isinstance(result, list):
+            raw_items = result
+        elif isinstance(result, dict):
+            raw_items = (
+                result.get("result")
+                if isinstance(result.get("result"), list)
+                else (result.get("systems") or result.get("jumps") or [])
+            )
+        else:
+            raw_items = []
+        if not isinstance(raw_items, list) or not raw_items:
+            return {"success": False, "error": "Spansh returned no systems for Road to Riches."}
+
+        cur_sys_low = str(tel.get("star_system") or resolved_source).strip().lower()
+        hops: List[Dict[str, Any]] = []
+        est_total_value = 0
+
+        for idx, item in enumerate(raw_items):
+            if not isinstance(item, dict):
+                continue
+            sys_name = str(item.get("name") or item.get("system") or "").strip()
+            if not sys_name:
+                continue
+            jumps_step = int(item.get("jumps") or (0 if idx == 0 else 1))
+            dist_ly = round(float(item.get("distance") or 0.0), 2)
+
+            bodies_out: List[Dict[str, Any]] = []
+            sys_val = 0
+            for b in (item.get("bodies") or []):
+                if not isinstance(b, dict):
+                    continue
+                b_full = str(b.get("name") or b.get("body") or "").strip()
+                b_short = _short_body_name(b_full, sys_name)
+                scan_val = int(round(float(b.get("estimated_scan_value") or b.get("scan_value") or 0)))
+                map_val = int(round(float(b.get("estimated_mapping_value") or b.get("mapping_value") or 0)))
+                best_val = (map_val if (use_mapping_value and map_val > 0) else scan_val) or int(round(float(b.get("value") or 0)))
+                sys_val += best_val
+                bodies_out.append({
+                    "name": b_full,
+                    "short_name": b_short,
+                    "subtype": str(b.get("subtype") or b.get("type") or "").strip(),
+                    "distance_ls": round(float(b.get("distance_to_arrival") or b.get("distance") or 0.0), 1),
+                    "scan_value": scan_val,
+                    "mapping_value": map_val,
+                    "value": best_val,
+                })
+
+            est_total_value += sys_val
+            status = "pending"
+            if idx == 0 and sys_name.lower() == cur_sys_low and not bodies_out:
+                status = "completed"
+
+            hops.append({
+                "index": len(hops) + 1,
+                "system": sys_name,
+                "status": status,
+                "jumps_to_next": jumps_step,
+                "distance_ly": dist_ly,
+                "bodies": bodies_out,
+                "est_system_value": sys_val,
+            })
+
+        if not hops:
+            return {"success": False, "error": "Spansh returned no valid Road to Riches hops."}
+
+        route_obj = {
+            "route_type": "riches",
+            "start_system": resolved_source or hops[0]["system"],
+            "destination_system": dest_clean or f"Loop ({hops[-1]['system']})",
+            "total_hops": len(hops),
+            "est_total_value": est_total_value,
+            "query_params": params,
+            "updated_at": time.time(),
+            "hops": hops,
+        }
+        self._recompute_route_progress(route_obj)
+
+        copied_sys = None
+        with self._lock:
+            self._state["routes"]["riches"] = route_obj
+            if set_active:
+                self._state["active_route_type"] = "riches"
+            self._save_state()
+        if set_active:
+            copied_sys = self._push_hop_to_clipboard("riches")
+
+        cur_hop = self._get_current_hop(route_obj)
+        return {
+            "success": True,
+            "route_type": "riches",
+            "start_system": route_obj["start_system"],
+            "destination_system": route_obj["destination_system"],
+            "total_hops": len(hops),
+            "est_total_value": est_total_value,
+            "next_hop": cur_hop["system"] if cur_hop else None,
+            "clipboard_copied": bool(copied_sys),
+            "route": route_obj,
+        }
+
     # --- Journal Event Auto-Advance ---
 
     def handle_journal_event(
@@ -1155,6 +1457,40 @@ class ElitePlotterManager:
                         self._recompute_route_progress(n_route)
                         changed = True
                         advanced_types.append("neutron")
+
+                # Advance Fleet Carrier Router on matching CarrierJump / Location arrival
+                if ev_name in ("CarrierJump", "Location") and ev_sys:
+                    fc_route = self._state["routes"].get("carrier")
+                    if isinstance(fc_route, dict) and fc_route.get("hops"):
+                        ev_sys_low = ev_sys.lower()
+                        matched_idx = None
+                        for idx, h in enumerate(fc_route["hops"]):
+                            if str(h.get("system") or "").strip().lower() == ev_sys_low and h.get("status") != "completed":
+                                matched_idx = idx
+                                break
+                        if matched_idx is not None:
+                            for i in range(matched_idx + 1):
+                                fc_route["hops"][i]["status"] = "completed"
+                            self._recompute_route_progress(fc_route)
+                            changed = True
+                            advanced_types.append("carrier")
+
+                # Advance Road to Riches on matching FSDJump / Location arrival
+                if ev_name in ("FSDJump", "Location") and ev_sys:
+                    r_route = self._state["routes"].get("riches")
+                    if isinstance(r_route, dict) and r_route.get("hops"):
+                        ev_sys_low = ev_sys.lower()
+                        matched_idx = None
+                        for idx, h in enumerate(r_route["hops"]):
+                            if str(h.get("system") or "").strip().lower() == ev_sys_low and h.get("status") != "completed":
+                                matched_idx = idx
+                                break
+                        if matched_idx is not None:
+                            for i in range(matched_idx + 1):
+                                r_route["hops"][i]["status"] = "completed"
+                            self._recompute_route_progress(r_route)
+                            changed = True
+                            advanced_types.append("riches")
 
             elif ev_name == "Docked":
                 tel["docked"] = True

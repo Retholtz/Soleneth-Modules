@@ -1055,6 +1055,72 @@
       border: 1px solid rgba(148, 163, 184, 0.16);
       font-size: 0.75rem;
     }
+    /* === SURFACE NAV & EXOBIO RADAR === */
+    .snav-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .snav-svg-box {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 6px;
+      border-radius: 10px;
+      background: var(--inset);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+    }
+    .snav-inputs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .anom-chip {
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.14);
+      color: var(--amber-bright);
+    }
+    .anom-chip.anom-high-g {
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--tone-crimson-text);
+    }
+    .anom-chip.anom-ring {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--cyan);
+    }
+    /* === END SURFACE NAV & EXOBIO RADAR === */
+    /* === ROUTE PLOTTER FORM === */
+    .plot-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .plot-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.68rem;
+      color: var(--dim);
+    }
+    .plot-field.full {
+      grid-column: 1 / -1;
+    }
+    .plot-input {
+      width: 100%;
+      background: var(--inset);
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.76rem;
+    }
+    /* === END ROUTE PLOTTER FORM === */
   </style>
 </head>
 <body>
@@ -1152,6 +1218,31 @@
     </section>
 
     <section id="pane-system" class="deck-pane hidden">
+      <!-- === SURFACE NAV & EXOBIO RADAR === -->
+      <details id="phoneSurfaceNavDetails" class="card phone-accordion">
+        <summary>
+          <span>🧭 Surface Nav &amp; Exobio Radar</span>
+          <span id="phoneSnavSummaryTag" style="font-size:0.68rem;color:var(--dim);">STANDBY</span>
+        </summary>
+        <div class="phone-acc-body snav-wrap">
+          <div id="phoneSnavPosLine" style="font-size:0.74rem;color:var(--dim);">Awaiting planetary surface telemetry…</div>
+          <div class="snav-svg-box">
+            <svg id="phoneSurfaceRadarSvg" viewBox="-120 -120 240 240" width="210" height="210" aria-label="Surface Bearing and Exobiology Radar"></svg>
+          </div>
+          <div id="phoneSnavReadout" style="font-size:0.74rem;color:var(--text);">No active surface waypoint or biological sample.</div>
+          <div class="snav-inputs">
+            <input type="number" step="any" id="phoneSnavLatInput" class="plot-input" placeholder="Lat °" aria-label="Waypoint Latitude" />
+            <input type="number" step="any" id="phoneSnavLonInput" class="plot-input" placeholder="Lon °" aria-label="Waypoint Longitude" />
+            <input type="text" id="phoneSnavLabelInput" class="plot-input" placeholder="Label" aria-label="Waypoint Label" />
+          </div>
+          <div class="route-actions">
+            <button type="button" class="btn-action primary" id="btnPhoneSnavSet">Set Waypoint</button>
+            <button type="button" class="btn-action" id="btnPhoneSnavClear">Clear</button>
+          </div>
+          <div id="phoneSnavStatusMsg" class="hidden" style="font-size:0.72rem;color:var(--cyan);"></div>
+        </div>
+      </details>
+      <!-- === END SURFACE NAV & EXOBIO RADAR === -->
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
           <span id="sysNameTitle" style="font-size:0.96rem;font-weight:800;color:var(--amber-bright);">—</span>
@@ -1182,7 +1273,72 @@
         <button type="button" class="route-pill active" data-route="neutron">Neutron</button>
         <button type="button" class="route-pill" data-route="cargo">Cargo Vector</button>
         <button type="button" class="route-pill" data-route="xeno">Xeno-Survey</button>
+        <button type="button" class="route-pill" data-route="carrier">Carrier</button>
+        <button type="button" class="route-pill" data-route="riches">Riches</button>
       </div>
+      <!-- === ROUTE PLOTTER FORM === -->
+      <details id="phoneRoutePlotFormDetails" class="card phone-accordion">
+        <summary>
+          <span>🛰️ Plot Spansh Route</span>
+          <span style="font-size:0.68rem;color:var(--dim);">Expand</span>
+        </summary>
+        <div class="phone-acc-body">
+          <div class="plot-form-grid">
+            <label class="plot-field full">
+              <span>Mode</span>
+              <select id="phonePlotModeSelect" class="plot-input">
+                <option value="neutron">Neutron Highway</option>
+                <option value="cargo">Cargo Vector</option>
+                <option value="xeno">Xeno-Survey (Exobiology)</option>
+                <option value="carrier">Fleet Carrier</option>
+                <option value="riches">Road to Riches</option>
+              </select>
+            </label>
+            <label class="plot-field">
+              <span>Source System</span>
+              <input type="text" id="phonePlotSourceInput" class="plot-input" placeholder="Current system" />
+            </label>
+            <label class="plot-field" data-plot-modes="neutron,xeno,carrier,riches">
+              <span>Destination</span>
+              <input type="text" id="phonePlotDestInput" class="plot-input" placeholder="Target (or blank for loop)" />
+            </label>
+            <label class="plot-field" data-plot-modes="neutron,cargo,xeno,riches">
+              <span>Jump Range (LY)</span>
+              <input type="number" step="0.1" id="phonePlotJumpInput" class="plot-input" placeholder="Ship LY" />
+            </label>
+            <label class="plot-field" data-plot-modes="cargo,xeno,riches">
+              <span>Radius / Max Ls</span>
+              <input type="number" step="1" id="phonePlotRadiusInput" class="plot-input" placeholder="50" />
+            </label>
+            <label class="plot-field" data-plot-modes="cargo,xeno,riches">
+              <span>Max Hops / Results</span>
+              <input type="number" step="1" id="phonePlotMaxHopsInput" class="plot-input" placeholder="30" />
+            </label>
+            <label class="plot-field" data-plot-modes="cargo">
+              <span>Cargo Capacity (t)</span>
+              <input type="number" step="1" id="phonePlotCargoInput" class="plot-input" placeholder="Ship cargo" />
+            </label>
+            <label class="plot-field" data-plot-modes="neutron,riches">
+              <span id="phonePlotExtraLabel">Efficiency (%)</span>
+              <input type="number" step="1" id="phonePlotExtraInput" class="plot-input" placeholder="60" />
+            </label>
+            <label class="plot-field hidden" data-plot-modes="carrier">
+              <span>Tritium Fuel (t)</span>
+              <input type="number" step="1" id="phonePlotTritiumInput" class="plot-input" placeholder="1000" />
+            </label>
+            <label class="plot-field hidden" data-plot-modes="carrier">
+              <span>Carrier Used Cap (t)</span>
+              <input type="number" step="1" id="phonePlotCapUsedInput" class="plot-input" placeholder="1000" />
+            </label>
+          </div>
+          <div class="route-actions">
+            <button type="button" class="btn-action primary" id="btnPhonePlotRoute">🚀 Plot Route</button>
+            <button type="button" class="btn-action" id="btnPhoneClearRoute">Clear Route</button>
+          </div>
+          <div id="phonePlotFormStatus" class="hidden" style="font-size:0.72rem;color:var(--cyan);"></div>
+        </div>
+      </details>
+      <!-- === END ROUTE PLOTTER FORM === -->
       <div id="routeNextCard" class="card"></div>
       <div id="routeSummary" style="font-size:0.76rem;color:var(--dim);padding:0 2px;"></div>
       <div id="routeHops" class="item-list"></div>
@@ -1341,6 +1497,9 @@
         bmSearch: '',
         autoSwitchEnabled: false,
         autoSwitchUserToggled: false,
+        snavUserToggled: false,
+        prevSnavActive: false,
+        plotFormDirty: new Set(),
         lastManualTabTs: 0,
         lastAutoTabSeq: null,
         prevAutoState: null,
@@ -1812,6 +1971,8 @@
 
       function renderRoute() {
         const tabData = deckState.latestMsg.tab_data || {};
+        const t = deckState.latestMsg.telemetry || {};
+        syncPhonePlotFormFields(t);
         const plotter = tabData.plotter || {};
         const routes = plotter.routes || {};
         if (plotter.active_route_type && !deckState.routeUserPicked && routes[plotter.active_route_type]) {
@@ -1828,6 +1989,7 @@
           if (nextCard) nextCard.innerHTML = '<div class="empty-state">No plotted route in this mode.</div>';
           if (sumEl) sumEl.textContent = '';
           if (hopsEl) hopsEl.innerHTML = '';
+          renderPhoneBookmarks();
           return;
         }
         const hops = route.hops;
@@ -1835,7 +1997,13 @@
         const nextHop = hops[curIdx] || null;
         const remHops = Math.max(0, hops.length - curIdx);
         const isActive = plotter.active_route_type === deckState.selectedRouteType;
-        if (sumEl) sumEl.textContent = `${remHops} / ${hops.length} hops remaining`;
+        let sumExtra = '';
+        if (deckState.selectedRouteType === 'carrier' && route.total_tritium_used != null) {
+          sumExtra = ` • ${Number(route.total_tritium_used).toLocaleString()}t Tritium`;
+        } else if (deckState.selectedRouteType === 'riches' && route.est_total_value != null) {
+          sumExtra = ` • ~${Math.round(Number(route.est_total_value) / 1e6)}M Cr`;
+        }
+        if (sumEl) sumEl.textContent = `${remHops} / ${hops.length} hops remaining${sumExtra}`;
 
         if (nextCard) {
           if (nextHop) {
@@ -1844,10 +2012,22 @@
             const starType = String(nextHop.star_type || '').trim().toLowerCase();
             const isNeutron = Boolean(nextHop.is_neutron || nextHop.neutron || starType === 'neutron' || starClass.toLowerCase().includes('neutron'));
             const starLbl = starClass || (isNeutron ? 'Neutron' : (starType && starType !== 'other' ? starType : ''));
+            const extraMeta = [];
+            if (deckState.selectedRouteType === 'carrier') {
+              if (nextHop.fuel_used != null) extraMeta.push(`${Number(nextHop.fuel_used)}t Trit`);
+              if (nextHop.fuel_in_tank != null) extraMeta.push(`Tank ${Number(nextHop.fuel_in_tank)}t`);
+              if (nextHop.restock_tritium) extraMeta.push('Restock');
+              if (nextHop.has_icy_ring) extraMeta.push('Icy Ring');
+            } else if (deckState.selectedRouteType === 'riches') {
+              const rBodies = Array.isArray(nextHop.bodies) ? nextHop.bodies : [];
+              if (rBodies.length) extraMeta.push(`${rBodies.length} target${rBodies.length > 1 ? 's' : ''}`);
+              if (nextHop.est_system_value != null) extraMeta.push(`~${Math.round(Number(nextHop.est_system_value) / 1000).toLocaleString()}k Cr`);
+            }
             const meta = [
               starLbl,
               nextHop.distance_ly != null ? `${Number(nextHop.distance_ly).toFixed(1)} ly` : '',
               nextHop.remaining_ly != null ? `${Number(nextHop.remaining_ly).toFixed(1)} ly rem` : '',
+              ...extraMeta,
             ].filter(Boolean).join(' • ');
             nextCard.innerHTML = `
               <div class="card-title" style="margin:0;">Next Waypoint ${isActive ? '• Active Route' : ''}</div>
@@ -1874,6 +2054,18 @@
         if (hopsEl) {
           setHtmlIfChanged(hopsEl, hops.map((h, idx) => {
             const cls = idx < curIdx ? 'passed' : idx === curIdx ? 'current' : '';
+            if (deckState.selectedRouteType === 'carrier') {
+              const dist = h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)} ly` : '';
+              const trit = h.fuel_used != null ? `${Number(h.fuel_used)}t` : '';
+              const badges = (h.restock_tritium ? ' ⛽' : '') + (h.has_icy_ring ? ' 🧊' : '');
+              return `<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}${esc(badges)}</span><span style="color:var(--dim);font-size:0.74rem;">${esc([trit, dist].filter(Boolean).join(' • '))}</span></div>`;
+            }
+            if (deckState.selectedRouteType === 'riches') {
+              const rBodies = Array.isArray(h.bodies) ? h.bodies : [];
+              const valStr = h.est_system_value != null ? `${Math.round(Number(h.est_system_value) / 1000).toLocaleString()}k Cr` : '';
+              const bTxt = rBodies.length ? `${rBodies.length}b` : '';
+              return `<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}</span><span style="color:var(--dim);font-size:0.74rem;">${esc([bTxt, valStr].filter(Boolean).join(' • '))}</span></div>`;
+            }
             const dist = h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)} ly` : '';
             const sc = String(h.star_class || '').trim();
             const isNeut = Boolean(h.is_neutron || h.neutron || String(h.star_type || '').toLowerCase() === 'neutron');
@@ -1884,6 +2076,48 @@
         }
         renderPhoneBookmarks();
       }
+
+      /* === ROUTE PLOTTER FORM === */
+      function updatePhonePlotFormVisibility() {
+        const modeSel = document.getElementById('phonePlotModeSelect');
+        if (!modeSel) return;
+        const mode = modeSel.value || 'neutron';
+        document.querySelectorAll('#phoneRoutePlotFormDetails [data-plot-modes]').forEach((el) => {
+          const allowed = String(el.getAttribute('data-plot-modes') || '').split(',');
+          el.classList.toggle('hidden', !allowed.includes(mode));
+        });
+        const extraLbl = document.getElementById('phonePlotExtraLabel');
+        const extraInp = document.getElementById('phonePlotExtraInput');
+        if (extraLbl && extraInp) {
+          if (mode === 'riches') {
+            extraLbl.textContent = 'Min Body Value (Cr)';
+            extraInp.placeholder = '500000';
+          } else {
+            extraLbl.textContent = 'Efficiency (%)';
+            extraInp.placeholder = '60';
+          }
+        }
+      }
+
+      function syncPhonePlotFormFields(t) {
+        const tel = t || {};
+        const setIfClean = (id, val) => {
+          const el = document.getElementById(id);
+          if (!el || deckState.plotFormDirty.has(id) || document.activeElement === el) return;
+          if (val != null && String(val).trim() !== '' && !el.value) el.value = String(val);
+        };
+        setIfClean('phonePlotSourceInput', tel.star_system || '');
+        if (Number(tel.cargo_capacity || 0) > 0) setIfClean('phonePlotCargoInput', tel.cargo_capacity);
+        const fc = tel.ed_carrier || {};
+        if (fc.fuel_level != null) setIfClean('phonePlotTritiumInput', fc.fuel_level);
+        if (fc.space_usage && typeof fc.space_usage === 'object') {
+          const u = fc.space_usage;
+          const capUsed = Number(u.cargo || 0) + Number(u.crew || 0) + Number(u.ship_packs || 0) + Number(u.module_packs || 0);
+          if (capUsed > 0) setIfClean('phonePlotCapUsedInput', capUsed);
+        }
+        updatePhonePlotFormVisibility();
+      }
+      /* === END ROUTE PLOTTER FORM === */
 
       function renderConstruction() {
         const listEl = document.getElementById('constructionList');
@@ -2010,9 +2244,15 @@
         const bioSp = Array.isArray(b.bio_species) ? b.bio_species : [];
         const mats = Array.isArray(b.materials) ? b.materials : [];
         const rings = Array.isArray(b.rings) ? b.rings : [];
+        const anomalies = Array.isArray(b.anomalies) ? b.anomalies : [];
         return `
           <div class="sys-inline-detail">
             <div class="kv-grid">${kv.map(([k, v]) => `<div class="kv-box"><div class="kv-k">${esc(k)}</div><div class="kv-v" style="font-size:0.78rem;">${esc(v)}</div></div>`).join('')}</div>
+            ${anomalies.length ? `<div class="sys-chips">${anomalies.map((a) => {
+              const txt = typeof a === 'string' ? a : String((a && (a.label || a.code)) || 'ANOMALY');
+              const cls = txt.includes('HIGH-G') ? 'anom-high-g' : (txt.includes('RING') ? 'anom-ring' : '');
+              return `<span class="anom-chip ${cls}">${esc(txt)}</span>`;
+            }).join('')}</div>` : ''}
             ${(Number(b.bio_signals || 0) > 0 || Number(b.geo_signals || 0) > 0) ? `<div><strong>Signals:</strong> ${Number(b.bio_signals || 0)} Bio • ${Number(b.geo_signals || 0)} Geo</div>` : ''}
             ${bioSp.length ? `<div class="sys-chips">${bioSp.map((sp) => `<span class="sys-chip" style="color:var(--tone-emerald-text);">🌱 ${esc(sp)}</span>`).join('')}</div>` : ''}
             ${mats.length ? `<div class="sys-chips">${mats.slice(0, 6).map((m) => `<span class="sys-chip">${esc(m.name)}: ${Number(m.pct).toFixed(1)}%</span>`).join('')}</div>` : ''}
@@ -2034,8 +2274,100 @@
           </div>`;
       }
 
+      /* === SURFACE NAV & EXOBIO RADAR === */
+      let _progPhoneSnavToggle = false;
+      function renderPhoneSurfaceNav(t) {
+        const snav = (t && t.ed_surface_nav) || {};
+        const detEl = document.getElementById('phoneSurfaceNavDetails');
+        const tagEl = document.getElementById('phoneSnavSummaryTag');
+        const posEl = document.getElementById('phoneSnavPosLine');
+        const svgEl = document.getElementById('phoneSurfaceRadarSvg');
+        const readEl = document.getElementById('phoneSnavReadout');
+        const hasSurface = Boolean(snav.active_surface);
+        const wp = snav.waypoint || null;
+        const radar = snav.radar || null;
+        const shouldAutoOpen = hasSurface || Boolean(wp) || Boolean(radar && Number(radar.samples_done || 0) > 0);
+        if (detEl && !deckState.snavUserToggled && shouldAutoOpen && !deckState.prevSnavActive) {
+          _progPhoneSnavToggle = true;
+          detEl.open = true;
+          _progPhoneSnavToggle = false;
+        }
+        deckState.prevSnavActive = shouldAutoOpen;
+        if (tagEl) {
+          tagEl.textContent = wp ? (wp.arrived ? 'ARRIVED' : `${wp.bearing_deg != null ? wp.bearing_deg + '°' : 'WAYPOINT'}`) : (radar && radar.species ? `BIO ${radar.samples_done}/3` : (hasSurface ? 'ACTIVE' : 'STANDBY'));
+        }
+        if (posEl) {
+          if (hasSurface) {
+            const hdgStr = snav.heading != null ? ` • HDG ${Math.round(Number(snav.heading))}°` : '';
+            const altStr = snav.altitude != null ? ` • ALT ${Math.round(Number(snav.altitude)).toLocaleString()}m` : '';
+            posEl.textContent = `${snav.body ? snav.body + ' • ' : ''}${Number(snav.lat).toFixed(4)}°, ${Number(snav.lon).toFixed(4)}°${hdgStr}${altStr}`;
+          } else {
+            posEl.textContent = snav.body ? `${snav.body} • In orbit / awaiting surface coordinates` : 'Awaiting planetary surface telemetry…';
+          }
+        }
+        if (readEl) {
+          const parts = [];
+          if (wp) {
+            const distTxt = wp.distance_m != null ? (wp.distance_m >= 1000 ? `${(wp.distance_m / 1000).toFixed(2)} km` : `${Math.round(wp.distance_m)} m`) : '—';
+            const turnTxt = wp.turn_delta_deg != null ? ` • Turn ${wp.turn_delta_deg >= 0 ? 'R ' + wp.turn_delta_deg : 'L ' + Math.abs(wp.turn_delta_deg)}°` : '';
+            parts.push(`📍 <strong>${esc(wp.label || 'Waypoint')}</strong>: ${distTxt}${wp.bearing_deg != null ? ` @ ${wp.bearing_deg}°` : ''}${turnTxt}${wp.arrived ? ' ✅ ARRIVED' : ''}`);
+          }
+          if (radar && radar.species) {
+            const minD = Number(radar.min_distance_m || 500);
+            const statTxt = radar.clear_of_all ? '<span style="color:var(--tone-emerald-text);font-weight:700;">CLEAR TO SAMPLE</span>' : `Need ≥ ${Math.round(minD)}m`;
+            parts.push(`🧬 ${esc(radar.display_name || radar.species)} (${radar.samples_done || 0}/3): ${statTxt}`);
+          }
+          readEl.innerHTML = parts.length ? parts.join('<br/>') : 'No active surface waypoint or biological sample.';
+        }
+        if (svgEl) {
+          const minR = Number((radar && radar.min_distance_m) || 500);
+          const pts = (radar && Array.isArray(radar.points)) ? radar.points : [];
+          let maxRange = Math.max(minR * 1.25, 600);
+          pts.forEach((p) => {
+            const d = Math.hypot(Number(p.dx_m || 0), Number(p.dy_m || 0));
+            if (d * 1.15 > maxRange) maxRange = d * 1.15;
+          });
+          const scale = 96 / maxRange;
+          const ringR = (minR * scale).toFixed(1);
+          const svgParts = [
+            '<circle cx="0" cy="0" r="96" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>',
+            '<circle cx="0" cy="0" r="48" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="1"/>',
+            '<line x1="-96" y1="0" x2="96" y2="0" stroke="rgba(148,163,184,0.12)" stroke-width="1"/>',
+            '<line x1="0" y1="-96" x2="0" y2="96" stroke="rgba(148,163,184,0.12)" stroke-width="1"/>',
+            '<text x="0" y="-102" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="700">N</text>',
+          ];
+          if (radar && radar.species) {
+            svgParts.push(`<circle cx="0" cy="0" r="${ringR}" fill="none" stroke="${radar.clear_of_all ? '#10b981' : '#f59e0b'}" stroke-width="1.5" stroke-dasharray="4 3"/>`);
+          }
+          pts.forEach((p) => {
+            const sx = (Number(p.dx_m || 0) * scale).toFixed(1);
+            const sy = (-Number(p.dy_m || 0) * scale).toFixed(1);
+            const col = p.cleared ? '#10b981' : '#ef4444';
+            svgParts.push(`<circle cx="${sx}" cy="${sy}" r="5" fill="${col}" stroke="#0f172a" stroke-width="1"/>`);
+            svgParts.push(`<text x="${Number(sx) + 7}" y="${Number(sy) + 3}" fill="${col}" font-size="9" font-weight="700">#${Number(p.idx || 1)}</text>`);
+          });
+          if (wp && wp.bearing_deg != null) {
+            const brgRad = (Number(wp.bearing_deg) * Math.PI) / 180;
+            const wx = (Math.sin(brgRad) * 86).toFixed(1);
+            const wy = (-Math.cos(brgRad) * 86).toFixed(1);
+            svgParts.push(`<line x1="0" y1="0" x2="${wx}" y2="${wy}" stroke="#f59e0b" stroke-width="2"/>`);
+            svgParts.push(`<circle cx="${wx}" cy="${wy}" r="4.5" fill="#fbbf24"/>`);
+          }
+          if (snav.heading != null) {
+            const hRad = (Number(snav.heading) * Math.PI) / 180;
+            const hx = (Math.sin(hRad) * 28).toFixed(1);
+            const hy = (-Math.cos(hRad) * 28).toFixed(1);
+            svgParts.push(`<line x1="0" y1="0" x2="${hx}" y2="${hy}" stroke="#38bdf8" stroke-width="2.5"/>`);
+          }
+          svgParts.push('<circle cx="0" cy="0" r="3.5" fill="#f8fafc"/>');
+          svgEl.innerHTML = svgParts.join('');
+        }
+      }
+      /* === END SURFACE NAV & EXOBIO RADAR === */
+
       function renderSystemPane() {
         const t = deckState.latestMsg.telemetry || {};
+        renderPhoneSurfaceNav(t);
         const intel = t.system_intel || {};
         const info = intel.system_info || {};
         const bodies = Array.isArray(intel.bodies) ? intel.bodies : [];
@@ -2110,6 +2442,8 @@
             const open = deckState.expandedSysId === b.id;
             const bioB = Number(b.bio_signals || 0) > 0 ? `<span class="sys-mini-tag bio">🌱${b.bio_signals}</span>` : '';
             const geoB = Number(b.geo_signals || 0) > 0 ? `<span class="sys-mini-tag geo">🌋${b.geo_signals}</span>` : '';
+            const anomList = Array.isArray(b.anomalies) ? b.anomalies : [];
+            const anomB = anomList.length ? `<span class="anom-chip ${anomList.some((a) => String(typeof a === 'string' ? a : (a && (a.code || a.label)) || '').includes('HIGH-G')) ? 'anom-high-g' : ''}">⚠${anomList.length}</span>` : '';
             const landB = b.landable ? '<span class="sys-mini-tag">🛬</span>' : '';
             const distStr = b.distance_ls != null ? `${Math.round(Number(b.distance_ls)).toLocaleString()} Ls` : '';
             htmlParts.push(`
@@ -2118,7 +2452,7 @@
                   ${icon} <strong>${esc(b.name || '')}</strong> <span style="font-size:0.7rem;color:var(--dim);">${esc(b.spectral_class || b.subtype || '')}</span>
                 </span>
                 <span style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">
-                  ${landB}${bioB}${geoB}
+                  ${anomB}${landB}${bioB}${geoB}
                   <span style="font-size:0.72rem;color:var(--dim);">${esc(distStr)}</span>
                 </span>
               </button>${open ? renderPhoneBodyDetail(b) : ''}`);
@@ -2543,6 +2877,77 @@
         });
       }
 
+      /* === SURFACE NAV & EXOBIO RADAR === */
+      document.getElementById('phoneSurfaceNavDetails')?.addEventListener('toggle', () => {
+        if (!_progPhoneSnavToggle) deckState.snavUserToggled = true;
+      });
+      document.getElementById('btnPhoneSnavSet')?.addEventListener('click', () => {
+        const lat = Number(document.getElementById('phoneSnavLatInput')?.value);
+        const lon = Number(document.getElementById('phoneSnavLonInput')?.value);
+        const label = String(document.getElementById('phoneSnavLabelInput')?.value || '').trim();
+        const stEl = document.getElementById('phoneSnavStatusMsg');
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+          if (stEl) { stEl.textContent = 'Enter valid numeric Lat & Lon.'; stEl.classList.remove('hidden'); }
+          return;
+        }
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        sendAction('extension_action', { game_id: gid, ext_action: 'set_surface_waypoint', data: { lat, lon, label } });
+      });
+      document.getElementById('btnPhoneSnavClear')?.addEventListener('click', () => {
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        sendAction('extension_action', { game_id: gid, ext_action: 'clear_surface_waypoint', data: {} });
+      });
+      /* === END SURFACE NAV & EXOBIO RADAR === */
+
+      /* === ROUTE PLOTTER FORM === */
+      document.getElementById('phonePlotModeSelect')?.addEventListener('change', () => {
+        updatePhonePlotFormVisibility();
+      });
+      ['phonePlotSourceInput', 'phonePlotDestInput', 'phonePlotJumpInput', 'phonePlotRadiusInput',
+        'phonePlotMaxHopsInput', 'phonePlotCargoInput', 'phonePlotExtraInput', 'phonePlotTritiumInput',
+        'phonePlotCapUsedInput'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('input', () => {
+          deckState.plotFormDirty.add(id);
+        });
+      });
+      document.getElementById('btnPhonePlotRoute')?.addEventListener('click', () => {
+        const mode = document.getElementById('phonePlotModeSelect')?.value || 'neutron';
+        const val = (id) => String(document.getElementById(id)?.value || '').trim();
+        const numOrNull = (id) => { const s = val(id); return s ? Number(s) : null; };
+        const payload = {
+          route_type: mode,
+          source: val('phonePlotSourceInput') || null,
+          destination: val('phonePlotDestInput') || null,
+          jump_range: numOrNull('phonePlotJumpInput'),
+        };
+        if (mode === 'neutron') {
+          payload.efficiency = numOrNull('phonePlotExtraInput') || 60;
+        } else if (mode === 'cargo') {
+          payload.max_hops = numOrNull('phonePlotMaxHopsInput') || 5;
+          payload.cargo_capacity = numOrNull('phonePlotCargoInput');
+          payload.max_ls = numOrNull('phonePlotRadiusInput') || 5000;
+        } else if (mode === 'xeno') {
+          payload.radius = numOrNull('phonePlotRadiusInput') || 50;
+          payload.max_systems = numOrNull('phonePlotMaxHopsInput') || 30;
+        } else if (mode === 'carrier') {
+          payload.tritium_fuel = numOrNull('phonePlotTritiumInput');
+          payload.capacity_used = numOrNull('phonePlotCapUsedInput');
+        } else if (mode === 'riches') {
+          payload.radius = numOrNull('phonePlotRadiusInput') || 25;
+          payload.max_results = numOrNull('phonePlotMaxHopsInput') || 50;
+          payload.min_value = numOrNull('phonePlotExtraInput') || 500000;
+        }
+        const stEl = document.getElementById('phonePlotFormStatus');
+        if (stEl) { stEl.textContent = 'Plotting via Spansh…'; stEl.classList.remove('hidden'); }
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        sendAction('extension_action', { game_id: gid, ext_action: 'plot_spansh_route', data: payload });
+      });
+      document.getElementById('btnPhoneClearRoute')?.addEventListener('click', () => {
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        sendAction('extension_action', { game_id: gid, ext_action: 'clear_active_route', data: { route_type: deckState.selectedRouteType } });
+      });
+      /* === END ROUTE PLOTTER FORM === */
+
       const btnPhoneShopView = document.getElementById('btnPhoneShopViewMode');
       if (btnPhoneShopView) {
         btnPhoneShopView.addEventListener('click', () => {
@@ -2761,6 +3166,32 @@
             if (bmSt) {
               bmSt.textContent = res.message || res.error || '';
               bmSt.classList.toggle('hidden', !bmSt.textContent);
+            }
+          } else if (extAct === 'set_surface_waypoint' || extAct === 'clear_surface_waypoint') {
+            if (res.ed_surface_nav) {
+              if (!deckState.latestMsg.telemetry) deckState.latestMsg.telemetry = {};
+              deckState.latestMsg.telemetry.ed_surface_nav = res.ed_surface_nav;
+              renderSystemPane();
+            }
+            const snavSt = document.getElementById('phoneSnavStatusMsg');
+            if (snavSt) {
+              snavSt.textContent = res.success ? (extAct === 'set_surface_waypoint' ? 'Waypoint set.' : 'Waypoint cleared.') : (res.error || 'Waypoint error.');
+              snavSt.classList.remove('hidden');
+            }
+          } else if (extAct === 'plot_spansh_route' || extAct === 'clear_active_route') {
+            if (res.plotter) {
+              if (!deckState.latestMsg.tab_data) deckState.latestMsg.tab_data = {};
+              deckState.latestMsg.tab_data.plotter = res.plotter;
+              if (res.success && res.route_type) {
+                deckState.routeUserPicked = true;
+                deckState.selectedRouteType = res.route_type;
+              }
+              renderRoute();
+            }
+            const pSt = document.getElementById('phonePlotFormStatus');
+            if (pSt) {
+              pSt.textContent = res.success ? (extAct === 'plot_spansh_route' ? `Route plotted (${res.total_hops || 0} hops).` : 'Route cleared.') : (res.error || 'Plot failed.');
+              pSt.classList.remove('hidden');
             }
           }
         }
