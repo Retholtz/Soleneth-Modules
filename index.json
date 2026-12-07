@@ -36,7 +36,10 @@
       "extension_sig_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/extension.sig.json",
       "extension_files": {
         "ambient_radio.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/ambient_radio.py",
+        "bgs_powerplay.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/bgs_powerplay.py",
+        "callouts.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/callouts.py",
         "eddn_sync.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/eddn_sync.py",
+        "engineering_shopping.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/engineering_shopping.py",
         "extension.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/extension.py",
         "journal_indexer.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/journal_indexer.py",
         "plotter.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/plotter.py",

@@ -3,12 +3,15 @@
   "module_id": "elite_dangerous",
   "algorithm": "ed25519",
   "files": {
-    "ambient_radio.py": "55022a69e6891657d4095aff321896060151f041c2ce8b22c1ddd94561e7ed7e",
+    "ambient_radio.py": "622a8f250d870891d6034c1e87e016814dae8ef84888cc0daf662d4c3c77079e",
+    "bgs_powerplay.py": "b05edcaa4d1599902c3baa8049804e95bcceea9b533baef77569b86b6b94bdec",
+    "callouts.py": "cb84386329af177a5198c88b7dc960cb176f5253c26d1e48a9c77cce4ae30fcf",
     "eddn_sync.py": "bc082d9785f11126c6378954ff71b634e006a4c935358178211ac8233853b239",
-    "extension.py": "70b9e37197f781639372454c9b240194b4572b0a33fd09fea835c7a3abdd9c47",
-    "journal_indexer.py": "d8e0fbb3a2f57be2b193d769318be65606106f92939f7b98956e2e46651fffb2",
+    "engineering_shopping.py": "14824d9a84fef33bb1c748eedc133c4f5a4271cf0e54aeb638148ace7f64867f",
+    "extension.py": "2ec09dcd03ae1ed02f0ccca23e831e57c9cd14957c2435061f7933a5f467f2c4",
+    "journal_indexer.py": "22431652d49c4a242eb792068bcbaddef2aed323d764fa890c385824e8617dc2",
     "plotter.py": "0f2fe378936c00f5763dea1eb9948b3174422b61943361086133984ef0bc256e",
     "system_intel.py": "2ad13a96eadb374bfb5293dd796ee1a483f68f38a993453d75962184c2ac8c0e"
   },
-  "signature": "zwqe7Y3fpauK42wNuNCthvOxEPfsfGTAWIKwtVLVqYp8JLUsmsGZXmDg86mM3N0M9EoGnAiDxwJyomeU/w9XDA=="
+  "signature": "1gFkdCfVKgAQkBUeJVBZZZyc+AFVd3DiD4Igqs1yMvCZxlAzFbJkbbaHNWASmixztYxFpqEBMz1tPLjdLuNeAg=="
 }

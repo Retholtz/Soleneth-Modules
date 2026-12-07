@@ -2491,6 +2491,22 @@
       "destination_name": {
         "path": "Destination.Name",
         "allow_none": true
+      },
+      "latitude": {
+        "path": "Latitude",
+        "allow_none": true
+      },
+      "longitude": {
+        "path": "Longitude",
+        "allow_none": true
+      },
+      "planet_radius": {
+        "path": "PlanetRadius",
+        "allow_none": true
+      },
+      "status_body_name": {
+        "path": "BodyName",
+        "allow_none": true
       }
     },
     "computed_ratios": {
@@ -3530,6 +3546,17 @@
     { "id": "plotter", "label": "Route Planner", "icon": "🗺️", "widget": "plotter", "source": "ed_plotter" },
     { "id": "projects", "label": "Construction", "icon": "🏗️", "widget": "projects", "source": "construction_sites" }
   ],
+  "panel_tab_aliases": {
+    "bgs": ["bgs_pp", "BGS & Powerplay"],
+    "bgs_pp": ["bgs_pp", "BGS & Powerplay"],
+    "powerplay": ["bgs_pp", "BGS & Powerplay"],
+    "power play": ["bgs_pp", "BGS & Powerplay"],
+    "factions": ["bgs_pp", "BGS & Powerplay"],
+    "shopping": ["shopping", "Shopping List"],
+    "wishlist": ["shopping", "Shopping List"],
+    "shopping list": ["shopping", "Shopping List"],
+    "cart": ["shopping", "Shopping List"]
+  },
   "companion_quick_controls": [
     {
       "id": "night_vision",

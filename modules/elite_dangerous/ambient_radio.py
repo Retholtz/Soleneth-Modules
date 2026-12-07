@@ -266,6 +266,30 @@ class AmbientRadioEngine:
                 self._next_timer_at[game_id] = ts + random.uniform(bounds[0], bounds[1])
 
     @staticmethod
+    def _is_settlement_type(station_type: str, station_name: str = "") -> bool:
+        st_type = str(station_type or "").strip().lower()
+        if not st_type:
+            return False
+        return (
+            "settlement" in st_type
+            or st_type in ("onfootsettlement", "planetarysettlement", "crateroutpost")
+        )
+
+    @classmethod
+    def format_speaker_label(cls, channel: str, sender: str, station_type: str = "") -> str:
+        name = str(sender or "").strip() or "Radio"
+        ch = str(channel or "").strip().lower()
+        if ch == "fleet_carrier":
+            return name if name.upper().startswith("FC - ") else f"FC - {name}"
+        if ch == "squadron_carrier":
+            return name if name.upper().startswith("SC - ") else f"SC - {name}"
+        if ch == "settlement" or (ch == "station" and cls._is_settlement_type(station_type, name)):
+            return name if name.lower().startswith("settlement - ") else f"Settlement - {name}"
+        if ch == "station":
+            return name if name.lower().startswith("station - ") else f"Station - {name}"
+        return name
+
+    @staticmethod
     def _is_settlement_or_station(station_type: str, station_name: str) -> bool:
         st_type = str(station_type or "").strip().lower()
         if st_type:
@@ -659,6 +683,7 @@ class AmbientRadioEngine:
         sender: str,
         channel: str,
         pace: str = "natural",
+        speaker_label: str = "",
     ) -> bool:
         if not text:
             return False
@@ -669,6 +694,21 @@ class AmbientRadioEngine:
         pcm = self._synthesize_pcm(text, voice_name, accent, pace)
         if not pcm:
             return False
+        resolved_label = (speaker_label or self.format_speaker_label(channel, sender)).strip()
+
+        def _emit_radio_chat_event() -> None:
+            eng = self.engine
+            if eng is not None and hasattr(eng, "notify"):
+                eng.notify("chat_event", {
+                    "type": "assistant",
+                    "agent_name": resolved_label,
+                    "speaker_name": resolved_label,
+                    "speaker_label": resolved_label,
+                    "channel": channel,
+                    "ambient_radio": True,
+                    "content": text,
+                })
+
         return self.tts_manager.enqueue_ambient(
             pcm,
             apply_bandpass=bandpass,
@@ -676,6 +716,7 @@ class AmbientRadioEngine:
             text=text,
             channel=channel,
             priority=PRIORITY_AMBIENT,
+            on_play_start=_emit_radio_chat_event,
         )
 
     # --- Telemetry Ingestion & Carrier Recognition ---
@@ -785,6 +826,18 @@ class AmbientRadioEngine:
                     last_map[st_name.lower()] = time.time()
             return {"action": "context_updated", "event": ev_low}
 
+        if ev_low == "approachsettlement":
+            st_name = _pick_field(raw_event, "Name", "StationName")
+            with self._lock:
+                if st_name:
+                    ctx["station_name"] = st_name
+                ctx["station_type"] = "OnFootSettlement"
+                if raw_event.get("MarketID") is not None:
+                    ctx["market_id"] = raw_event.get("MarketID")
+                ctx["at_station_instance"] = True
+                ctx["in_supercruise"] = False
+            return {"action": "context_updated", "event": ev_low}
+
         if ev_low in ("supercruiseexit", "dockinggranted", "docked"):
             st_name = _pick_field(raw_event, "StationName", "Body") or ctx.get("station_name", "")
             st_type = _pick_field(raw_event, "StationType", "BodyType") or ctx.get("station_type", "")
@@ -846,6 +899,7 @@ class AmbientRadioEngine:
             }
 
         speaker = self.select_carrier_speaker(game_id, roster_kind, telemetry_ctx=telemetry_ctx)
+        speaker_label = self.format_speaker_label(roster_kind, speaker["name"])
         prompt = self.build_carrier_storytelling_prompt(roster_kind, speaker, carrier_name, telemetry_ctx)
 
         def _deliver() -> Dict[str, Any]:
@@ -860,12 +914,14 @@ class AmbientRadioEngine:
                 sender=speaker["name"],
                 channel=roster_kind,
                 pace=speaker.get("voice_pace", "natural"),
+                speaker_label=speaker_label,
             )
             return {
                 "action": "carrier_welcome",
                 "roster_kind": roster_kind,
                 "carrier_name": carrier_name,
                 "speaker": speaker,
+                "speaker_label": speaker_label,
                 "prompt": prompt,
                 "line": line,
                 "queued": spoken,
@@ -873,7 +929,13 @@ class AmbientRadioEngine:
 
         if dispatch_async:
             threading.Thread(target=_deliver, daemon=True, name="CarrierWelcomeWorker").start()
-            return {"action": "carrier_welcome_scheduled", "roster_kind": roster_kind, "speaker": speaker, "prompt": prompt}
+            return {
+                "action": "carrier_welcome_scheduled",
+                "roster_kind": roster_kind,
+                "speaker": speaker,
+                "speaker_label": speaker_label,
+                "prompt": prompt,
+            }
         return _deliver()
 
     def trigger_ambient_tick(self, game_id: str, dispatch_async: bool = False) -> Optional[Dict[str, Any]]:
@@ -925,11 +987,15 @@ class AmbientRadioEngine:
                 voice_name = speaker["voice"]
                 accent = speaker["accent"]
                 pace = speaker.get("voice_pace", "natural")
+                emit_channel = carrier_kind
+                station_type_hint = ""
             else:
                 sender = ctx.get("station_name") or "Station Flight Control"
                 prompt = self.build_station_chatter_prompt(ctx)
                 voice_name, accent = self.tts_manager.voice_selector.select_voice(sender, allegiance=allegiance)
                 pace = "natural"
+                station_type_hint = ctx.get("station_type") or ""
+                emit_channel = "settlement" if self._is_settlement_type(station_type_hint, sender) else "station"
         else:
             vessel = self.traffic_buffer.pick_vessel() or self.synthesize_local_ship(ctx)
             sender = vessel.get("pilot_name") or "Nearby Traffic"
@@ -939,6 +1005,10 @@ class AmbientRadioEngine:
                 allegiance=vessel.get("faction") or allegiance,
             )
             pace = "natural"
+            emit_channel = "npc"
+            station_type_hint = ""
+
+        speaker_label = self.format_speaker_label(emit_channel, sender, station_type=station_type_hint)
 
         def _deliver() -> Dict[str, Any]:
             line = self._generate_radio_line(prompt, max_tokens=75)
@@ -950,12 +1020,15 @@ class AmbientRadioEngine:
                 voice_name=voice_name,
                 accent=accent,
                 sender=sender,
-                channel=mode,
+                channel=emit_channel,
                 pace=pace,
+                speaker_label=speaker_label,
             )
             return {
                 "action": f"{mode}_chatter",
                 "sender": sender,
+                "speaker_label": speaker_label,
+                "channel": emit_channel,
                 "voice": voice_name,
                 "accent": accent,
                 "prompt": prompt,
@@ -965,7 +1038,14 @@ class AmbientRadioEngine:
 
         if dispatch_async:
             threading.Thread(target=_deliver, daemon=True, name="AmbientRadioTickWorker").start()
-            return {"action": f"{mode}_scheduled", "sender": sender, "voice": voice_name, "accent": accent}
+            return {
+                "action": f"{mode}_scheduled",
+                "sender": sender,
+                "speaker_label": speaker_label,
+                "channel": emit_channel,
+                "voice": voice_name,
+                "accent": accent,
+            }
         return _deliver()
 
     def _timer_loop(self) -> None:

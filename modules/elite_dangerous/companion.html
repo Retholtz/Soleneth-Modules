@@ -780,13 +780,294 @@
       border: 1px solid rgba(148, 163, 184, 0.22);
       color: var(--text);
     }
+
+    /* Engineering Shopping Cart (Phone) */
+    .shop-controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .shop-bp-accordion {
+      background: var(--surface);
+      border: 1px solid rgba(245, 158, 11, 0.34);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .shop-bp-accordion > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .shop-bp-accordion > summary::-webkit-details-marker { display: none; }
+    .shop-bp-accordion[open] .proj-chev { transform: rotate(180deg); }
+    .shop-bp-idx {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: var(--tone-cyan-text);
+      margin-right: 5px;
+    }
+    .shop-bp-status {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .shop-bp-status.ok {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: var(--tone-emerald-text);
+    }
+    .shop-bp-status.short {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--amber-bright);
+    }
+    .shop-rm-btn {
+      background: rgba(248, 113, 113, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      border-radius: 6px;
+      color: var(--tone-crimson-text);
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      cursor: pointer;
+    }
+    .shop-mat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 7px;
+      background: var(--inset);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      font-size: 0.78rem;
+    }
+    .shop-mat-row.fulfilled { opacity: 0.65; }
+    .shop-count-pill {
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 0.71rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .shop-count-pill.ok {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: var(--tone-emerald-text);
+    }
+    .shop-count-pill.short {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: var(--tone-crimson-text);
+    }
+    .mat-grade-badge {
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: var(--dim);
+    }
+
+    /* BGS & Powerplay 2.0 (Phone) */
+    .pp-stance-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: var(--dim);
+      background: var(--inset);
+    }
+    .pp-stance-pill.friendly {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--tone-emerald-text);
+    }
+    .pp-stance-pill.hostile {
+      border-color: rgba(239, 68, 68, 0.6);
+      background: rgba(239, 68, 68, 0.18);
+      color: var(--tone-crimson-text);
+    }
+    .pp-stance-pill.contested {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--amber-bright);
+    }
+    .bgs-conflict-card {
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(239, 68, 68, 0.38);
+      background: rgba(239, 68, 68, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.78rem;
+    }
+    .bgs-faction-row {
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--inset);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.78rem;
+    }
+    .bgs-faction-row.controlling {
+      border-color: rgba(245, 158, 11, 0.52);
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .bgs-bar-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+    }
+    .bgs-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--amber-bright));
+    }
+    .bgs-state-tag {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.64rem;
+      font-weight: 700;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: var(--surface-2);
+      color: var(--dim);
+    }
+    .bgs-state-tag.conflict {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: var(--tone-crimson-text);
+      background: rgba(239, 68, 68, 0.14);
+    }
+    .bgs-state-tag.boom {
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--tone-emerald-text);
+      background: rgba(16, 185, 129, 0.14);
+    }
+    .auto-tab-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.68rem;
+      color: var(--dim);
+      cursor: pointer;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: var(--surface-2);
+      white-space: nowrap;
+      user-select: none;
+    }
+    .auto-tab-toggle input {
+      accent-color: var(--amber-bright);
+    }
+    .unsold-risk-pill {
+      margin-top: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: var(--inset);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.75rem;
+    }
+    .unsold-risk-pill.has-risk {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.11);
+    }
+    .market-match-banner {
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.13);
+      color: var(--tone-emerald-text);
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .commodity-row.market-match {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.10);
+    }
+    .phone-accordion > summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      user-select: none;
+    }
+    .phone-accordion > summary::-webkit-details-marker {
+      display: none;
+    }
+    .phone-acc-body {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .bm-select {
+      background: var(--inset);
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.74rem;
+    }
+    .bm-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--inset);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 0.75rem;
+    }
   </style>
 </head>
 <body>
   <header class="deck-header">
     <div class="deck-status-row">
       <div id="hdrSystem" class="deck-sys">STANDBY — MILKY WAY</div>
-      <div id="hdrShip" class="deck-ship-pill">—</div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+        <label class="auto-tab-toggle" title="Auto-switch tabs on Docked, Jump, Supercruise, Combat, Touchdown, or Disembark (pauses 45s after manual tap/swipe)">
+          <input type="checkbox" id="chkPhoneAutoSwitch" />
+          <span>Auto-Tab</span>
+        </label>
+        <div id="hdrShip" class="deck-ship-pill">—</div>
+      </div>
     </div>
     <nav class="subtab-strip" role="tablist" aria-label="Elite Dangerous Screens">
       <button type="button" class="subtab-btn active" data-subtab="controls">🎛️ Controls</button>
@@ -795,13 +1076,65 @@
       <button type="button" class="subtab-btn" data-subtab="system">🪐 System</button>
       <button type="button" class="subtab-btn" data-subtab="route">🗺️ Route</button>
       <button type="button" class="subtab-btn" data-subtab="construction">🏗️ Construction</button>
+      <button type="button" class="subtab-btn" data-subtab="shopping">🛒 Cart</button>
+      <button type="button" class="subtab-btn" data-subtab="bgs_pp">⚔️ BGS / PP</button>
     </nav>
   </header>
 
   <main class="deck-body">
     <section id="pane-controls" class="deck-pane"></section>
 
-    <section id="pane-ship" class="deck-pane hidden"></section>
+    <section id="pane-ship" class="deck-pane hidden">
+      <div id="phoneShipCoreWrap" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+      <details id="phoneShipCarrierDetails" class="card phone-accordion hidden">
+        <summary>
+          <span>🛸 Fleet Carrier</span>
+          <span id="phoneCarrierCallsignPill" class="sys-mini-tag">—</span>
+        </summary>
+        <div id="phoneCarrierBody" class="phone-acc-body">
+          <div class="empty-state">No Fleet Carrier indexed yet.</div>
+        </div>
+      </details>
+
+      <details id="phoneShipStoredModDetails" class="card phone-accordion">
+        <summary>
+          <span>🧰 Stored Modules</span>
+          <span id="phoneStoredModCountPill" class="sys-mini-tag">0</span>
+        </summary>
+        <div class="phone-acc-body">
+          <input id="phoneStoredModSearch" type="search" class="search-input" placeholder="Search stored modules, systems..." autocomplete="off" />
+          <div id="phoneStoredModList" class="item-list">
+            <div class="empty-state">No stored modules indexed yet.</div>
+          </div>
+        </div>
+      </details>
+
+      <details id="phoneShipRepDetails" class="card phone-accordion">
+        <summary>
+          <span>🎖️ Superpower Reputation</span>
+          <span class="sys-mini-tag">STANDING</span>
+        </summary>
+        <div id="phoneRepBody" class="phone-acc-body">
+          <div class="empty-state">No Reputation event indexed yet.</div>
+        </div>
+      </details>
+
+      <details id="phoneShipStatsDetails" class="card phone-accordion">
+        <summary>
+          <span>📊 Commander Career History</span>
+          <span id="phoneStatsSyncPill" class="sys-mini-tag">LOAD</span>
+        </summary>
+        <div class="phone-acc-body">
+          <div style="display:flex;justify-content:flex-end;">
+            <button type="button" id="btnPhoneRefreshStats" class="btn-sm">Refresh Stats</button>
+          </div>
+          <div id="phoneStatsBody">
+            <div class="empty-state">Expand to load Commander history.</div>
+          </div>
+        </div>
+      </details>
+    </section>
 
     <section id="pane-cargo" class="deck-pane hidden">
       <div class="card">
@@ -853,10 +1186,84 @@
       <div id="routeNextCard" class="card"></div>
       <div id="routeSummary" style="font-size:0.76rem;color:var(--dim);padding:0 2px;"></div>
       <div id="routeHops" class="item-list"></div>
+
+      <details id="phoneRouteBookmarksDetails" class="card phone-accordion">
+        <summary>
+          <span>🔖 Custom Bookmarks</span>
+          <span id="phoneBmCountPill" class="sys-mini-tag">0 SAVED</span>
+        </summary>
+        <div class="phone-acc-body">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <select id="phoneBmFolderFilter" class="bm-select" aria-label="Bookmark Folder">
+              <option value="all">All Folders</option>
+              <option value="Mining">Mining</option>
+              <option value="Exobiology">Exobiology</option>
+              <option value="Farming">Farming</option>
+              <option value="Trade">Trade</option>
+              <option value="Scenic">Scenic</option>
+              <option value="Settlements">Settlements</option>
+              <option value="Stations">Stations</option>
+              <option value="General">General</option>
+            </select>
+            <input id="phoneBmSearchInput" type="search" class="search-input" style="flex:1;min-width:120px;" placeholder="Search bookmarks..." autocomplete="off" />
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" id="btnPhoneBmSaveCurrent" class="btn-sm">📍 Bookmark Current</button>
+            <button type="button" id="btnPhoneBmRefresh" class="btn-sm">Refresh</button>
+          </div>
+          <div id="phoneBmStatusMsg" class="hidden" style="font-size:0.72rem;color:var(--tone-emerald-text);"></div>
+          <div id="phoneBmList" class="item-list">
+            <div class="empty-state">Expand to load saved bookmarks...</div>
+          </div>
+        </div>
+      </details>
     </section>
 
     <section id="pane-construction" class="deck-pane hidden">
+      <div id="phoneConstructionMarketBanner" class="market-match-banner hidden"></div>
       <div id="constructionList" class="item-list"></div>
+    </section>
+
+    <section id="pane-shopping" class="deck-pane hidden">
+      <div class="card">
+        <div class="shop-controls-row" style="margin-bottom:8px;">
+          <span class="card-title" style="margin:0;">Engineering Shopping Cart</span>
+          <span id="phoneShopSummaryPill" class="sys-mini-tag">0 PINNED</span>
+        </div>
+        <div class="shop-controls-row">
+          <button type="button" id="btnPhoneShopViewMode" class="btn-sm">View: By Blueprint</button>
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.74rem;color:var(--dim);cursor:pointer;">
+            <input type="checkbox" id="chkPhoneShopHideFulfilled" /> Hide Fulfilled
+          </label>
+          <button type="button" id="btnPhoneShopClearAll" class="shop-rm-btn">Clear All</button>
+        </div>
+      </div>
+      <div id="phoneShopList" class="item-list"></div>
+    </section>
+
+    <section id="pane-bgs_pp" class="deck-pane hidden">
+      <div class="card">
+        <div class="card-title">Powerplay 2.0 Pledge</div>
+        <div id="phonePpPledgeBody"><div class="empty-state">Not pledged to a Powerplay figure yet.</div></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <span class="card-title" style="margin:0;">System Powerplay</span>
+          <span id="phonePpStancePill" class="pp-stance-pill">Neutral</span>
+        </div>
+        <div id="phonePpSystemBody"><div class="empty-state">Jump or scan a system to load Powerplay telemetry.</div></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <div>
+            <span class="card-title" style="margin:0;">System BGS &amp; Conflicts</span>
+            <div id="phoneBgsSysName" style="font-size:0.72rem;color:var(--dim);">—</div>
+          </div>
+          <span id="phoneBgsTickPill" class="sys-mini-tag">BGS Tick: 14:00 UTC</span>
+        </div>
+        <div id="phoneBgsConflicts" class="item-list" style="margin-bottom:8px;"></div>
+        <div id="phoneBgsFactions" class="item-list"></div>
+      </div>
     </section>
   </main>
 
@@ -897,7 +1304,19 @@
         nav: 'system',
         navigation: 'system',
         construction: 'construction',
-        projects: 'construction'
+        projects: 'construction',
+        shopping: 'shopping',
+        cart: 'shopping',
+        blueprints: 'shopping',
+        wishlist: 'shopping',
+        traders: 'shopping',
+        engineering: 'shopping',
+        materials: 'shopping',
+        bgs_pp: 'bgs_pp',
+        bgs: 'bgs_pp',
+        powerplay: 'bgs_pp',
+        factions: 'bgs_pp',
+        pp: 'bgs_pp'
       };
 
       const deckState = {
@@ -905,12 +1324,35 @@
         selectedRouteType: 'neutron',
         cargoSearch: '',
         cargoSortByCount: true,
+        storedModSearch: '',
         sysFilter: 'all',
         sysSearch: '',
         expandedSysId: null,
         expandedProjectIds: new Set(),
+        expandedShopIds: new Set(),
+        shopExpandedSeeded: false,
+        shopHideFulfilled: false,
+        shopViewMode: 'blueprint',
+        historyStatsCache: null,
+        historyStatsRequested: false,
+        bookmarksCache: [],
+        bookmarksLoaded: false,
+        bmFolder: 'all',
+        bmSearch: '',
+        autoSwitchEnabled: false,
+        autoSwitchUserToggled: false,
+        lastManualTabTs: 0,
+        lastAutoTabSeq: null,
+        prevAutoState: null,
         latestMsg: { telemetry: {}, flags: {}, tab_data: {}, status: 'standby', game_id: 'elite_dangerous' }
       };
+
+      try {
+        const savedAuto = localStorage.getItem('soleneth.ed.autoTab.phone');
+        if (savedAuto === '1' || savedAuto === '0') {
+          deckState.autoSwitchEnabled = (savedAuto === '1');
+        }
+      } catch (_) {}
       const _lastRenderedHtml = new WeakMap();
 
       function setHtmlIfChanged(el, html) {
@@ -951,9 +1393,12 @@
         } catch (_) {}
       }
 
-      const SUBTAB_ORDER = ['controls', 'ship', 'cargo', 'system', 'route', 'construction'];
+      const SUBTAB_ORDER = ['controls', 'ship', 'cargo', 'system', 'route', 'construction', 'shopping', 'bgs_pp'];
 
-      function switchSubTab(rawTab) {
+      function switchSubTab(rawTab, opts) {
+        if (opts && opts.manual) {
+          deckState.lastManualTabTs = Date.now();
+        }
         const key = TAB_ALIASES[String(rawTab || '').trim().toLowerCase()] || 'controls';
         deckState.activeTab = key;
         let activePill = null;
@@ -973,6 +1418,12 @@
         });
         const bodyEl = document.querySelector('.deck-body');
         if (bodyEl) bodyEl.scrollTop = 0;
+        if (key === 'ship' && !deckState.historyStatsRequested) {
+          requestPhoneHistoryStats();
+        }
+        if (key === 'route' && !deckState.bookmarksLoaded) {
+          requestPhoneBookmarks();
+        }
         renderActiveTab();
       }
 
@@ -1095,9 +1546,99 @@
         }).join('');
       }
 
+      function formatCreditsShort(cr) {
+        const n = Math.max(0, Number(cr || 0));
+        if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B Cr`;
+        if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M Cr`;
+        if (n >= 1e3) return `${Math.round(n / 1e3).toLocaleString()}K Cr`;
+        return `${Math.round(n).toLocaleString()} Cr`;
+      }
+
+      function computeShipLoads(remainingTotal, cargoCapacity) {
+        const rem = Number(remainingTotal || 0);
+        const cap = Number(cargoCapacity || 0);
+        if (!Number.isFinite(cap) || cap <= 0) return null;
+        if (!Number.isFinite(rem) || rem <= 0) return 0;
+        return Math.ceil(rem / cap);
+      }
+
+      function requestPhoneHistoryStats() {
+        deckState.historyStatsRequested = true;
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        sendAction('extension_action', { game_id: gid, ext_action: 'get_commander_history_stats', data: {} });
+      }
+
+      function requestPhoneBookmarks() {
+        deckState.bookmarksLoaded = true;
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        sendAction('extension_action', {
+          game_id: gid,
+          ext_action: 'list_bookmarks',
+          data: { folder: deckState.bmFolder, search: deckState.bmSearch },
+        });
+      }
+
+      function renderPhoneStatsCard(stats, unsold) {
+        const body = document.getElementById('phoneStatsBody');
+        const pill = document.getElementById('phoneStatsSyncPill');
+        if (!body) return;
+        const s = stats && stats.success ? stats : null;
+        const u = unsold || (s ? s : {});
+        if (!s) {
+          setHtmlIfChanged(body, '<div class="empty-state">Tap Refresh Stats to load Commander history.</div>');
+          if (pill) pill.textContent = 'READY';
+          return;
+        }
+        if (pill) pill.textContent = `${Number(s.unique_systems || 0).toLocaleString()} SYS`;
+        const totalRisk = Number(u.unsold_total_cr ?? ((Number(u.unsold_exobio_cr || 0)) + (Number(u.unsold_carto_cr || 0))));
+        setHtmlIfChanged(body, `
+          <div class="kv-grid">
+            <div class="kv-box"><div class="kv-k">Total Jumps</div><div class="kv-v">${Number(s.total_jumps || 0).toLocaleString()}</div></div>
+            <div class="kv-box"><div class="kv-k">Distance</div><div class="kv-v">${Number(s.total_distance_ly || 0).toLocaleString()} ly</div></div>
+            <div class="kv-box"><div class="kv-k">Systems</div><div class="kv-v">${Number(s.unique_systems || 0).toLocaleString()}</div></div>
+            <div class="kv-box"><div class="kv-k">Stations</div><div class="kv-v">${Number(s.total_docks || 0).toLocaleString()}</div></div>
+            <div class="kv-box"><div class="kv-k">Bounties</div><div class="kv-v">${Number(s.total_bounties || 0).toLocaleString()} (${formatCreditsShort(s.total_bounty_credits || 0)})</div></div>
+            <div class="kv-box"><div class="kv-k">Exobio / Risk</div><div class="kv-v">${Number(s.exobiology_species || 0)} sp • ${formatCreditsShort(totalRisk)}</div></div>
+          </div>
+        `);
+      }
+
+      function renderPhoneBookmarks() {
+        const listEl = document.getElementById('phoneBmList');
+        const pillEl = document.getElementById('phoneBmCountPill');
+        if (!listEl) return;
+        const q = deckState.bmSearch.trim().toLowerCase();
+        const rows = (Array.isArray(deckState.bookmarksCache) ? deckState.bookmarksCache : []).filter((bm) => {
+          if (deckState.bmFolder !== 'all' && String(bm.folder || '').toLowerCase() !== deckState.bmFolder.toLowerCase()) {
+            return false;
+          }
+          if (!q) return true;
+          const blob = `${bm.name || ''} ${bm.system_name || ''} ${bm.body_or_station || ''} ${bm.folder || ''} ${bm.notes || ''}`.toLowerCase();
+          return blob.includes(q);
+        });
+        if (pillEl) pillEl.textContent = `${deckState.bookmarksCache.length} SAVED`;
+        const html = rows.length
+          ? rows.map((bm) => {
+              const loc = [bm.system_name, bm.body_or_station].filter(Boolean).join(' • ');
+              return `
+                <div class="bm-row">
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-weight:700;">${esc(bm.name || bm.system_name)} <span class="sys-mini-tag">${esc(bm.folder || 'General')}</span></div>
+                    <div style="font-size:0.70rem;color:var(--dim);">${esc(loc)}</div>
+                  </div>
+                  <div style="display:flex;gap:5px;flex-shrink:0;">
+                    <button type="button" class="btn-sm" data-phone-bm-plot="${Number(bm.id)}" data-phone-bm-sys="${esc(bm.system_name || '')}">Copy / Plot</button>
+                    <button type="button" class="shop-rm-btn" data-phone-bm-del="${Number(bm.id)}" title="Delete bookmark">✕</button>
+                  </div>
+                </div>`;
+            }).join('')
+          : '<div class="empty-state">No saved bookmarks match the current filter.</div>';
+        setHtmlIfChanged(listEl, html);
+      }
+
       function renderShip() {
-        const pane = document.getElementById('pane-ship');
-        if (!pane) return;
+        const coreWrap = document.getElementById('phoneShipCoreWrap');
+        if (!coreWrap) return;
         const t = deckState.latestMsg.telemetry || {};
         const f = deckState.latestMsg.flags || t.state_flags || {};
         const hullRaw = typeof t.hull_health === 'number' ? t.hull_health : null;
@@ -1134,7 +1675,10 @@
           `<span class="flag-chip ${warn ? 'warn' : ''} ${on ? 'active' : ''}">${esc(lbl)}</span>`
         ).join('');
 
-        pane.innerHTML = `
+        const unsold = t.unsold_data || {};
+        const unsoldTotal = Number(unsold.unsold_total_cr ?? ((Number(unsold.unsold_exobio_cr || 0)) + (Number(unsold.unsold_carto_cr || 0))));
+
+        setHtmlIfChanged(coreWrap, `
           <div class="card">
             <div class="card-title">Commander &amp; Vessel</div>
             <div class="kv-grid">
@@ -1142,6 +1686,10 @@
               <div class="kv-box"><div class="kv-k">Name</div><div class="kv-v">${esc(t.ship_name || '—')}</div></div>
               <div class="kv-box"><div class="kv-k">Pad Size</div><div class="kv-v">${esc(t.ship_pad_size || (t.needs_large_pad ? 'L' : '—'))}</div></div>
               <div class="kv-box"><div class="kv-k">Legal</div><div class="kv-v">${esc(t.legal_status || '—')}</div></div>
+            </div>
+            <div class="unsold-risk-pill ${unsoldTotal > 0 ? 'has-risk' : ''}">
+              <span style="color:var(--dim);text-transform:uppercase;font-size:0.66rem;font-weight:700;">Unsold Data at Risk</span>
+              <strong style="color:${unsoldTotal > 0 ? 'var(--amber-bright)' : 'inherit'};">${formatCreditsShort(unsoldTotal)} (Exo ${formatCreditsShort(unsold.unsold_exobio_cr || 0)} • Carto ${formatCreditsShort(unsold.unsold_carto_cr || 0)})</strong>
             </div>
           </div>
           <div class="card">
@@ -1163,7 +1711,78 @@
           <div class="card">
             <div class="card-title">Ship Status Flags</div>
             <div class="flag-chips">${indicators}</div>
-          </div>`;
+          </div>`);
+
+        // Fleet Carrier
+        const fcDetails = document.getElementById('phoneShipCarrierDetails');
+        const fcPill = document.getElementById('phoneCarrierCallsignPill');
+        const fcBody = document.getElementById('phoneCarrierBody');
+        const fc = t.ed_carrier && typeof t.ed_carrier === 'object' ? t.ed_carrier : null;
+        if (fcDetails) fcDetails.classList.toggle('hidden', !fc);
+        if (fc && fcBody) {
+          if (fcPill) fcPill.textContent = fc.callsign || 'CARRIER';
+          const spc = fc.space_usage || {};
+          const totCap = Number(spc.total_capacity || 0);
+          const freeSpc = Number(spc.free_space || 0);
+          const usedSpc = Math.max(0, totCap - freeSpc);
+          const usedPct = totCap > 0 ? Math.min(100, Math.round((usedSpc / totCap) * 100)) : 0;
+          setHtmlIfChanged(fcBody, `
+            <div class="kv-grid">
+              <div class="kv-box"><div class="kv-k">Carrier</div><div class="kv-v">${esc(fc.name || fc.callsign || '—')}</div></div>
+              <div class="kv-box"><div class="kv-k">System</div><div class="kv-v">${esc(fc.current_system || '—')}</div></div>
+              <div class="kv-box"><div class="kv-k">Tritium</div><div class="kv-v">${Number(fc.fuel_level || 0).toLocaleString()} t</div></div>
+              <div class="kv-box"><div class="kv-k">Balance</div><div class="kv-v">${formatCreditsShort(fc.carrier_balance || 0)}</div></div>
+            </div>
+            <div style="font-size:0.72rem;color:var(--dim);">Cargo ${Number(spc.cargo || 0).toLocaleString()}t • Free ${freeSpc.toLocaleString()}t / ${totCap.toLocaleString()}t</div>
+            <div class="progress-track"><div class="progress-fill cyan" style="width:${usedPct}%;"></div></div>
+          `);
+        }
+
+        // Stored Modules
+        const smPill = document.getElementById('phoneStoredModCountPill');
+        const smList = document.getElementById('phoneStoredModList');
+        const rawMods = Array.isArray(t.ed_stored_modules) ? t.ed_stored_modules : [];
+        if (smPill) smPill.textContent = String(rawMods.length);
+        if (smList) {
+          const mq = deckState.storedModSearch.trim().toLowerCase();
+          const filtMods = rawMods.filter((m) => {
+            if (!m) return false;
+            if (!mq) return true;
+            return `${m.name || ''} ${m.system || ''} ${m.station || ''} ${m.engineering || ''}`.toLowerCase().includes(mq);
+          });
+          setHtmlIfChanged(
+            smList,
+            filtMods.length
+              ? filtMods.map((m) => {
+                  const loc = [m.system, m.station].filter(Boolean).join(' • ');
+                  const engTag = m.engineering ? ` (${esc(m.engineering)}${m.level ? ` G${m.level}` : ''})` : '';
+                  return `<div class="item-row"><div><div style="font-weight:700;">${esc(m.name)}${engTag}</div><div style="font-size:0.70rem;color:var(--dim);">${esc(loc || '—')}</div></div></div>`;
+                }).join('')
+              : `<div class="empty-state">${mq ? 'No stored modules match search.' : 'No stored modules indexed yet.'}</div>`
+          );
+        }
+
+        // Superpower Reputation
+        const repBody = document.getElementById('phoneRepBody');
+        const rep = t.ed_reputation && typeof t.ed_reputation === 'object' ? t.ed_reputation : null;
+        if (repBody) {
+          if (!rep) {
+            setHtmlIfChanged(repBody, '<div class="empty-state">No Reputation event indexed yet.</div>');
+          } else {
+            const powers = ['Federation', 'Empire', 'Alliance', 'Independent'].filter((k) => rep[k] !== undefined);
+            setHtmlIfChanged(repBody, powers.map((k) => {
+              const val = Number(rep[k] || 0);
+              const pct = Math.max(0, Math.min(100, (val + 100) / 2));
+              return `
+                <div class="vital-row">
+                  <div class="vital-meta"><span>${esc(k)}</span><strong>${val > 0 ? `+${val.toFixed(1)}` : val.toFixed(1)}%</strong></div>
+                  <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+                </div>`;
+            }).join('') || '<div class="empty-state">No Reputation data.</div>');
+          }
+        }
+
+        renderPhoneStatsCard(deckState.historyStatsCache, t.unsold_data);
       }
 
       function renderCargo() {
@@ -1221,8 +1840,12 @@
         if (nextCard) {
           if (nextHop) {
             const sysName = String(nextHop.system || 'Unknown');
+            const starClass = String(nextHop.star_class || '').trim();
+            const starType = String(nextHop.star_type || '').trim().toLowerCase();
+            const isNeutron = Boolean(nextHop.is_neutron || nextHop.neutron || starType === 'neutron' || starClass.toLowerCase().includes('neutron'));
+            const starLbl = starClass || (isNeutron ? 'Neutron' : (starType && starType !== 'other' ? starType : ''));
             const meta = [
-              nextHop.star_class || (nextHop.neutron ? 'Neutron' : ''),
+              starLbl,
               nextHop.distance_ly != null ? `${Number(nextHop.distance_ly).toFixed(1)} ly` : '',
               nextHop.remaining_ly != null ? `${Number(nextHop.remaining_ly).toFixed(1)} ly rem` : '',
             ].filter(Boolean).join(' • ');
@@ -1249,18 +1872,45 @@
           }
         }
         if (hopsEl) {
-          hopsEl.innerHTML = hops.map((h, idx) => {
+          setHtmlIfChanged(hopsEl, hops.map((h, idx) => {
             const cls = idx < curIdx ? 'passed' : idx === curIdx ? 'current' : '';
             const dist = h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)} ly` : '';
-            return `<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}</span><span style="color:var(--dim);font-size:0.74rem;">${esc(dist)}</span></div>`;
-          }).join('');
+            const sc = String(h.star_class || '').trim();
+            const isNeut = Boolean(h.is_neutron || h.neutron || String(h.star_type || '').toLowerCase() === 'neutron');
+            const isFuel = !isNeut && Boolean(sc) && ['K', 'G', 'B', 'F', 'O', 'A', 'M'].includes(sc.charAt(0).toUpperCase());
+            const tag = isNeut ? ' ⚡' : (isFuel ? ` ⛽${sc}` : '');
+            return `<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}${esc(tag)}</span><span style="color:var(--dim);font-size:0.74rem;">${esc(dist)}</span></div>`;
+          }).join(''));
         }
+        renderPhoneBookmarks();
       }
 
       function renderConstruction() {
         const listEl = document.getElementById('constructionList');
+        const bannerEl = document.getElementById('phoneConstructionMarketBanner');
         if (!listEl) return;
+        const t = deckState.latestMsg.telemetry || {};
         const tabData = deckState.latestMsg.tab_data || {};
+        const mkt = t.station_project_matches && typeof t.station_project_matches === 'object' ? t.station_project_matches : null;
+        const mktItems = mkt && Array.isArray(mkt.items) ? mkt.items : [];
+        const mktMap = new Map();
+        mktItems.forEach((mi) => {
+          if (mi && mi.name) mktMap.set(String(mi.name).trim().toLowerCase(), mi);
+        });
+        const stillMap = new Map();
+        (Array.isArray(t.project_still_to_buy) ? t.project_still_to_buy : []).forEach((sb) => {
+          if (sb && sb.name) stillMap.set(String(sb.name).trim().toLowerCase(), sb);
+        });
+        if (bannerEl) {
+          if (mkt && Number(mkt.matched_count || mktItems.length) > 0) {
+            const stnLabel = mkt.station || t.station || 'Docked Market';
+            const cnt = Number(mkt.matched_count || mktItems.length);
+            bannerEl.textContent = `🛒 ${stnLabel} — ${cnt} needed commodit${cnt === 1 ? 'y' : 'ies'} in stock!`;
+            bannerEl.classList.remove('hidden');
+          } else {
+            bannerEl.classList.add('hidden');
+          }
+        }
         const projWrap = tabData.projects || {};
         const rawList = Array.isArray(projWrap) ? projWrap : (Array.isArray(projWrap.projects) ? projWrap.projects : []);
         const projects = rawList.filter((p) => {
@@ -1271,26 +1921,45 @@
           return !(req > 0 && rem <= 0);
         });
         if (!projects.length) {
-          listEl.innerHTML = '<div class="empty-state">No active construction projects detected.</div>';
+          setHtmlIfChanged(listEl, '<div class="empty-state">No active construction projects detected.</div>');
           return;
         }
-        listEl.innerHTML = projects.map((proj, idx) => {
+        const cargoCap = t.cargo_capacity ?? (tabData.inventory && (tabData.inventory.max ?? tabData.inventory.capacity)) ?? (tabData.plotter && tabData.plotter.telemetry && tabData.plotter.telemetry.cargo_capacity);
+        const accHtml = projects.map((proj, idx) => {
           const pid = String(proj.id || `proj_${idx + 1}`);
           const num = Number(proj.site_number || (idx + 1));
           const pct = Number(proj.progress_pct || 0).toFixed(1);
           const title = proj.name ? `Project #${num} — ${proj.name}` : `Project #${num}`;
           const isOpen = projects.length === 1 || deckState.expandedProjectIds.has(pid);
+          const remTotal = Number(proj.remaining_total || 0);
+          const loads = proj.ship_loads_remaining !== undefined && proj.ship_loads_remaining !== null
+            ? Number(proj.ship_loads_remaining)
+            : computeShipLoads(remTotal, cargoCap);
+          const loadsTxt = loads === null ? '— loads' : `${loads} ship load${loads === 1 ? '' : 's'}`;
           const resources = Array.isArray(proj.resources) ? [...proj.resources] : [];
           resources.sort((a, b) => {
             const ad = Number(a.remaining || 0) <= 0 ? 1 : 0;
             const bd = Number(b.remaining || 0) <= 0 ? 1 : 0;
-            return ad !== bd ? ad - bd : Number(b.remaining || 0) - Number(a.remaining || 0);
+            if (ad !== bd) return ad - bd;
+            const am = mktMap.has(String(a.name || '').trim().toLowerCase()) ? 0 : 1;
+            const bm = mktMap.has(String(b.name || '').trim().toLowerCase()) ? 0 : 1;
+            if (am !== bm) return am - bm;
+            return Number(b.remaining || 0) - Number(a.remaining || 0);
           });
           const rowsHtml = resources.map((r) => {
             const done = Number(r.remaining || 0) <= 0;
+            const rKey = String(r.name || '').trim().toLowerCase();
+            const matchInfo = !done ? mktMap.get(rKey) : null;
+            const stillInfo = !done ? stillMap.get(rKey) : null;
+            const mktTxt = matchInfo
+              ? `<div style="font-size:0.68rem;color:var(--tone-emerald-text);">🛒 Stock ${Number(matchInfo.stock || 0).toLocaleString()} • ${Number(matchInfo.buy_price || 0).toLocaleString()} Cr</div>`
+              : '';
+            const holdTxt = stillInfo && Number(stillInfo.in_cargo || 0) > 0
+              ? ` <span class="sys-mini-tag">Hold ${Number(stillInfo.in_cargo)}t</span>`
+              : '';
             return `
-              <div class="commodity-row ${done ? 'done' : ''}">
-                <span>${esc(r.name)}</span>
+              <div class="commodity-row ${done ? 'done' : ''} ${matchInfo ? 'market-match' : ''}">
+                <div><div>${esc(r.name)}${holdTxt}</div>${mktTxt}</div>
                 <span style="color:var(--dim);">${Number(r.delivered || 0)} / ${Number(r.required || 0)}</span>
                 <span class="commodity-rem">${done ? 'Done' : `${Number(r.remaining || 0)} t`}</span>
               </div>`;
@@ -1300,7 +1969,7 @@
               <summary>
                 <div class="proj-sum-left">
                   <div class="proj-title">${esc(title)}</div>
-                  <div class="proj-sub">${esc(proj.system || '')} • ${Number(proj.remaining_total || 0)} t remaining</div>
+                  <div class="proj-sub">${esc(proj.system || '')} • ${remTotal.toLocaleString()} t remaining • ~${loadsTxt}</div>
                 </div>
                 <div class="proj-sum-right">
                   <span class="proj-pct">${pct}%</span>
@@ -1314,14 +1983,16 @@
             </details>`;
         }).join('');
 
-        listEl.querySelectorAll('.project-accordion').forEach((det) => {
-          det.addEventListener('toggle', () => {
-            const pid = det.getAttribute('data-proj-id');
-            if (!pid) return;
-            if (det.open) deckState.expandedProjectIds.add(pid);
-            else deckState.expandedProjectIds.delete(pid);
+        if (setHtmlIfChanged(listEl, accHtml)) {
+          listEl.querySelectorAll('.project-accordion').forEach((det) => {
+            det.addEventListener('toggle', () => {
+              const pid = det.getAttribute('data-proj-id');
+              if (!pid) return;
+              if (det.open) deckState.expandedProjectIds.add(pid);
+              else deckState.expandedProjectIds.delete(pid);
+            });
           });
-        });
+        }
       }
 
       function renderPhoneBodyDetail(b) {
@@ -1467,6 +2138,249 @@
           : `<div class="empty-state">${intel.loading ? 'Querying EDSM & Spansh EDDN…' : 'No matching bodies or stations.'}</div>`);
       }
 
+      function formatPhoneBpLabel(it) {
+        const gLabel = it.category === 'suit' || it.category === 'weapon'
+          ? 'G1'
+          : `G${it.grade_from || 1}–G${it.grade_to || 5}`;
+        const expTag = it.experimental_effect ? ` + ${it.experimental_effect}` : '';
+        return `${it.module_name} • ${it.blueprint_name} ${gLabel}${expTag}`;
+      }
+
+      function renderPhoneShopMatRow(m) {
+        const isShort = !m.fulfilled;
+        const gBadge = m.grade ? `<span class="mat-grade-badge">G${m.grade}</span>` : '';
+        return `
+          <div class="shop-mat-row ${isShort ? 'missing' : 'fulfilled'}">
+            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              <span style="color:var(--dim);">[${esc(m.category)}]</span> ${esc(m.name)}
+            </span>
+            <span style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
+              ${gBadge}
+              <span class="shop-count-pill ${isShort ? 'short' : 'ok'}">${Number(m.have || 0)} / ${Number(m.need || 0)}</span>
+            </span>
+          </div>`;
+      }
+
+      function renderShopping() {
+        const t = deckState.latestMsg.telemetry || {};
+        const sl = t.shopping_list || {};
+        const items = Array.isArray(sl.items) ? sl.items : [];
+        const mats = Array.isArray(sl.materials) ? sl.materials : [];
+        const pillEl = document.getElementById('phoneShopSummaryPill');
+        const viewBtn = document.getElementById('btnPhoneShopViewMode');
+        const listEl = document.getElementById('phoneShopList');
+
+        if (viewBtn) {
+          viewBtn.textContent = deckState.shopViewMode === 'combined' ? 'View: Combined' : 'View: By Blueprint';
+        }
+        if (pillEl) {
+          const miss = mats.filter((m) => !m.fulfilled).length;
+          pillEl.textContent = items.length ? `${items.length} PINNED • ${miss} SHORT` : '0 PINNED';
+        }
+        if (!listEl) return;
+        if (!items.length) {
+          deckState.expandedShopIds.clear();
+          deckState.shopExpandedSeeded = false;
+          setHtmlIfChanged(listEl, '<div class="empty-state">No blueprints pinned. Pin blueprints from the PC Engineers tab or ask Soleneth by voice.</div>');
+          return;
+        }
+
+        if (deckState.shopViewMode === 'combined') {
+          const chipsHtml = items.map((it) => `
+            <div class="item-row" style="padding:7px 10px;">
+              <span style="font-size:0.78rem;font-weight:700;">${esc(formatPhoneBpLabel(it))}</span>
+              <button type="button" class="shop-rm-btn" data-shop-rm="${esc(it.id)}">✕</button>
+            </div>`).join('');
+          const visible = deckState.shopHideFulfilled ? mats.filter((m) => !m.fulfilled) : mats;
+          const rowsHtml = visible.length
+            ? visible.map(renderPhoneShopMatRow).join('')
+            : '<div class="empty-state" style="color:var(--tone-emerald-text);">All shopping list materials fulfilled!</div>';
+          setHtmlIfChanged(listEl, `${chipsHtml}<div class="item-list" style="margin-top:4px;">${rowsHtml}</div>`);
+          return;
+        }
+
+        const activeIds = new Set(items.map((it, idx) => String(it.id != null ? it.id : idx)));
+        Array.from(deckState.expandedShopIds).forEach((id) => {
+          if (!activeIds.has(id)) deckState.expandedShopIds.delete(id);
+        });
+        if (!deckState.shopExpandedSeeded) {
+          deckState.shopExpandedSeeded = true;
+          if (items.length === 1) {
+            deckState.expandedShopIds.add(String(items[0].id != null ? items[0].id : 0));
+          }
+        }
+
+        const bpHtml = items.map((it, idx) => {
+          const bpId = String(it.id != null ? it.id : idx);
+          const bpMats = Array.isArray(it.materials) ? it.materials : mats;
+          const bpShort = bpMats.filter((m) => !m.fulfilled).length;
+          const visibleBp = deckState.shopHideFulfilled ? bpMats.filter((m) => !m.fulfilled) : bpMats;
+          const isOpen = deckState.expandedShopIds.has(bpId);
+          const rowsHtml = visibleBp.length
+            ? visibleBp.map(renderPhoneShopMatRow).join('')
+            : '<div class="empty-state" style="padding:8px;color:var(--tone-emerald-text);">All materials fulfilled!</div>';
+          return `
+            <details class="shop-bp-accordion" data-shop-bp-id="${esc(bpId)}" ${isOpen ? 'open' : ''}>
+              <summary>
+                <div class="proj-sum-left">
+                  <div class="proj-title" style="font-size:0.84rem;"><span class="shop-bp-idx">#${idx + 1}</span>${esc(formatPhoneBpLabel(it))}</div>
+                </div>
+                <div class="proj-sum-right">
+                  <span class="shop-bp-status ${bpShort > 0 ? 'short' : 'ok'}">${bpShort > 0 ? `${bpShort} SHORT` : 'READY'}</span>
+                  <button type="button" class="shop-rm-btn" data-shop-rm="${esc(it.id)}" title="Remove blueprint">✕</button>
+                  <span class="proj-chev" aria-hidden="true">▾</span>
+                </div>
+              </summary>
+              <div class="proj-body" style="gap:5px;">${rowsHtml}</div>
+            </details>`;
+        }).join('');
+
+        if (setHtmlIfChanged(listEl, bpHtml)) {
+          listEl.querySelectorAll('.shop-bp-accordion').forEach((det) => {
+            det.addEventListener('toggle', () => {
+              const bid = det.getAttribute('data-shop-bp-id');
+              if (!bid) return;
+              if (det.open) deckState.expandedShopIds.add(bid);
+              else deckState.expandedShopIds.delete(bid);
+            });
+          });
+        }
+      }
+
+      function renderBgsPp() {
+        const t = deckState.latestMsg.telemetry || {};
+        const bp = t.bgs_powerplay || {};
+        const pledge = bp.pledge || {};
+        const sysPp = bp.system_powerplay || {};
+        const bgs = bp.bgs || {};
+        const tick = bp.tick || {};
+
+        const pledgeEl = document.getElementById('phonePpPledgeBody');
+        if (pledgeEl) {
+          if (!pledge.power) {
+            setHtmlIfChanged(pledgeEl, '<div class="empty-state">Not pledged to a Powerplay figure yet.</div>');
+          } else {
+            const alleg = pledge.allegiance ? `<span class="sys-mini-tag">${esc(pledge.allegiance)}</span>` : '';
+            setHtmlIfChanged(pledgeEl, `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <strong style="font-size:0.95rem;color:var(--amber-bright);">${esc(pledge.power)}</strong>
+                ${alleg}
+              </div>
+              <div class="kv-grid">
+                <div class="kv-box"><div class="kv-k">Rank</div><div class="kv-v">${Number(pledge.rank || 0)}</div></div>
+                <div class="kv-box"><div class="kv-k">Total Merits</div><div class="kv-v">${Number(pledge.total_merits || 0).toLocaleString()}</div></div>
+                <div class="kv-box"><div class="kv-k">Session</div><div class="kv-v" style="color:var(--tone-emerald-text);">+${Number(pledge.session_merits || 0).toLocaleString()}</div></div>
+              </div>`);
+          }
+        }
+
+        const stancePill = document.getElementById('phonePpStancePill');
+        const stanceRaw = String(sysPp.stance || 'Neutral');
+        if (stancePill) {
+          stancePill.textContent = stanceRaw;
+          stancePill.className = `pp-stance-pill ${stanceRaw.toLowerCase()}`;
+        }
+
+        const sysEl = document.getElementById('phonePpSystemBody');
+        if (sysEl) {
+          const ctrlPow = sysPp.controlling_power || ((sysPp.powers && sysPp.powers.length) ? sysPp.powers.join(', ') : 'None');
+          const ppState = sysPp.powerplay_state || 'Unoccupied';
+          let bars = '';
+          if (sysPp.control_progress != null) {
+            const pct = Math.max(0, Math.min(100, Number(sysPp.control_progress) * 100));
+            bars += `
+              <div class="vital-row" style="margin-top:8px;">
+                <div class="vital-meta"><span>Control Progress</span><strong>${pct.toFixed(1)}%</strong></div>
+                <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+              </div>`;
+          }
+          if (sysPp.reinforcement != null || sysPp.undermining != null) {
+            const reinf = Number(sysPp.reinforcement || 0);
+            const under = Number(sysPp.undermining || 0);
+            const tot = Math.max(1, reinf + under);
+            bars += `
+              <div class="vital-row" style="margin-top:6px;">
+                <div class="vital-meta"><span>Reinf / Undermining</span><strong>${reinf.toLocaleString()} / ${under.toLocaleString()}</strong></div>
+                <div class="progress-track"><div class="progress-fill emerald" style="width:${Math.round((reinf / tot) * 100)}%;"></div></div>
+              </div>`;
+          }
+          setHtmlIfChanged(sysEl, `
+            <div class="kv-grid">
+              <div class="kv-box"><div class="kv-k">Controlling Power</div><div class="kv-v" style="font-size:0.84rem;">${esc(ctrlPow)}</div></div>
+              <div class="kv-box"><div class="kv-k">State</div><div class="kv-v" style="font-size:0.84rem;">${esc(ppState)}</div></div>
+            </div>${bars}`);
+        }
+
+        const sysNameEl = document.getElementById('phoneBgsSysName');
+        if (sysNameEl) sysNameEl.textContent = bgs.star_system || t.star_system || '—';
+        const tickEl = document.getElementById('phoneBgsTickPill');
+        if (tickEl) {
+          tickEl.textContent = tick.tick_countdown_label
+            ? `Tick: ${tick.tick_countdown_label} (14:00 UTC)`
+            : 'Tick: 14:00 UTC';
+        }
+
+        const confEl = document.getElementById('phoneBgsConflicts');
+        const conflicts = Array.isArray(bgs.conflicts) ? bgs.conflicts : [];
+        if (confEl) {
+          if (!conflicts.length) {
+            setHtmlIfChanged(confEl, '');
+          } else {
+            setHtmlIfChanged(confEl, conflicts.map((c) => {
+              const f1 = c.faction1 || {};
+              const f2 = c.faction2 || {};
+              return `
+                <div class="bgs-conflict-card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong style="color:var(--tone-crimson-text);">⚔️ ${esc(c.war_type || 'Conflict')} • ${esc(c.status || 'Active')}</strong>
+                    <span style="font-size:0.72rem;font-weight:800;">${Number(f1.won_days || 0)} – ${Number(f2.won_days || 0)}</span>
+                  </div>
+                  <div><strong>${esc(f1.name || '—')}</strong>${f1.stake ? ` <span style="color:var(--dim);">(${esc(f1.stake)})</span>` : ''}</div>
+                  <div style="color:var(--dim);">vs <strong>${esc(f2.name || '—')}</strong>${f2.stake ? ` (${esc(f2.stake)})` : ''}</div>
+                </div>`;
+            }).join(''));
+          }
+        }
+
+        const facEl = document.getElementById('phoneBgsFactions');
+        const factions = Array.isArray(bgs.factions) ? bgs.factions : [];
+        if (facEl) {
+          if (!factions.length) {
+            setHtmlIfChanged(facEl, '<div class="empty-state">Jump to or scan a system to populate BGS factions.</div>');
+          } else {
+            setHtmlIfChanged(facEl, factions.map((f) => {
+              const infPct = Number(f.influence_pct || 0);
+              const act = Array.isArray(f.active_states) ? f.active_states : [];
+              const pend = Array.isArray(f.pending_states) ? f.pending_states : [];
+              const rec = Array.isArray(f.recovering_states) ? f.recovering_states : [];
+              const tags = [
+                f.state ? { lbl: f.state, kind: 'active' } : null,
+                ...act.filter((s) => s && s !== f.state).map((s) => ({ lbl: s, kind: 'active' })),
+                ...pend.map((s) => ({ lbl: `Pending: ${s}`, kind: 'pending' })),
+                ...rec.map((s) => ({ lbl: `Recovering: ${s}`, kind: 'rec' })),
+              ].filter(Boolean);
+              const tagsHtml = tags.map((tg) => {
+                const low = String(tg.lbl || '').toLowerCase();
+                const cls = (low.includes('war') || low.includes('election') || low.includes('lockdown')) ? 'conflict' : (low.includes('boom') || low.includes('investment') ? 'boom' : '');
+                return `<span class="bgs-state-tag ${cls}">${esc(tg.lbl)}</span>`;
+              }).join('');
+              return `
+                <div class="bgs-faction-row ${f.is_controlling ? 'controlling' : ''}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <strong style="color:${f.is_controlling ? 'var(--amber-bright)' : 'var(--text)'};">${f.is_controlling ? '★ ' : ''}${esc(f.name)}</strong>
+                    <strong style="color:var(--tone-cyan-text);">${infPct.toFixed(1)}%</strong>
+                  </div>
+                  <div class="bgs-bar-track"><div class="bgs-bar-fill" style="width:${Math.max(0, Math.min(100, infPct))}%;"></div></div>
+                  <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+                    <span style="font-size:0.68rem;color:var(--dim);">${esc(f.allegiance || '')}${f.government ? ` • ${esc(f.government)}` : ''}</span>
+                    ${tagsHtml}
+                  </div>
+                </div>`;
+            }).join(''));
+          }
+        }
+      }
+
       function renderActiveTab() {
         renderHeader();
         if (deckState.activeTab === 'controls') renderControls();
@@ -1475,10 +2389,93 @@
         else if (deckState.activeTab === 'system') renderSystemPane();
         else if (deckState.activeTab === 'route') renderRoute();
         else if (deckState.activeTab === 'construction') renderConstruction();
+        else if (deckState.activeTab === 'shopping') renderShopping();
+        else if (deckState.activeTab === 'bgs_pp') renderBgsPp();
       }
 
       document.querySelectorAll('.subtab-btn').forEach((btn) => {
-        btn.addEventListener('click', () => switchSubTab(btn.getAttribute('data-subtab')));
+        btn.addEventListener('click', () => switchSubTab(btn.getAttribute('data-subtab'), { manual: true }));
+      });
+
+      document.getElementById('chkPhoneAutoSwitch')?.addEventListener('change', (e) => {
+        deckState.autoSwitchEnabled = Boolean(e.target && e.target.checked);
+        deckState.autoSwitchUserToggled = true;
+        try { localStorage.setItem('soleneth.ed.autoTab.phone', deckState.autoSwitchEnabled ? '1' : '0'); } catch (_) {}
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        sendAction('extension_action', {
+          game_id: gid,
+          ext_action: 'set_auto_tab_pref',
+          data: { surface: 'phone', enabled: deckState.autoSwitchEnabled },
+        });
+      });
+
+      document.getElementById('phoneStoredModSearch')?.addEventListener('input', (e) => {
+        deckState.storedModSearch = (e.target && e.target.value) || '';
+        renderShip();
+      });
+
+      document.getElementById('phoneShipStatsDetails')?.addEventListener('toggle', (e) => {
+        if (e.target && e.target.open && !deckState.historyStatsCache) {
+          requestPhoneHistoryStats();
+        }
+      });
+
+      document.getElementById('btnPhoneRefreshStats')?.addEventListener('click', () => {
+        requestPhoneHistoryStats();
+      });
+
+      document.getElementById('phoneRouteBookmarksDetails')?.addEventListener('toggle', (e) => {
+        if (e.target && e.target.open && !deckState.bookmarksLoaded) {
+          requestPhoneBookmarks();
+        }
+      });
+
+      document.getElementById('phoneBmFolderFilter')?.addEventListener('change', (e) => {
+        deckState.bmFolder = (e.target && e.target.value) || 'all';
+        renderPhoneBookmarks();
+      });
+
+      document.getElementById('phoneBmSearchInput')?.addEventListener('input', (e) => {
+        deckState.bmSearch = (e.target && e.target.value) || '';
+        renderPhoneBookmarks();
+      });
+
+      document.getElementById('btnPhoneBmRefresh')?.addEventListener('click', () => {
+        requestPhoneBookmarks();
+      });
+
+      document.getElementById('btnPhoneBmSaveCurrent')?.addEventListener('click', () => {
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        const folder = deckState.bmFolder !== 'all' ? deckState.bmFolder : 'General';
+        sendAction('extension_action', {
+          game_id: gid,
+          ext_action: 'save_bookmark',
+          data: { use_current_location: true, folder },
+        });
+      });
+
+      document.getElementById('phoneBmList')?.addEventListener('click', (event) => {
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        const plotBtn = event.target && event.target.closest ? event.target.closest('[data-phone-bm-plot]') : null;
+        if (plotBtn) {
+          sendAction('extension_action', {
+            game_id: gid,
+            ext_action: 'plot_bookmark',
+            data: {
+              bookmark_id: Number(plotBtn.getAttribute('data-phone-bm-plot') || 0),
+              system_name: plotBtn.getAttribute('data-phone-bm-sys') || '',
+            },
+          });
+          return;
+        }
+        const delBtn = event.target && event.target.closest ? event.target.closest('[data-phone-bm-del]') : null;
+        if (delBtn) {
+          sendAction('extension_action', {
+            game_id: gid,
+            ext_action: 'delete_bookmark',
+            data: { bookmark_id: Number(delBtn.getAttribute('data-phone-bm-del') || 0) },
+          });
+        }
       });
       document.querySelectorAll('.route-pill').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1546,6 +2543,44 @@
         });
       }
 
+      const btnPhoneShopView = document.getElementById('btnPhoneShopViewMode');
+      if (btnPhoneShopView) {
+        btnPhoneShopView.addEventListener('click', () => {
+          deckState.shopViewMode = deckState.shopViewMode === 'combined' ? 'blueprint' : 'combined';
+          renderShopping();
+        });
+      }
+
+      const chkPhoneShopHide = document.getElementById('chkPhoneShopHideFulfilled');
+      if (chkPhoneShopHide) {
+        chkPhoneShopHide.addEventListener('change', () => {
+          deckState.shopHideFulfilled = Boolean(chkPhoneShopHide.checked);
+          renderShopping();
+        });
+      }
+
+      const btnPhoneShopClear = document.getElementById('btnPhoneShopClearAll');
+      if (btnPhoneShopClear) {
+        btnPhoneShopClear.addEventListener('click', () => {
+          const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+          sendAction('extension_action', { game_id: gid, ext_action: 'clear_shopping_list', data: {} });
+        });
+      }
+
+      const phoneShopList = document.getElementById('phoneShopList');
+      if (phoneShopList) {
+        phoneShopList.addEventListener('click', (event) => {
+          const rmBtn = event.target && event.target.closest ? event.target.closest('[data-shop-rm]') : null;
+          if (!rmBtn) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const iid = Number(rmBtn.getAttribute('data-shop-rm') || 0);
+          if (!iid) return;
+          const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+          sendAction('extension_action', { game_id: gid, ext_action: 'remove_shopping_list_item', data: { item_id: iid } });
+        });
+      }
+
       // Horizontal left/right swipe gesture between top sub-tabs
       const deckBodyEl = document.querySelector('.deck-body');
       if (deckBodyEl) {
@@ -1594,7 +2629,7 @@
           if (curIdx < 0) return;
           const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
           if (nextIdx >= 0 && nextIdx < SUBTAB_ORDER.length) {
-            switchSubTab(SUBTAB_ORDER[nextIdx]);
+            switchSubTab(SUBTAB_ORDER[nextIdx], { manual: true });
           }
         }, { passive: true });
 
@@ -1611,6 +2646,71 @@
         }
       }
 
+      function hasActivePhoneRoute(msg) {
+        const plotter = (msg.tab_data && msg.tab_data.plotter) || (msg.telemetry && msg.telemetry.plotter) || {};
+        if (!plotter.active_route_type || !plotter.routes) return false;
+        const rt = plotter.routes[plotter.active_route_type];
+        if (!rt || !Array.isArray(rt.hops) || !rt.hops.length) return false;
+        return Number(rt.current_hop_index || 0) < rt.hops.length;
+      }
+
+      function hasActivePhoneConstruction(msg) {
+        const projWrap = (msg.tab_data && msg.tab_data.projects) || {};
+        const rawList = Array.isArray(projWrap) ? projWrap : (Array.isArray(projWrap.projects) ? projWrap.projects : []);
+        const telProjs = Array.isArray(msg.telemetry && msg.telemetry.construction_projects) ? msg.telemetry.construction_projects : [];
+        const list = rawList.length ? rawList : telProjs;
+        return list.some((p) => p && !p.complete && !p.failed && Number(p.remaining_total || 0) > 0);
+      }
+
+      function evaluatePhoneAutoTabSwitch(msg) {
+        const t = (msg && msg.telemetry) || {};
+        const f = (msg && msg.flags) || t.state_flags || {};
+        const evInfo = t.auto_tab_event && typeof t.auto_tab_event === 'object' ? t.auto_tab_event : null;
+        const isDocked = Boolean(f.docked || t.docked);
+        const inSc = Boolean(f.supercruise || t.supercruise);
+        const inCombat = Boolean(f.being_interdicted || t.in_combat || t.being_interdicted);
+        const onSurface = Boolean(f.landed || f.on_foot || t.landed || t.on_foot);
+
+        if (deckState.lastAutoTabSeq === null) {
+          deckState.lastAutoTabSeq = evInfo ? Number(evInfo.seq || 0) : 0;
+          deckState.prevAutoState = { docked: isDocked, supercruise: inSc, combat: inCombat, surface: onSurface };
+          return;
+        }
+
+        let triggerEv = '';
+        if (evInfo && Number(evInfo.seq || 0) > deckState.lastAutoTabSeq) {
+          deckState.lastAutoTabSeq = Number(evInfo.seq || 0);
+          triggerEv = String(evInfo.event || '');
+        } else if (deckState.prevAutoState) {
+          if (isDocked && !deckState.prevAutoState.docked) triggerEv = 'Docked';
+          else if (inCombat && !deckState.prevAutoState.combat) triggerEv = 'UnderAttack';
+          else if (inSc && !deckState.prevAutoState.supercruise) triggerEv = 'SupercruiseEntry';
+          else if (onSurface && !deckState.prevAutoState.surface) triggerEv = 'Touchdown';
+        }
+        deckState.prevAutoState = { docked: isDocked, supercruise: inSc, combat: inCombat, surface: onSurface };
+
+        if (!deckState.autoSwitchEnabled || !triggerEv) return;
+        if (deckState.lastManualTabTs > 0 && (Date.now() - deckState.lastManualTabTs) < 45000) return;
+
+        let targetTab = '';
+        if (triggerEv === 'Docked') {
+          const mktMatch = Boolean(t.station_project_matches && Number(t.station_project_matches.matched_count || 0) > 0);
+          const atDepot = String(t.station || '').toLowerCase().includes('construction site')
+            || String(t.station_type || '').toLowerCase().includes('constructiondepot');
+          targetTab = (hasActivePhoneConstruction(msg) && (mktMatch || atDepot)) ? 'construction' : 'controls';
+        } else if (triggerEv === 'FSDJump' || triggerEv === 'SupercruiseEntry') {
+          targetTab = hasActivePhoneRoute(msg) ? 'route' : 'system';
+        } else if (triggerEv === 'UnderAttack') {
+          targetTab = 'controls';
+        } else if (triggerEv === 'Touchdown' || triggerEv === 'Disembark') {
+          targetTab = 'system';
+        }
+
+        if (targetTab && targetTab !== deckState.activeTab) {
+          switchSubTab(targetTab, { manual: false });
+        }
+      }
+
       window.addEventListener('message', (event) => {
         const msg = event.data;
         if (!msg || typeof msg !== 'object') return;
@@ -1619,18 +2719,49 @@
         } else if (msg.type === 'soleneth:state') {
           if (msg.theme) applyDeckTheme(msg.theme);
           deckState.latestMsg = msg;
+          const t = msg.telemetry || {};
+          if (!deckState.autoSwitchUserToggled && t.auto_tab_prefs && typeof t.auto_tab_prefs.phone === 'boolean') {
+            deckState.autoSwitchEnabled = t.auto_tab_prefs.phone;
+          }
+          const chkPhoneAuto = document.getElementById('chkPhoneAutoSwitch');
+          if (chkPhoneAuto) chkPhoneAuto.checked = Boolean(deckState.autoSwitchEnabled);
+          evaluatePhoneAutoTabSwitch(msg);
           renderActiveTab();
         } else if (msg.type === 'soleneth:switch_panel_tab') {
-          if (msg.tab) switchSubTab(msg.tab);
-        } else if (msg.type === 'soleneth:action_result' && msg.action === 'toggle_chitchat' && msg.result?.ok) {
-          const ctrl = (deckState.latestMsg.tab_data || {}).controls;
-          if (ctrl && typeof ctrl === 'object') {
-            ctrl.chitchat = {
-              ...(ctrl.chitchat || {}),
-              paused: Boolean(msg.result.paused),
-              frequency: String(msg.result.frequency || (msg.result.paused ? 'off' : 'occasional')),
-            };
-            renderActiveTab();
+          if (msg.tab) switchSubTab(msg.tab, { manual: false });
+        } else if (msg.type === 'soleneth:action_result') {
+          const res = msg.result || {};
+          if (msg.action === 'toggle_chitchat' && res.ok) {
+            const ctrl = (deckState.latestMsg.tab_data || {}).controls;
+            if (ctrl && typeof ctrl === 'object') {
+              ctrl.chitchat = {
+                ...(ctrl.chitchat || {}),
+                paused: Boolean(res.paused),
+                frequency: String(res.frequency || (res.paused ? 'off' : 'occasional')),
+              };
+              renderActiveTab();
+            }
+          }
+          const extAct = String(res.ext_action || '');
+          if (extAct === 'get_commander_history_stats' && res.success) {
+            deckState.historyStatsCache = res;
+            renderPhoneStatsCard(res, (deckState.latestMsg.telemetry && deckState.latestMsg.telemetry.unsold_data) || null);
+          } else if (extAct === 'list_bookmarks' && res.success) {
+            deckState.bookmarksCache = Array.isArray(res.bookmarks) ? res.bookmarks : [];
+            renderPhoneBookmarks();
+          } else if (extAct === 'save_bookmark' || extAct === 'delete_bookmark') {
+            const bmSt = document.getElementById('phoneBmStatusMsg');
+            if (bmSt) {
+              bmSt.textContent = res.success ? (extAct === 'save_bookmark' ? 'Bookmark saved.' : 'Bookmark deleted.') : (res.error || 'Bookmark action failed.');
+              bmSt.classList.remove('hidden');
+            }
+            requestPhoneBookmarks();
+          } else if (extAct === 'plot_bookmark') {
+            const bmSt = document.getElementById('phoneBmStatusMsg');
+            if (bmSt) {
+              bmSt.textContent = res.message || res.error || '';
+              bmSt.classList.toggle('hidden', !bmSt.textContent);
+            }
           }
         }
       });
