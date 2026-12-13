@@ -782,6 +782,89 @@
       opacity: 0.45;
     }
 
+    .fleet-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .fleet-ship-info {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .fleet-autodock-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      cursor: pointer;
+      white-space: nowrap;
+      flex: 0 0 auto;
+      user-select: none;
+    }
+
+    .fleet-autodock-toggle input[type="checkbox"] {
+      accent-color: #38bdf8;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .fleet-autodock-toggle:hover {
+      color: var(--text-main);
+    }
+
+    .cg-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .cg-card {
+      background: var(--bg-inset);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .cg-card.enrolled {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.06);
+    }
+
+    .cg-badge-enrolled {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--tone-emerald-text);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
+    .cg-contrib-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      font-size: 0.76rem;
+    }
+
     .empty-msg {
       padding: 16px;
       text-align: center;
@@ -2798,6 +2881,20 @@
 
     <!-- TAB 8: BGS & POWERPLAY 2.0 -->
     <div id="pane-bgs_pp" class="tab-view hidden">
+      <div class="panel-card" id="bgsCommunityGoalsCard" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h3 class="card-title" style="border:none;padding:0;margin:0;">🏆 Community Goals</h3>
+            <span id="bgsCgCountPill" class="sys-source-pill">0 ACTIVE</span>
+            <span id="bgsCgStatusMsg" class="hidden" style="font-size:0.74rem;color:var(--tone-sky-text);"></span>
+          </span>
+          <button type="button" id="btnRefreshCommunityGoals" class="plotter-btn" style="padding:3px 10px;font-size:0.72rem;">Refresh</button>
+        </div>
+        <div id="bgsCommunityGoalsBody">
+          <div class="empty-msg">Loading active Community Goals...</div>
+        </div>
+      </div>
+
       <div class="two-col-grid">
         <!-- Left Column: Powerplay 2.0 -->
         <div style="display:flex;flex-direction:column;gap:10px;min-height:0;">
@@ -3499,6 +3596,30 @@
         return raw;
       }
 
+      function normalizeShipAutodockKey(rawName) {
+        let s = String(rawName || '').trim().toLowerCase();
+        if (!s || s === 'unknown' || s === 'none' || s === 'null' || s === '—' || s === '-') return '';
+        s = s.replace(/\s+/g, ' ').trim();
+        s = s.replace(/\bmark\s+(i+|iv|v|vi+)\b/g, (_, r) => `mk ${r}`);
+        return s;
+      }
+
+      function extractFleetShipKey(formattedLine) {
+        let s = String(formattedLine || '').trim();
+        if (!s) return '';
+        s = s.replace(/^\[ACTIVE SHIP\]\s*/i, '').trim();
+        const locIdx = s.indexOf(' — Location:');
+        if (locIdx !== -1) s = s.slice(0, locIdx).trim();
+        const quoteMatch = s.match(/"([^"]+)"/);
+        if (quoteMatch && quoteMatch[1] && quoteMatch[1].trim()) {
+          return normalizeShipAutodockKey(quoteMatch[1]);
+        }
+        s = s.replace(/\s*\([^)]*\)\s*$/, '').trim();
+        return normalizeShipAutodockKey(s);
+      }
+
+      let optimisticShipAutodockOverrides = {};
+
       function formatCreditsShort(cr) {
         const n = Math.max(0, Number(cr || 0));
         if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B Cr`;
@@ -3741,15 +3862,45 @@
         }
         if (fleetEl) {
           const items = Array.isArray(lp.fleet) ? lp.fleet : [];
+          const telOverrides = (t.autodock_ship_overrides && typeof t.autodock_ship_overrides === 'object')
+            ? t.autodock_ship_overrides
+            : {};
+          const overrides = { ...telOverrides, ...optimisticShipAutodockOverrides };
+          // Sync optimistic cache once telemetry catches up
+          Object.keys(optimisticShipAutodockOverrides).forEach((k) => {
+            if (Object.prototype.hasOwnProperty.call(telOverrides, k) && Boolean(telOverrides[k]) === Boolean(optimisticShipAutodockOverrides[k])) {
+              delete optimisticShipAutodockOverrides[k];
+            }
+          });
           setHtmlIfChanged(
             fleetEl,
             items.length
-              ? items.map((line) => `<div class="list-row"><span>${esc(formatFleetEntry(line))}</span></div>`).join('')
+              ? items.map((line) => {
+                  const formatted = formatFleetEntry(line);
+                  const shipKey = extractFleetShipKey(formatted);
+                  const isActiveRow = /^\[ACTIVE SHIP\]/i.test(formatted);
+                  const isChecked = (shipKey && Object.prototype.hasOwnProperty.call(overrides, shipKey))
+                    ? Boolean(overrides[shipKey])
+                    : true;
+                  const dcBadge = (isActiveRow && t.has_autodock === false)
+                    ? '<span class="sys-mini-tag" title="No Docking Computer installed in active loadout">No Docking Comp</span>'
+                    : '';
+                  const toggleHtml = shipKey
+                    ? `<label class="fleet-autodock-toggle" title="Zero throttle immediately after Request Docking when a Docking Computer is installed on this ship"><input type="checkbox" class="fleet-autodock-chk" data-ship-key="${esc(shipKey)}" ${isChecked ? 'checked' : ''} /><span>Zero Throttle on Dock</span></label>`
+                    : '';
+                  return `<div class="list-row fleet-row"><span class="fleet-ship-info"><span>${esc(formatted)}</span>${dcBadge}</span>${toggleHtml}</div>`;
+                }).join('')
               : '<div class="empty-msg">No stored ships indexed yet.</div>'
           );
         }
 
         // Cargo Hold Manifest
+        const formatCargoName = (raw) => {
+          const s = String(raw || '').trim();
+          return (s && s === s.toLowerCase())
+            ? s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+            : s;
+        };
         const cargoCapPill = document.getElementById('shipCargoCapPill');
         const cargoListEl = document.getElementById('shipCargoList');
         const cCount = typeof t.cargo_count === 'number' ? t.cargo_count : 0;
@@ -3763,7 +3914,7 @@
           setHtmlIfChanged(
             cargoListEl,
             cargoItems.length
-              ? cargoItems.map((it) => `<div class="list-row"><span>${esc(it.name)}</span><strong>${Number(it.count || 0)} t</strong></div>`).join('')
+              ? cargoItems.map((it) => `<div class="list-row"><span>${esc(formatCargoName(it.name))}</span><strong>${Number(it.count || 0)} t</strong></div>`).join('')
               : `<div class="empty-msg">${q ? 'No matching cargo.' : 'Cargo hold is empty.'}</div>`
           );
         }
@@ -5820,8 +5971,92 @@
       }
       /* === END MASSACRE STACK TRACKER === */
 
+      let latestCgSnapshot = null;
+
+      function renderCommunityGoalsCard(cgSnap) {
+        const body = document.getElementById('bgsCommunityGoalsBody');
+        const pill = document.getElementById('bgsCgCountPill');
+        if (!body) return;
+        const snap = cgSnap || latestCgSnapshot || {};
+        const goals = Array.isArray(snap.goals) ? snap.goals : [];
+        const enrolledCount = Number(snap.enrolled_count || 0);
+        if (pill) {
+          pill.textContent = enrolledCount > 0
+            ? `${goals.length} ACTIVE • ${enrolledCount} ENROLLED`
+            : `${goals.length} ACTIVE`;
+        }
+        if (!goals.length) {
+          setHtmlIfChanged(body, '<div class="empty-msg">No active Community Goals detected. Click Refresh or open the Mission Board in-game to sync.</div>');
+          return;
+        }
+        const html = goals.map((cg) => {
+          const isEnrolled = Boolean(cg.enrolled);
+          const sys = String(cg.system || '').trim();
+          const stn = String(cg.station || '').trim();
+          const locText = [sys, stn].filter(Boolean).join(' • ') || 'Location Unknown';
+          const remLabel = String(cg.time_remaining_label || '').trim();
+          const actType = String(cg.activity_type || '').trim();
+          const tierStr = cg.tier_reached
+            ? `${cg.tier_reached}${cg.top_tier ? ` / ${cg.top_tier}` : ''}`
+            : (cg.current_tier ? `Tier ${cg.current_tier}${cg.max_tier ? `/${cg.max_tier}` : ''}` : '—');
+          const totalNum = cg.current_total != null ? Number(cg.current_total).toLocaleString() : '—';
+          const contribNum = cg.contributors != null ? Number(cg.contributors).toLocaleString() : '—';
+          const playerContrib = cg.player_contribution != null ? Number(cg.player_contribution).toLocaleString() : null;
+          const pctBand = (cg.player_percentile_band != null && Number(cg.player_percentile_band) > 0)
+            ? `Top ${Number(cg.player_percentile_band)}%`
+            : '';
+          const syncTs = cg.journal_updated_at ? String(cg.journal_updated_at).replace('T', ' ').replace('Z', ' UTC').slice(0, 19) : '';
+          const objText = String(cg.objective || '').trim();
+
+          const enrolledStrip = isEnrolled
+            ? `<div class="cg-contrib-strip">
+                 <span><strong>Your Contribution:</strong> ${playerContrib !== null ? esc(playerContrib) : 'Enrolled (open Mission Board to sync)'}</span>
+                 ${pctBand ? `<span><strong>Rank:</strong> ${esc(pctBand)}</span>` : ''}
+                 ${cg.bonus != null && Number(cg.bonus) > 0 ? `<span><strong>Bonus:</strong> ${Number(cg.bonus).toLocaleString()} Cr</span>` : ''}
+                 ${syncTs ? `<span style="margin-left:auto;color:var(--text-dim);font-size:0.69rem;">Journal synced ${esc(syncTs)}</span>` : ''}
+               </div>`
+            : '';
+
+          const objDetails = objText
+            ? `<details style="font-size:0.75rem;color:var(--text-dim);">
+                 <summary style="cursor:pointer;color:var(--text-main);">Objective Details</summary>
+                 <div style="margin-top:4px;line-height:1.4;">${esc(objText)}</div>
+               </details>`
+            : '';
+
+          return `
+            <div class="cg-card ${isEnrolled ? 'enrolled' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+                <strong style="color:var(--amber-bright);font-size:0.9rem;">${esc(cg.title || 'Community Goal')}</strong>
+                <span style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  ${isEnrolled ? '<span class="cg-badge-enrolled">Enrolled</span>' : ''}
+                  ${actType ? `<span class="sys-mini-tag">${esc(actType)}</span>` : ''}
+                  ${remLabel ? `<span class="sys-mini-tag">${esc(remLabel)}</span>` : ''}
+                </span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.77rem;">
+                <span style="color:var(--text-main);">${esc(locText)}</span>
+                ${sys ? `<span style="display:inline-flex;gap:5px;">
+                  <button type="button" class="plotter-btn" data-cg-copy="${esc(sys)}" style="padding:2px 8px;font-size:0.7rem;">Copy</button>
+                  <button type="button" class="plotter-btn amber" data-cg-plot="${esc(sys)}" style="padding:2px 9px;font-size:0.7rem;">Plot Course</button>
+                </span>` : ''}
+              </div>
+              <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:0.74rem;color:var(--text-dim);">
+                <span>Tier: <strong style="color:var(--text-main);">${esc(tierStr)}</strong></span>
+                <span>Progress: <strong style="color:var(--text-main);">${esc(totalNum)}</strong></span>
+                <span>Contributors: <strong style="color:var(--text-main);">${esc(contribNum)}</strong></span>
+              </div>
+              ${enrolledStrip}
+              ${objDetails}
+            </div>`;
+        }).join('');
+        setHtmlIfChanged(body, `<div class="cg-grid">${html}</div>`);
+      }
+
       function renderBgsPowerplayTab(t) {
         const bp = (t && t.bgs_powerplay) || {};
+        if (bp.community_goals) latestCgSnapshot = bp.community_goals;
+        renderCommunityGoalsCard(bp.community_goals || latestCgSnapshot);
         const pledge = bp.pledge || {};
         const sysPp = bp.system_powerplay || {};
         const bgs = bp.bgs || {};
@@ -6114,7 +6349,7 @@
             setHtmlIfChanged(holdEl, held.map((h) => `
               <div class="pir-row" style="margin-bottom:5px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                  <strong>${esc(h.name)} × ${h.count}t ${h.is_stolen ? '<span style="color:var(--tone-crimson-text);">(STOLEN)</span>' : ''}</strong>
+                  <strong>${esc((h.name && h.name === h.name.toLowerCase()) ? h.name.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : h.name)} × ${h.count}t ${h.is_stolen ? '<span style="color:var(--tone-crimson-text);">(STOLEN)</span>' : ''}</strong>
                   <span class="pir-tier-pill pir-tier-${esc(h.return_tier || 'medium')}">${esc(h.return_tier || 'medium')}</span>
                 </div>
                 <div style="font-size:0.69rem;color:var(--text-dim);">${esc(h.category || '')}</div>
@@ -6846,6 +7081,26 @@
               }
               if (activeTab === 'materials') renderMaterialsTab(latestStateMsg.telemetry);
             }
+          } else if (extAct === 'refresh_community_goals') {
+            const btn = document.getElementById('btnRefreshCommunityGoals');
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = 'Refresh';
+            }
+            if (res.community_goals) {
+              latestCgSnapshot = res.community_goals;
+              if (latestStateMsg && latestStateMsg.telemetry) {
+                if (!latestStateMsg.telemetry.bgs_powerplay) latestStateMsg.telemetry.bgs_powerplay = {};
+                latestStateMsg.telemetry.bgs_powerplay.community_goals = res.community_goals;
+              }
+              renderCommunityGoalsCard(res.community_goals);
+            }
+          } else if (extAct === 'plot_cg_course') {
+            const stEl = document.getElementById('bgsCgStatusMsg');
+            if (stEl) {
+              stEl.textContent = res.message || res.error || '';
+              stEl.classList.toggle('hidden', !stEl.textContent);
+            }
           } else if (extAct === 'piracy_get_overview' && res.success) {
             piracyOverviewCache = res;
             renderPiracyTab((latestStateMsg && latestStateMsg.telemetry) || {});
@@ -7261,6 +7516,16 @@
           ext_action: 'set_auto_tab_pref',
           data: { surface: 'desktop', enabled: autoSwitchEnabled },
         });
+      });
+
+      document.getElementById('shipFleetList')?.addEventListener('change', (e) => {
+        const chk = e.target && e.target.closest ? e.target.closest('.fleet-autodock-chk') : null;
+        if (!chk) return;
+        const shipKey = String(chk.getAttribute('data-ship-key') || '').trim();
+        if (!shipKey) return;
+        const enabled = Boolean(chk.checked);
+        optimisticShipAutodockOverrides[shipKey] = enabled;
+        postAction('set_ship_autodock', { ship_key: shipKey, enabled });
       });
 
       document.getElementById('shipCargoSearch')?.addEventListener('input', (e) => {
@@ -7873,6 +8138,37 @@
         setTimeout(() => { btn.textContent = prev; }, 1200);
       });
       /* === END PIRACY TAB === */
+
+      document.getElementById('btnRefreshCommunityGoals')?.addEventListener('click', () => {
+        const btn = document.getElementById('btnRefreshCommunityGoals');
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Refreshing...';
+        }
+        postAction('extension_action', { ext_action: 'refresh_community_goals', data: {} });
+      });
+
+      document.getElementById('bgsCommunityGoalsBody')?.addEventListener('click', (event) => {
+        const tgt = event.target;
+        const plotBtn = tgt && tgt.closest ? tgt.closest('[data-cg-plot]') : null;
+        if (plotBtn) {
+          const sysName = plotBtn.getAttribute('data-cg-plot') || '';
+          if (!sysName) return;
+          postAction('extension_action', { ext_action: 'plot_cg_course', data: { system: sysName } });
+          const prev = plotBtn.textContent;
+          plotBtn.textContent = 'Plotting...';
+          setTimeout(() => { plotBtn.textContent = prev; }, 2200);
+          return;
+        }
+        const copyBtn = tgt && tgt.closest ? tgt.closest('[data-cg-copy]') : null;
+        if (!copyBtn) return;
+        const sysName = copyBtn.getAttribute('data-cg-copy') || '';
+        if (!sysName) return;
+        postAction('extension_action', { ext_action: 'piracy_copy_system', data: { system: sysName } });
+        const prev = copyBtn.textContent;
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => { copyBtn.textContent = prev; }, 1200);
+      });
 
       /* === MASSACRE STACK TRACKER === */
       document.getElementById('bridgeMassacrePill')?.addEventListener('click', () => {

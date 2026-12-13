@@ -641,13 +641,71 @@
     "CarrierJump",
     "Disembark"
   ],
-  "profile_toggles": [
-    {
-      "key": "autodock_enabled",
-      "label": "Autodock Enabled (Zero Throttle After Request Docking)",
-      "tooltip": "When checked, the Request Docking macro automatically triggers All Stop (0% throttle) after requesting docking clearance so your Docking Computer takes over immediately."
-    }
+  "chitchat_lore_topics": [
+    "First Thargoid War and Commander John Jameson sacrificing himself to deliver the Mycoid Virus",
+    "INRA (Intergalactic Naval Reserve Arm) secret research bases, black-ops Mycoid testing, and the Jameson crash in HIP 12099",
+    "Second Thargoid War, the arrival of the eight Thargoid Titans, and the Siege of Sol",
+    "Azimuth Biotech, Caleb Wycherley (Salvation), and the catastrophic Proteus Wave backfire in HIP 22460",
+    "Ancient Guardians, their monolith networks, and the AI Constructs that wiped them out",
+    "The myth of Raxxla and the secretive Dark Wheel faction rumored to guard its trail",
+    "Formidine Rift mystery, Project Dynasty, and the stranded expedition ship Zurara",
+    "Sirius Corporation and how modern Frame Shift Drives were reverse-engineered from Thargoid witchspace tech",
+    "The Pilots Federation, Founders World in Shinrarta Dezhra, and Jameson Memorial's all-ship discount",
+    "Colonia and Jaques Station's accidental misjump 22,000 light-years across the galaxy",
+    "Hutton Orbital's infamous 0.22 light-year supercruise trek in Alpha Centauri and the coveted Hutton Mug",
+    "The Fuel Rats and Hull Seals rescuing stranded commanders anywhere in the Milky Way",
+    "Imperial succession and rivalry between Princess Aisling Duval, Emperor Arissa Lavigny-Duval, and Senator Denton Patreus",
+    "Archon Delaine, the Kumo Crew pirate syndicate, and Pegasi Sector smuggling havens",
+    "Li Yong-Rui's Sirius Corp 15% ship and outfitting discounts across his exploited systems",
+    "Federal political clash between Shadow President Felicia Winters and President Jerome Archer",
+    "Alliance Prime Minister Edmund Mahon, Lakon Spaceways trade ties, and Alliance cooperative politics",
+    "Powerplay heavyweights Nakato Kaine, Pranav Antal's Utopia, and Yuri Grom's EG Pilots",
+    "Shipyard rivalries between Faulcon DeLacy, Gutamaya elegance, Lakon utility canopies, and Core Dynamics armor",
+    "Imperial vs Federal legal culture — Imperial slavery debates vs Federal corporate bans on narcotics and tobacco",
+    "Deep-space milestones at Sagittarius A*, Explorer's Anchorage, and the far edge at Beagle Point",
+    "Thargoid Witchspace hyperdictions and why pilots still flinch when a jump tunnel flickers green",
+    "Brewer Corporation Fleet Carriers, Tritium fuel logistics, and mobile deep-space staging",
+    "Pleiades Thargoid Barnacles, Meta-Alloys, and Professor Palin's xenobiological breakthroughs",
+    "Legendary Engineers like Felicity Farseer in Deciat, Tod 'The Blaster' McQuinn, and Elvira Martuuk",
+    "Black market smuggling tactics — running ice-cold past security scans through the starport mail slot",
+    "Iconic Bubble rare goods like Lavian Brandy, Centauri Mega Gin, Sothis Crystalline Gold, and Any Na Coffee",
+    "The shadowy conspiracy known as The Club manipulating superpower expansion and secret exodus fleets",
+    "Achilles Aerospace's Supercruise Overcharge (SCO) drives revolutionizing in-system transit",
+    "Ancient sub-light Generation Ships launched from Earth centuries before hyperspace travel"
   ],
+  "chitchat_realworld_trivia_topics": [
+    "Apollo 11 lunar landing and Margaret Hamilton's Apollo Guidance Computer priority-scheduling software saving the 1202 alarm",
+    "Katherine Johnson calculating orbital trajectories and return-to-Earth windows by hand for Mercury and Apollo",
+    "Voyager 1 and 2 carrying the Golden Record past the heliopause into interstellar space",
+    "Carl Sagan's Pale Blue Dot photograph taken by Voyager 1 from six billion kilometers away",
+    "Saturn V's five Rocketdyne F-1 engines burning 20 tons of fuel per second to break Earth's gravity",
+    "James Webb Space Telescope unfolding its gold-coated beryllium mirrors out at the Sun-Earth L2 point",
+    "The Hubble Deep Field exposing thousands of galaxies inside a tiny patch of seemingly empty sky",
+    "Pioneer 10 and 11 pioneering outer-planet gravity-assist slingshots and carrying gold-anodized plaques",
+    "Johannes Kepler discovering the laws of planetary motion and elliptical orbits",
+    "Isaac Newton's cannonball thought experiment defining orbital velocity and escape velocity",
+    "Albert Einstein's general relativity explaining gravitational lensing and time dilation near black holes and neutron stars",
+    "Jocelyn Bell Burnell discovering the first radio pulsars (and jokingly labeling the signal LGM-1)",
+    "Cecilia Payne-Gaposchkin proving stars are composed overwhelmingly of hydrogen and helium",
+    "Subrahmanyan Chandrasekhar calculating the 1.4-solar-mass limit separating white dwarfs from supernova collapse",
+    "Yuri Gagarin's Vostok 1 single-orbit flight ushering humanity into crewed spaceflight",
+    "The Cassini-Huygens mission revealing methane seas on Saturn's moon Titan"
+  ],
+  "chitchat_joke_topics": [
+    "giving completely unconvincing excuses to system security during a cargo scan",
+    "the docking computer playing The Blue Danube while casually scraping our paint off the mail-slot toaster rack",
+    "the legendary 'free Anaconda waiting at Hutton Orbital' rookie prank",
+    "Lakon's cockpit design philosophy of '90% glass canopy, 10% hopes and prayers'",
+    "having to call the Fuel Rats because someone forgot KGBFOAM until the tank hit fumes",
+    "NPC pirates demanding a devastating ransom of 1 ton of biowaste or limpets",
+    "Beluga cruise liners broadcasting 'this liner is in the top 1% of all liners' while wedged sideways in the mail slot",
+    "Gutamaya pilots polishing chrome hull plating while Core Dynamics pilots just bolt on more steel bricks",
+    "quirky cockpit coffee makers, rattling cargo hatch actuators, or over-caffeinated flight controllers",
+    "hoarding 400 units of obscure engineering materials 'just in case' and never using half of them",
+    "confusing high-G planetary braking with accidental lithobraking",
+    "hired crew members taking a massive cut of every trade run while sitting comfortably in the crew lounge"
+  ],
+  "profile_toggles": [],
   "trigger_events": [
     {
       "category": "Navigation & Travel",
@@ -1072,7 +1130,7 @@
       "condition": "state.docked",
       "action_type": "trade_check",
       "action_label": "Check Best Profitable Trade Before Undocking",
-      "description": "When you plot a route while docked, checks live market prices between your current station and your destination system and suggests the top profitable commodity to load up on before you leave.",
+      "description": "When you plot a route while docked, checks live market prices between your current station and your destination system and suggests the top profitable commodity to load up on before you leave. Automatically suppresses while a Cargo Vector or Shadow Run is active or when your cargo hold is full.",
       "delay_ms": 500,
       "cooldown_sec": 30,
       "enabled": false
@@ -1103,10 +1161,11 @@
       "steps": [
         {
           "action": "trigger_bind",
-          "phrase": "full throttle"
+          "phrase": "full throttle",
+          "hold_ms": 120
         }
       ],
-      "delay_ms": 150,
+      "delay_ms": 250,
       "cooldown_sec": 8,
       "enabled": true
     },
@@ -1386,6 +1445,12 @@
       "Controller"
     ],
     "auto_import_all": true,
+    "exclude_patterns": [
+      "^EjectAllCargo",
+      "^SelfDestruct",
+      "^HumanoidThrowGrenadeButton$",
+      "^HumanoidClearAuthorityLevel$"
+    ],
     "actions": {
       "DeployHeatSink": {
         "phrase": "deploy heat sink",
@@ -1963,10 +2028,867 @@
           "field neutraliser",
           "shutdown field neutraliser"
         ]
+      },
+      "ToggleReverseThrottleInput": {
+        "phrase": "reverse throttle",
+        "description": "Toggle Reverse Throttle",
+        "aliases": [
+          "toggle reverse throttle",
+          "invert thrust"
+        ]
+      },
+      "SetSpeedMinus25": {
+        "phrase": "reverse one quarter",
+        "description": "Set Throttle to -25%",
+        "aliases": [
+          "back quarter speed"
+        ]
+      },
+      "SetSpeedMinus50": {
+        "phrase": "reverse half speed",
+        "description": "Set Throttle to -50%",
+        "aliases": [
+          "back half speed"
+        ]
+      },
+      "SetSpeedMinus75": {
+        "phrase": "reverse seventy five",
+        "description": "Set Throttle to -75%",
+        "aliases": [
+          "back three quarters"
+        ]
+      },
+      "SetSpeedMinus100": {
+        "phrase": "full reverse",
+        "description": "Set Throttle to -100%",
+        "aliases": [
+          "all back full",
+          "full astern"
+        ]
+      },
+      "DisableRotationCorrectToggle": {
+        "phrase": "rotational correction",
+        "description": "Toggle Rotational Correction",
+        "aliases": [
+          "toggle rotational correction"
+        ]
+      },
+      "RadarIncreaseRange": {
+        "phrase": "expand sensor range",
+        "description": "Increase Sensor Range",
+        "aliases": [
+          "widen radar"
+        ]
+      },
+      "RadarDecreaseRange": {
+        "phrase": "narrow radar range",
+        "description": "Decrease Sensor Range",
+        "aliases": [
+          "tighten sensors"
+        ]
+      },
+      "HMDReset": {
+        "phrase": "reset vr headset",
+        "description": "Reset VR HMD Orientation",
+        "aliases": [
+          "recenter vr",
+          "reset hmd",
+          "recenter headset"
+        ]
+      },
+      "WeaponColourToggle": {
+        "phrase": "weapon colour",
+        "description": "Toggle Weapon Detailing Colour",
+        "aliases": [
+          "weapon tint",
+          "swap weapon color"
+        ]
+      },
+      "EngineColourToggle": {
+        "phrase": "thruster colour",
+        "description": "Toggle Engine Detailing Colour",
+        "aliases": [
+          "engine tint",
+          "swap engine color"
+        ]
+      },
+      "HeadLookToggle": {
+        "phrase": "toggle headlook",
+        "description": "Toggle Headlook Mode",
+        "aliases": [
+          "headlook mode",
+          "cockpit headlook"
+        ]
+      },
+      "HeadLookReset": {
+        "phrase": "reset headlook",
+        "description": "Reset Headlook View",
+        "aliases": [
+          "center headlook",
+          "recenter headlook"
+        ]
+      },
+      "CyclePreviousHostileTarget": {
+        "phrase": "previous hostile",
+        "description": "Target Previous Hostile",
+        "aliases": [
+          "target previous hostile"
+        ]
+      },
+      "CyclePreviousSubsystem": {
+        "phrase": "previous subsystem",
+        "description": "Cycle Previous Subsystem",
+        "aliases": [
+          "prior subsystem"
+        ]
+      },
+      "TargetWingman0": {
+        "phrase": "wingman alpha",
+        "description": "Select Wingman 1",
+        "aliases": [
+          "first wingman"
+        ]
+      },
+      "TargetWingman1": {
+        "phrase": "wingman bravo",
+        "description": "Select Wingman 2",
+        "aliases": [
+          "second wingman"
+        ]
+      },
+      "TargetWingman2": {
+        "phrase": "wingman charlie",
+        "description": "Select Wingman 3",
+        "aliases": [
+          "third wingman"
+        ]
+      },
+      "SelectTargetsTarget": {
+        "phrase": "assist wingman target",
+        "description": "Select Target's Target",
+        "aliases": [
+          "targets target"
+        ]
+      },
+      "WingNavLock": {
+        "phrase": "wing nav lock",
+        "description": "Toggle Wingman Nav-Lock",
+        "aliases": [
+          "toggle wing nav lock",
+          "nav lock wingman"
+        ]
+      },
+      "OpenOrders": {
+        "phrase": "open fighter orders",
+        "description": "Open Fighter Orders Menu",
+        "aliases": [
+          "fighter orders menu"
+        ]
+      },
+      "QuickCommsPanel": {
+        "phrase": "quick comms",
+        "description": "Open Quick Comms Panel",
+        "aliases": [
+          "open quick comms",
+          "open chat box"
+        ]
+      },
+      "OpenCodexGoToDiscovery": {
+        "phrase": "open codex",
+        "description": "Open Codex Discovery",
+        "aliases": [
+          "codex discovery",
+          "open codex discovery"
+        ]
+      },
+      "GalaxyMapHome": {
+        "phrase": "focus home system",
+        "description": "Center Galaxy Map on Current System",
+        "aliases": [
+          "center star map",
+          "reset map cursor"
+        ]
+      },
+      "FriendsMenu": {
+        "phrase": "open friends menu",
+        "description": "Open Social / Friends Menu",
+        "aliases": [
+          "social menu",
+          "friends list"
+        ]
+      },
+      "Pause": {
+        "phrase": "pause game",
+        "description": "Open Pause / Game Menu",
+        "aliases": [
+          "open pause menu",
+          "game menu"
+        ]
+      },
+      "GalnetAudio_Play_Pause": {
+        "phrase": "toggle galnet audio",
+        "description": "Play / Pause GalNet Audio",
+        "aliases": [
+          "play galnet audio",
+          "pause galnet audio"
+        ]
+      },
+      "GalnetAudio_SkipForward": {
+        "phrase": "next galnet story",
+        "description": "Skip Forward GalNet Audio",
+        "aliases": [
+          "skip galnet"
+        ]
+      },
+      "GalnetAudio_SkipBackward": {
+        "phrase": "previous galnet article",
+        "description": "Skip Backward GalNet Audio",
+        "aliases": [
+          "rewind galnet"
+        ]
+      },
+      "GalnetAudio_ClearQueue": {
+        "phrase": "clear galnet queue",
+        "description": "Clear GalNet Audio Queue",
+        "aliases": [
+          "clear galnet playlist"
+        ]
+      },
+      "ExplorationFSSDiscoveryScan": {
+        "phrase": "fss discovery scan",
+        "description": "FSS Discovery Scan (Honk)",
+        "aliases": [
+          "fss honk",
+          "scan system fss"
+        ]
+      },
+      "ExplorationFSSQuit": {
+        "phrase": "exit fss scanner",
+        "description": "Exit Full Spectrum System Scanner",
+        "aliases": [
+          "leave spectrum scanner"
+        ]
+      },
+      "ExplorationFSSTarget": {
+        "phrase": "fss target body",
+        "description": "Target Body in FSS",
+        "aliases": [
+          "target fss body"
+        ]
+      },
+      "ExplorationFSSZoomIn": {
+        "phrase": "fss zoom in",
+        "description": "FSS Zoom In",
+        "aliases": [
+          "magnify fss"
+        ]
+      },
+      "ExplorationFSSZoomOut": {
+        "phrase": "fss zoom out",
+        "description": "FSS Zoom Out",
+        "aliases": [
+          "widen fss"
+        ]
+      },
+      "ExplorationSAAChangeScannedAreaViewToggle": {
+        "phrase": "flip planetary view",
+        "description": "Toggle DSS Front / Back Surface View",
+        "aliases": [
+          "toggle dss front back",
+          "dss toggle view"
+        ]
+      },
+      "ExplorationSAAExitThirdPerson": {
+        "phrase": "leave surface mapper",
+        "description": "Exit Detailed Surface Scanner",
+        "aliases": [
+          "exit dss mapping"
+        ]
+      },
+      "ExplorationSAANextGenus": {
+        "phrase": "next bio filter",
+        "description": "DSS Next Biological Genus Filter",
+        "aliases": [
+          "next genus filter"
+        ]
+      },
+      "ExplorationSAAPreviousGenus": {
+        "phrase": "previous bio filter",
+        "description": "DSS Previous Biological Genus Filter",
+        "aliases": [
+          "previous genus filter"
+        ]
+      },
+      "ToggleDriveAssist": {
+        "phrase": "toggle drive assist",
+        "description": "Toggle SRV Drive Assist",
+        "condition": "state.in_srv",
+        "condition_skip_ack": "You are not currently in an SRV.",
+        "aliases": [
+          "srv drive assist",
+          "drive assist"
+        ],
+        "variants": [
+          {
+            "phrase": "enable drive assist",
+            "description": "Enable SRV Drive Assist",
+            "condition": "state.in_srv and !state.srv_drive_assist",
+            "condition_skip_ack": "SRV drive assist is already enabled or you are not in an SRV."
+          },
+          {
+            "phrase": "disable drive assist",
+            "description": "Disable SRV Drive Assist",
+            "condition": "state.in_srv and state.srv_drive_assist",
+            "condition_skip_ack": "SRV drive assist is already disabled or you are not in an SRV."
+          }
+        ]
+      },
+      "AutoBreakBuggyButton": {
+        "phrase": "toggle srv handbrake",
+        "description": "Toggle SRV Handbrake",
+        "condition": "state.in_srv",
+        "condition_skip_ack": "You are not currently in an SRV.",
+        "aliases": [
+          "srv handbrake"
+        ],
+        "variants": [
+          {
+            "phrase": "engage srv handbrake",
+            "description": "Engage SRV Handbrake",
+            "condition": "state.in_srv and !state.srv_handbrake",
+            "condition_skip_ack": "SRV handbrake is already engaged or you are not in an SRV.",
+            "aliases": [
+              "set srv handbrake"
+            ]
+          },
+          {
+            "phrase": "release srv handbrake",
+            "description": "Release SRV Handbrake",
+            "condition": "state.in_srv and state.srv_handbrake",
+            "condition_skip_ack": "SRV handbrake is already released or you are not in an SRV.",
+            "aliases": [
+              "disengage srv handbrake"
+            ]
+          }
+        ]
+      },
+      "HeadlightsBuggyButton": {
+        "phrase": "toggle buggy lights",
+        "description": "Toggle SRV Headlights",
+        "condition": "state.in_srv",
+        "condition_skip_ack": "You are not currently in an SRV.",
+        "aliases": [
+          "rover headlights",
+          "buggy beams"
+        ]
+      },
+      "ToggleBuggyTurretButton": {
+        "phrase": "toggle srv turret",
+        "description": "Toggle SRV Turret View",
+        "condition": "state.in_srv",
+        "condition_skip_ack": "You are not currently in an SRV.",
+        "aliases": [
+          "srv turret",
+          "enter srv turret",
+          "exit srv turret"
+        ]
+      },
+      "BuggyToggleReverseThrottleInput": {
+        "phrase": "buggy reverse gear",
+        "description": "Toggle SRV Reverse Throttle",
+        "condition": "state.in_srv",
+        "condition_skip_ack": "You are not currently in an SRV.",
+        "aliases": [
+          "srv reverse gear"
+        ]
+      },
+      "BuggyCycleFireGroupNext": {
+        "phrase": "rover next group",
+        "description": "SRV Next Fire Group",
+        "condition": "state.in_srv",
+        "condition_skip_ack": "You are not currently in an SRV."
+      },
+      "BuggyCycleFireGroupPrevious": {
+        "phrase": "buggy prior fire group",
+        "description": "SRV Previous Fire Group",
+        "condition": "state.in_srv",
+        "condition_skip_ack": "You are not currently in an SRV."
+      },
+      "ToggleCargoScoop_Buggy": {
+        "phrase": "buggy scoop",
+        "description": "Toggle SRV Cargo Scoop",
+        "condition": "state.in_srv",
+        "condition_skip_ack": "You are not currently in an SRV.",
+        "aliases": [
+          "rover hatch"
+        ]
+      },
+      "IncreaseEnginesPower_Buggy": {
+        "phrase": "buggy engine pips",
+        "description": "SRV Power to Engines",
+        "condition": "state.in_srv",
+        "condition_skip_ack": "You are not currently in an SRV."
+      },
+      "IncreaseWeaponsPower_Buggy": {
+        "phrase": "buggy weapon pips",
+        "description": "SRV Power to Weapons",
+        "condition": "state.in_srv",
+        "condition_skip_ack": "You are not currently in an SRV."
+      },
+      "IncreaseSystemsPower_Buggy": {
+        "phrase": "buggy shield pips",
+        "description": "SRV Power to Systems",
+        "condition": "state.in_srv",
+        "condition_skip_ack": "You are not currently in an SRV."
+      },
+      "ResetPowerDistribution_Buggy": {
+        "phrase": "buggy balance pips",
+        "description": "SRV Balance Power Distribution",
+        "condition": "state.in_srv",
+        "condition_skip_ack": "You are not currently in an SRV."
+      },
+      "HumanoidToggleFlashlightButton": {
+        "phrase": "toggle suit flashlight",
+        "description": "Toggle Suit Flashlight",
+        "condition": "state.on_foot",
+        "condition_skip_ack": "You are not currently on foot.",
+        "aliases": [
+          "suit flashlight",
+          "turn on flashlight",
+          "turn off flashlight"
+        ]
+      },
+      "HumanoidToggleNightVisionButton": {
+        "phrase": "on foot night vision",
+        "description": "Toggle Suit Night Vision",
+        "condition": "state.on_foot",
+        "condition_skip_ack": "You are not currently on foot.",
+        "aliases": [
+          "odyssey night vision",
+          "helmet low light"
+        ]
+      },
+      "HumanoidToggleShieldsButton": {
+        "phrase": "toggle suit shields",
+        "description": "Toggle Suit Shields",
+        "condition": "state.on_foot",
+        "condition_skip_ack": "You are not currently on foot.",
+        "aliases": [
+          "suit shields",
+          "activate suit shields",
+          "drop suit shields"
+        ]
+      },
+      "HumanoidHealthPack": {
+        "phrase": "use medkit",
+        "description": "Use Suit Medkit",
+        "condition": "state.on_foot",
+        "condition_skip_ack": "You are not currently on foot.",
+        "aliases": [
+          "use health pack",
+          "heal suit",
+          "apply medkit"
+        ]
+      },
+      "HumanoidBattery": {
+        "phrase": "use energy cell",
+        "description": "Use Suit Energy Cell",
+        "condition": "state.on_foot",
+        "condition_skip_ack": "You are not currently on foot.",
+        "aliases": [
+          "recharge suit",
+          "use suit battery",
+          "suit battery"
+        ]
+      },
+      "HumanoidReloadButton": {
+        "phrase": "reload weapon",
+        "description": "Reload Weapon",
+        "condition": "state.on_foot",
+        "condition_skip_ack": "You are not currently on foot.",
+        "aliases": [
+          "reload rifle",
+          "reload gun"
+        ]
+      },
+      "HumanoidHideWeaponButton": {
+        "phrase": "holster weapon",
+        "description": "Holster / Draw Weapon",
+        "condition": "state.on_foot",
+        "condition_skip_ack": "You are not currently on foot.",
+        "aliases": [
+          "stow suit weapon",
+          "put weapon away"
+        ]
+      },
+      "HumanoidSwitchToRechargeTool": {
+        "phrase": "equip energy link",
+        "description": "Equip Energy Link Tool",
+        "condition": "state.on_foot",
+        "condition_skip_ack": "You are not currently on foot.",
+        "aliases": [
+          "energy link tool",
+          "switch to energy link"
+        ]
+      },
+      "HumanoidSwitchToCompAnalyser": {
+        "phrase": "equip profile analyser",
+        "description": "Equip Profile Analyser",
+        "condition": "state.on_foot",
+        "condition_skip_ack": "You are not currently on foot.",
+        "aliases": [
+          "profile analyzer",
+          "equip profile analyzer"
+        ]
+      },
+      "HumanoidSwitchToSuitTool": {
+        "phrase": "equip suit tool",
+        "description": "Equip Suit Specialty Tool",
+        "condition": "state.on_foot",
+        "condition_skip_ack": "You are not currently on foot.",
+        "aliases": [
+          "genetic sampler",
+          "arc cutter",
+          "equip sampler"
+        ]
+      },
+      "HumanoidToggleToolModeButton": {
+        "phrase": "switch tool mode",
+        "description": "Toggle Suit Tool Mode",
+        "condition": "state.on_foot",
+        "condition_skip_ack": "You are not currently on foot.",
+        "aliases": [
+          "toggle tool mode",
+          "overload mode"
+        ]
+      },
+      "HumanoidToggleMissionHelpPanelButton": {
+        "phrase": "toggle mission help",
+        "description": "Toggle On-Foot Mission Help Panel",
+        "condition": "state.on_foot",
+        "condition_skip_ack": "You are not currently on foot.",
+        "aliases": [
+          "on foot mission panel"
+        ]
+      },
+      "HumanoidOpenAccessPanelButton": {
+        "phrase": "open insight hub",
+        "description": "Open On-Foot Insight Hub",
+        "condition": "state.on_foot",
+        "condition_skip_ack": "You are not currently on foot.",
+        "aliases": [
+          "suit access hub",
+          "open access panel"
+        ]
+      },
+      "HumanoidItemWheelButton": {
+        "phrase": "open gear wheel",
+        "description": "Open On-Foot Item Wheel",
+        "condition": "state.on_foot",
+        "condition_skip_ack": "You are not currently on foot.",
+        "aliases": [
+          "gear radial"
+        ]
+      },
+      "HumanoidEmoteWheelButton": {
+        "phrase": "open emote wheel",
+        "description": "Open On-Foot Emote Wheel",
+        "condition": "state.on_foot",
+        "condition_skip_ack": "You are not currently on foot.",
+        "aliases": [
+          "gestures wheel"
+        ]
+      },
+      "HumanoidPing": {
+        "phrase": "drop team ping",
+        "description": "Drop On-Foot Team Ping",
+        "condition": "state.on_foot",
+        "condition_skip_ack": "You are not currently on foot.",
+        "aliases": [
+          "place ping",
+          "on foot ping"
+        ]
+      },
+      "PhotoCameraToggle": {
+        "phrase": "camera suite",
+        "description": "Toggle Camera Suite",
+        "aliases": [
+          "external camera",
+          "photo camera"
+        ]
+      },
+      "ToggleFreeCam": {
+        "phrase": "toggle free camera",
+        "description": "Toggle Free Camera",
+        "aliases": [
+          "enter free camera",
+          "free cam"
+        ]
+      },
+      "FreeCamToggleHUD": {
+        "phrase": "hide camera overlay",
+        "description": "Toggle Camera Suite HUD",
+        "aliases": [
+          "camera hud"
+        ]
+      },
+      "QuitCamera": {
+        "phrase": "leave camera mode",
+        "description": "Exit Camera Suite",
+        "aliases": [
+          "quit photo mode"
+        ]
+      },
+      "VanityCameraScrollLeft": {
+        "phrase": "previous camera angle",
+        "description": "Previous Camera Preset",
+        "aliases": [
+          "previous vanity camera"
+        ]
+      },
+      "VanityCameraScrollRight": {
+        "phrase": "next camera angle",
+        "description": "Next Camera Preset",
+        "aliases": [
+          "next vanity camera"
+        ]
+      },
+      "ToggleRotationLock": {
+        "phrase": "lock camera rotation",
+        "description": "Toggle Free Camera Rotation Lock",
+        "aliases": [
+          "rotation lock"
+        ]
       }
     }
   },
   "sequences": {
+    "frame shift drive": {
+      "description": "Pre-flight safety checks (mass lock, cooldown, docked/landed, helm state), auto-retract hardpoints/gear/scoop if deployed, then engage Frame Shift Drive",
+      "ack": "Engaging Frame Shift Drive.",
+      "aliases": [
+        "engage fsd",
+        "engage frame shift drive",
+        "jump",
+        "engage jump",
+        "jump to next system",
+        "jump to the next system",
+        "jump to next sector",
+        "jump to the next sector",
+        "engage warp",
+        "engage warp drive"
+      ],
+      "sync": true,
+      "condition_checks": [
+        {
+          "when": "state.in_srv or state.on_foot",
+          "reason": "Commander is not at the ship's helm (currently in SRV or on foot)",
+          "llm_commentary": true
+        },
+        {
+          "when": "state.docked",
+          "reason": "ship is currently docked at a station or carrier",
+          "llm_commentary": true
+        },
+        {
+          "when": "state.landed",
+          "reason": "ship is currently landed on a planetary surface",
+          "llm_commentary": true
+        },
+        {
+          "when": "state.fsd_charging or state.fsd_jump",
+          "reason": "Frame Shift Drive is already charging or in jump",
+          "llm_commentary": true
+        },
+        {
+          "when": "state.fsd_mass_locked",
+          "reason": "ship is mass locked",
+          "llm_commentary": true
+        },
+        {
+          "when": "state.fsd_cooldown",
+          "reason": "Frame Shift Drive is still in cooldown",
+          "llm_commentary": true
+        }
+      ],
+      "steps": [
+        {
+          "action": "trigger_bind",
+          "phrase": "DeployHardpointToggle",
+          "if_condition": "state.hardpoints_deployed",
+          "wait_until_condition": "!state.hardpoints_deployed",
+          "wait_timeout_ms": 3000,
+          "delay_ms": 250
+        },
+        {
+          "action": "trigger_bind",
+          "phrase": "LandingGearToggle",
+          "if_condition": "state.landing_gear_down",
+          "wait_until_condition": "!state.landing_gear_down",
+          "wait_timeout_ms": 2500,
+          "delay_ms": 200
+        },
+        {
+          "action": "trigger_bind",
+          "phrase": "ToggleCargoScoop",
+          "if_condition": "state.cargo_scoop_open",
+          "wait_until_condition": "!state.cargo_scoop_open",
+          "wait_timeout_ms": 2500,
+          "delay_ms": 200
+        },
+        {
+          "action": "trigger_bind",
+          "phrase": "HyperSuperCombination",
+          "abort_if_not_found": true,
+          "delay_ms": 80
+        }
+      ]
+    },
+    "enter supercruise": {
+      "description": "Pre-flight safety checks (mass lock, cooldown, docked/landed, helm state), auto-retract hardpoints/gear/scoop if deployed, then toggle Supercruise",
+      "ack": "Engaging Supercruise.",
+      "aliases": [
+        "supercruise",
+        "engage supercruise"
+      ],
+      "sync": true,
+      "condition_checks": [
+        {
+          "when": "state.in_srv or state.on_foot",
+          "reason": "Commander is not at the ship's helm (currently in SRV or on foot)",
+          "llm_commentary": true
+        },
+        {
+          "when": "state.docked",
+          "reason": "ship is currently docked at a station or carrier",
+          "llm_commentary": true
+        },
+        {
+          "when": "state.landed",
+          "reason": "ship is currently landed on a planetary surface",
+          "llm_commentary": true
+        },
+        {
+          "when": "state.fsd_charging or state.fsd_jump",
+          "reason": "Frame Shift Drive is already charging or in jump",
+          "llm_commentary": true
+        },
+        {
+          "when": "state.fsd_mass_locked",
+          "reason": "ship is mass locked",
+          "llm_commentary": true
+        },
+        {
+          "when": "state.fsd_cooldown",
+          "reason": "Frame Shift Drive is still in cooldown",
+          "llm_commentary": true
+        }
+      ],
+      "steps": [
+        {
+          "action": "trigger_bind",
+          "phrase": "DeployHardpointToggle",
+          "if_condition": "state.hardpoints_deployed",
+          "wait_until_condition": "!state.hardpoints_deployed",
+          "wait_timeout_ms": 3000,
+          "delay_ms": 250
+        },
+        {
+          "action": "trigger_bind",
+          "phrase": "LandingGearToggle",
+          "if_condition": "state.landing_gear_down",
+          "wait_until_condition": "!state.landing_gear_down",
+          "wait_timeout_ms": 2500,
+          "delay_ms": 200
+        },
+        {
+          "action": "trigger_bind",
+          "phrase": "ToggleCargoScoop",
+          "if_condition": "state.cargo_scoop_open",
+          "wait_until_condition": "!state.cargo_scoop_open",
+          "wait_timeout_ms": 2500,
+          "delay_ms": 200
+        },
+        {
+          "action": "trigger_bind",
+          "phrase": "Supercruise",
+          "abort_if_not_found": true,
+          "delay_ms": 80
+        }
+      ]
+    },
+    "hyperspace jump": {
+      "description": "Pre-flight safety checks (mass lock, cooldown, docked/landed, helm state), auto-retract hardpoints/gear/scoop if deployed, then engage Hyperspace Jump",
+      "ack": "Engaging Hyperspace Jump.",
+      "aliases": [
+        "high wake"
+      ],
+      "sync": true,
+      "condition_checks": [
+        {
+          "when": "state.in_srv or state.on_foot",
+          "reason": "Commander is not at the ship's helm (currently in SRV or on foot)",
+          "llm_commentary": true
+        },
+        {
+          "when": "state.docked",
+          "reason": "ship is currently docked at a station or carrier",
+          "llm_commentary": true
+        },
+        {
+          "when": "state.landed",
+          "reason": "ship is currently landed on a planetary surface",
+          "llm_commentary": true
+        },
+        {
+          "when": "state.fsd_charging or state.fsd_jump",
+          "reason": "Frame Shift Drive is already charging or in jump",
+          "llm_commentary": true
+        },
+        {
+          "when": "state.fsd_mass_locked",
+          "reason": "ship is mass locked",
+          "llm_commentary": true
+        },
+        {
+          "when": "state.fsd_cooldown",
+          "reason": "Frame Shift Drive is still in cooldown",
+          "llm_commentary": true
+        }
+      ],
+      "steps": [
+        {
+          "action": "trigger_bind",
+          "phrase": "DeployHardpointToggle",
+          "if_condition": "state.hardpoints_deployed",
+          "wait_until_condition": "!state.hardpoints_deployed",
+          "wait_timeout_ms": 3000,
+          "delay_ms": 250
+        },
+        {
+          "action": "trigger_bind",
+          "phrase": "LandingGearToggle",
+          "if_condition": "state.landing_gear_down",
+          "wait_until_condition": "!state.landing_gear_down",
+          "wait_timeout_ms": 2500,
+          "delay_ms": 200
+        },
+        {
+          "action": "trigger_bind",
+          "phrase": "ToggleCargoScoop",
+          "if_condition": "state.cargo_scoop_open",
+          "wait_until_condition": "!state.cargo_scoop_open",
+          "wait_timeout_ms": 2500,
+          "delay_ms": 200
+        },
+        {
+          "action": "trigger_bind",
+          "phrase": "Hyperspace",
+          "abort_if_not_found": true,
+          "delay_ms": 80
+        }
+      ]
+    },
     "block scan": {
       "description": "Hold Manifest Scan Neutraliser for 3.0 seconds",
       "ack": "Manifest scan neutraliser engaged.",
@@ -2238,7 +3160,7 @@
       ]
     },
     "request docking": {
-      "description": "Open the Left Panel, switch to Contacts, select the station/carrier, and request docking clearance (automatically zeros throttle at the end if Autodock Enabled is checked)",
+      "description": "Open the Left Panel, switch to Contacts, select the station/carrier, and request docking clearance (automatically zeros throttle when a Docking Computer is installed and Zero Throttle on Dock is enabled for the active ship)",
       "condition": "!state.docked and !state.supercruise",
       "condition_checks": [
         {
@@ -2284,12 +3206,12 @@
         {
           "action": "wait",
           "ms": 100,
-          "if_profile_flag": "autodock_enabled"
+          "if_condition": "state.has_autodock and state.ship_autodock_enabled"
         },
         {
           "action": "trigger_bind",
           "phrase": "all stop",
-          "if_profile_flag": "autodock_enabled",
+          "if_condition": "state.has_autodock and state.ship_autodock_enabled",
           "delay_ms": 80
         }
       ]
@@ -2345,6 +3267,11 @@
       "timeout_sec": 12.0,
       "max_results": 5,
       "enforce_pad_filter": true,
+      "exclude_station_types": [
+        "Drake-Class Carrier",
+        "Squadron Carrier",
+        "Fleet Carrier"
+      ],
       "default_exclude_station_types": [
         "Odyssey Settlement",
         "Settlement",
@@ -2375,6 +3302,34 @@
               }
             }
           ],
+          "type": {
+            "$if": "orbital_only",
+            "$value": {
+              "value": [
+                "Coriolis Starport",
+                "Orbis Starport",
+                "Ocellus Starport",
+                "Dodec Starport",
+                "Outpost",
+                "Asteroid base"
+              ]
+            },
+            "$else": {
+              "$if": "npc_stations_only",
+              "$value": {
+                "value": [
+                  "Coriolis Starport",
+                  "Orbis Starport",
+                  "Ocellus Starport",
+                  "Dodec Starport",
+                  "Outpost",
+                  "Asteroid base",
+                  "Planetary Outpost",
+                  "Planetary Port"
+                ]
+              }
+            }
+          },
           "has_large_pad": {
             "$if": "telemetry.needs_large_pad",
             "$value": {
@@ -2499,6 +3454,11 @@
       "timeout_sec": 12.0,
       "max_results": 5,
       "enforce_pad_filter": true,
+      "exclude_station_types": [
+        "Drake-Class Carrier",
+        "Squadron Carrier",
+        "Fleet Carrier"
+      ],
       "default_exclude_station_types": [
         "Odyssey Settlement",
         "Settlement",
@@ -2522,6 +3482,34 @@
               "name": "{canonical_query}"
             }
           ],
+          "type": {
+            "$if": "orbital_only",
+            "$value": {
+              "value": [
+                "Coriolis Starport",
+                "Orbis Starport",
+                "Ocellus Starport",
+                "Dodec Starport",
+                "Outpost",
+                "Asteroid base"
+              ]
+            },
+            "$else": {
+              "$if": "npc_stations_only",
+              "$value": {
+                "value": [
+                  "Coriolis Starport",
+                  "Orbis Starport",
+                  "Ocellus Starport",
+                  "Dodec Starport",
+                  "Outpost",
+                  "Asteroid base",
+                  "Planetary Outpost",
+                  "Planetary Port"
+                ]
+              }
+            }
+          },
           "has_large_pad": {
             "$if": "telemetry.needs_large_pad",
             "$value": {
@@ -2558,6 +3546,11 @@
       "timeout_sec": 12.0,
       "max_results": 5,
       "enforce_pad_filter": true,
+      "exclude_station_types": [
+        "Drake-Class Carrier",
+        "Squadron Carrier",
+        "Fleet Carrier"
+      ],
       "default_exclude_station_types": [
         "Odyssey Settlement",
         "Settlement",
@@ -2580,6 +3573,34 @@
             "value": [
               "{canonical_query}"
             ]
+          },
+          "type": {
+            "$if": "orbital_only",
+            "$value": {
+              "value": [
+                "Coriolis Starport",
+                "Orbis Starport",
+                "Ocellus Starport",
+                "Dodec Starport",
+                "Outpost",
+                "Asteroid base"
+              ]
+            },
+            "$else": {
+              "$if": "npc_stations_only",
+              "$value": {
+                "value": [
+                  "Coriolis Starport",
+                  "Orbis Starport",
+                  "Ocellus Starport",
+                  "Dodec Starport",
+                  "Outpost",
+                  "Asteroid base",
+                  "Planetary Outpost",
+                  "Planetary Port"
+                ]
+              }
+            }
           },
           "has_large_pad": {
             "$if": "telemetry.needs_large_pad",

@@ -836,10 +836,23 @@ class EliteDangerousExtension(GameExtension):
                         "current_total": cg.get("CurrentTotal"),
                     }
                 self.prune_expired_events(prof)
+                try:
+                    self.bgs_powerplay.handle_journal_event(ev_name, raw_event)
+                except Exception:
+                    pass
+            elif ev_name == "CommunityGoalJoin":
+                try:
+                    self.bgs_powerplay.handle_journal_event(ev_name, raw_event)
+                except Exception:
+                    pass
             elif ev_name in ("CommunityGoalDiscard", "CommunityGoalReward"):
                 cgid = str(raw_event.get("CGID") or "").strip()
                 if cgid:
                     self._community_goals.pop(cgid, None)
+                try:
+                    self.bgs_powerplay.handle_journal_event(ev_name, raw_event)
+                except Exception:
+                    pass
             elif ev_name in ("FSDJump", "Location"):
                 self.prune_expired_events(prof)
                 if ev_name == "FSDJump" and self.underworld is not None:
@@ -1488,6 +1501,10 @@ class EliteDangerousExtension(GameExtension):
                     self.plotter.sync_telemetry_from_state(plotter_sync)
             except Exception:
                 pass
+        try:
+            self.bgs_powerplay.refresh_community_goals(force=False, async_fetch=True)
+        except Exception:
+            pass
         out: Dict[str, Any] = {
             "bgs_powerplay": self.bgs_powerplay.get_state_snapshot(),
             "shopping_list": shopping_payload,
@@ -3841,6 +3858,26 @@ class EliteDangerousExtension(GameExtension):
             }
 
         if action == "piracy_plot_course":
+            sys_name = str(data.get("system") or data.get("system_name") or "").strip()
+            async_run = bool(data.get("async_run", True))
+            res = self._plot_system_in_galaxy_map(
+                sys_name,
+                game_manager=gm,
+                engine=engine,
+                async_run=async_run,
+            )
+            return {**res, "ext_action": action}
+
+        if action == "refresh_community_goals":
+            self.bgs_powerplay.refresh_community_goals(force=True, async_fetch=False)
+            cg_snap = self.bgs_powerplay.get_community_goals_snapshot()
+            return {
+                "success": True,
+                "ext_action": action,
+                "community_goals": cg_snap,
+            }
+
+        if action == "plot_cg_course":
             sys_name = str(data.get("system") or data.get("system_name") or "").strip()
             async_run = bool(data.get("async_run", True))
             res = self._plot_system_in_galaxy_map(

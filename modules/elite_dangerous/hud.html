@@ -949,6 +949,61 @@
         }).join("") + `</div>`;
       }
 
+      function formatTradeProfitShort(cr) {
+        const v = Number(cr || 0);
+        if (!Number.isFinite(v) || v <= 0) return "";
+        if (v >= 1e6) return `+${(v / 1e6).toFixed(1)}M Cr`;
+        if (v >= 1000) return `+${Math.round(v / 1000).toLocaleString()}k Cr`;
+        return `+${Math.round(v).toLocaleString()} Cr`;
+      }
+
+      function buildCargoTradeSummary(hops, idx) {
+        const h = (Array.isArray(hops) && hops[idx]) ? hops[idx] : {};
+        const prevHop = (idx > 0 && Array.isArray(hops)) ? hops[idx - 1] : null;
+        const nextHop = (Array.isArray(hops) && idx + 1 < hops.length) ? hops[idx + 1] : null;
+        const prevManifest = (prevHop && Array.isArray(prevHop.buy_manifest)) ? prevHop.buy_manifest : [];
+        const sellItems = prevManifest
+          .map((it) => String((it && it.commodity) || "").trim())
+          .filter(Boolean);
+        const sellTxt = sellItems.length ? `Sell ${sellItems.join(", ")}` : "";
+        let buyTxt = "";
+        if (h.is_final_destination && !h.buy_manifest_text) {
+          buyTxt = "🏁 SELL ALL (Final Destination)";
+        } else if (h.buy_manifest_text) {
+          buyTxt = String(h.buy_manifest_text).trim();
+        } else if (Array.isArray(h.buy_manifest) && h.buy_manifest.length) {
+          const items = h.buy_manifest
+            .map((it) => {
+              const comm = String((it && it.commodity) || "").trim();
+              if (!comm) return "";
+              const amt = Number((it && it.amount) || 0);
+              return amt > 0 ? `${amt}t ${comm}` : comm;
+            })
+            .filter(Boolean);
+          if (items.length) buyTxt = `Buy ${items.join(", ")}`;
+        }
+        const sellPart = (buyTxt && /^sell\b/i.test(buyTxt)) ? "" : sellTxt;
+        let destTxt = "";
+        if (!h.is_final_destination && nextHop && !buyTxt.includes("→")) {
+          const dSys = String(nextHop.system || "").trim();
+          const dStn = String(nextHop.station || "").trim();
+          if (dSys || dStn) {
+            destTxt = dStn ? (dSys ? `${dSys} (${dStn})` : dStn) : dSys;
+          }
+        }
+        const coreTxt = [sellPart, buyTxt].filter(Boolean).join(" • ");
+        const actionTxt = coreTxt + (destTxt ? `${coreTxt ? " " : ""}→ ${destTxt}` : "");
+        return { sellTxt: sellPart, buyTxt, destTxt, actionTxt };
+      }
+
+      function resolveShadowDestination(hops, idx) {
+        const h = (Array.isArray(hops) && hops[idx]) ? hops[idx] : {};
+        const nextHop = (Array.isArray(hops) && idx + 1 < hops.length) ? hops[idx + 1] : null;
+        const destSys = String(h.destination_system || (!h.is_final_destination && nextHop ? nextHop.system : "") || "").trim();
+        const destStn = String(h.destination_station || (!h.is_final_destination && nextHop ? nextHop.station : "") || "").trim();
+        return destSys ? (destStn ? `${destSys} (${destStn})` : destSys) : destStn;
+      }
+
       function renderRoute(t) {
         const pillsEl = document.getElementById("hudRouteSourcePills");
         const remPill = document.getElementById("hudRouteRemPill");
@@ -1005,19 +1060,31 @@
 
         const remainingHops = hops.slice(Math.max(0, curIdx));
         const isShadow = isSpansh && activeSpanshType === "shadow";
-        remPill.textContent = isShadow
+        const isCargo = isSpansh && activeSpanshType === "cargo";
+        remPill.textContent = (isShadow || isCargo)
           ? `${remainingHops.length} / ${hops.length} STOPS`
           : `${stats.remJumps} / ${stats.totalJumps} JUMPS`;
         const nextTxt = immediateNext ? `Next: <strong>${esc(immediateNext.system || "")}</strong>` : `<strong>Route Complete</strong>`;
         if (isShadow && nextHop) {
           const curStn = nextHop.station ? `${nextHop.system || ""} (${nextHop.station})` : (nextHop.system || "—");
           const instrParts = [nextHop.sell_hint, nextHop.buy_hint].filter(Boolean).map(esc);
-          const destPart = nextHop.destination_system ? ` → <strong>${esc(nextHop.destination_system)}</strong>` : "";
-          const instrTxt = instrParts.length ? `${instrParts.join(" • ")}${destPart}` : "Proceed to stop";
+          const sDest = resolveShadowDestination(hops, curIdx);
+          const destPart = sDest ? ` → <strong>${esc(sDest)}</strong>` : "";
+          const instrTxt = instrParts.length ? `${instrParts.join(" • ")}${destPart}` : (destPart ? `Proceed${destPart}` : "Proceed to stop");
           stripEl.innerHTML = `
             <span class="summary-metric">Stop: <strong>${esc(curStn)}</strong></span>
             <span class="summary-metric">${instrTxt}</span>
             <span class="summary-metric">${remainingHops.length} stops left • ${nextTxt}</span>
+          `;
+        } else if (isCargo && nextHop) {
+          const curStn = nextHop.station ? `${nextHop.system || ""} (${nextHop.station})` : (nextHop.system || "—");
+          const cInfo = buildCargoTradeSummary(hops, curIdx);
+          const totProf = formatTradeProfitShort(activeRoute.est_total_profit);
+          const profTag = totProf ? ` • <strong>${esc(totProf)}</strong>` : "";
+          stripEl.innerHTML = `
+            <span class="summary-metric">Stop: <strong>${esc(curStn)}</strong></span>
+            ${cInfo.actionTxt ? `<span class="summary-metric">${esc(cInfo.actionTxt)}</span>` : ""}
+            <span class="summary-metric">${remainingHops.length} stops left${profTag} • ${nextTxt}</span>
           `;
         } else {
           stripEl.innerHTML = `
@@ -1059,7 +1126,8 @@
                 ? `<span class="badge badge-hold">🔴 SMUGGLE</span>`
                 : `<span class="badge">🟢 BACKHAUL</span>`);
             const instr = [h.sell_hint, h.buy_hint].filter(Boolean).map(esc).join(" • ");
-            const dest = h.destination_system ? ` → ${esc(h.destination_system)}` : "";
+            const sDest = resolveShadowDestination(hops, absIdx);
+            const dest = sDest ? `${instr ? " " : ""}→ ${esc(sDest)}` : "";
             const prof = h.est_profit_label ? esc(h.est_profit_label) : (h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)} ly` : "");
             htmlParts.push(`
               <div class="item-row ${rowCls}">
@@ -1068,6 +1136,22 @@
                   <div class="item-sub">${legTag}${instr || dest ? ` <span>${instr}${dest}</span>` : ""}</div>
                 </div>
                 <div class="qty-col">${prof}</div>
+              </div>
+            `);
+          } else if (isCargo) {
+            const stnTxt = h.station ? ` • ${h.station}` : "";
+            const facBadge = h.is_final_destination
+              ? `<span class="badge badge-hold">🏁 FINAL SELL</span>`
+              : `<span class="badge">${h.facility_type === "settlement" ? "🏭" : "🛰️"} Pad ${esc(h.pad_size || "M")}</span>`;
+            const cInfo = buildCargoTradeSummary(hops, absIdx);
+            const prof = formatTradeProfitShort(h.est_profit) || (h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)} ly` : "");
+            htmlParts.push(`
+              <div class="item-row ${rowCls}">
+                <div class="item-left">
+                  <div class="item-title">${prefix} ${esc(h.system || "")}${esc(stnTxt)}</div>
+                  <div class="item-sub">${facBadge}${cInfo.actionTxt ? ` <span>${esc(cInfo.actionTxt)}</span>` : ""}</div>
+                </div>
+                <div class="qty-col">${esc(prof)}</div>
               </div>
             `);
           } else {

@@ -720,6 +720,40 @@
       font-weight: 800;
       color: var(--amber-bright);
     }
+    .cg-card {
+      padding: 10px 11px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cg-card.enrolled {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.06);
+    }
+    .cg-badge-enrolled {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--tone-emerald-text);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+    .cg-contrib-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      font-size: 0.74rem;
+    }
 
     /* Route */
     .route-pills {
@@ -1763,6 +1797,20 @@
     </section>
 
     <section id="pane-bgs_pp" class="deck-pane hidden">
+      <div class="card" id="phoneCgCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="card-title" style="margin:0;">🏆 Community Goals</span>
+            <span id="phoneCgCountPill" class="sys-mini-tag">0 ACTIVE</span>
+          </span>
+          <button type="button" id="btnPhoneRefreshCg" class="btn-sm">Refresh</button>
+        </div>
+        <div id="phoneCgStatusMsg" class="hidden" style="font-size:0.72rem;color:var(--tone-sky-text);margin-bottom:6px;"></div>
+        <div id="phoneBgsCommunityGoals" class="item-list">
+          <div class="empty-state">Loading active Community Goals...</div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-title">Powerplay 2.0 Pledge</div>
         <div id="phonePpPledgeBody"><div class="empty-state">Not pledged to a Powerplay figure yet.</div></div>
@@ -2762,11 +2810,72 @@
         } else {
           items.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
         }
+        const formatCargoName = (raw) => {
+          const s = String(raw || '').trim();
+          return (s && s === s.toLowerCase())
+            ? s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+            : s;
+        };
         if (listEl) {
           listEl.innerHTML = items.length
-            ? items.map((it) => `<div class="item-row"><span>${esc(it.name)}</span><span class="item-count">${Number(it.count || 0)} t</span></div>`).join('')
+            ? items.map((it) => `<div class="item-row"><span>${esc(formatCargoName(it.name))}</span><span class="item-count">${Number(it.count || 0)} t</span></div>`).join('')
             : `<div class="empty-state">${q ? 'No matching cargo.' : 'Cargo hold is empty.'}</div>`;
         }
+      }
+
+      function formatTradeProfitShort(cr) {
+        const v = Number(cr || 0);
+        if (!Number.isFinite(v) || v <= 0) return '';
+        if (v >= 1e6) return `+${(v / 1e6).toFixed(1)}M Cr`;
+        if (v >= 1000) return `+${Math.round(v / 1000).toLocaleString()}k Cr`;
+        return `+${Math.round(v).toLocaleString()} Cr`;
+      }
+
+      function buildCargoTradeSummary(hops, idx) {
+        const h = (Array.isArray(hops) && hops[idx]) ? hops[idx] : {};
+        const prevHop = (idx > 0 && Array.isArray(hops)) ? hops[idx - 1] : null;
+        const nextHop = (Array.isArray(hops) && idx + 1 < hops.length) ? hops[idx + 1] : null;
+        const prevManifest = (prevHop && Array.isArray(prevHop.buy_manifest)) ? prevHop.buy_manifest : [];
+        const sellItems = prevManifest
+          .map((it) => String((it && it.commodity) || '').trim())
+          .filter(Boolean);
+        const sellTxt = sellItems.length ? `Sell ${sellItems.join(', ')}` : '';
+        let buyTxt = '';
+        if (h.is_final_destination && !h.buy_manifest_text) {
+          buyTxt = '🏁 SELL ALL (Final Destination)';
+        } else if (h.buy_manifest_text) {
+          buyTxt = String(h.buy_manifest_text).trim();
+        } else if (Array.isArray(h.buy_manifest) && h.buy_manifest.length) {
+          const items = h.buy_manifest
+            .map((it) => {
+              const comm = String((it && it.commodity) || '').trim();
+              if (!comm) return '';
+              const amt = Number((it && it.amount) || 0);
+              return amt > 0 ? `${amt}t ${comm}` : comm;
+            })
+            .filter(Boolean);
+          if (items.length) buyTxt = `Buy ${items.join(', ')}`;
+        }
+        const sellPart = (buyTxt && /^sell\b/i.test(buyTxt)) ? '' : sellTxt;
+        let destTxt = '';
+        if (!h.is_final_destination && nextHop && !buyTxt.includes('→')) {
+          const dSys = String(nextHop.system || '').trim();
+          const dStn = String(nextHop.station || '').trim();
+          if (dSys || dStn) {
+            destTxt = dStn ? (dSys ? `${dSys} (${dStn})` : dStn) : dSys;
+          }
+        }
+        const coreTxt = [sellPart, buyTxt].filter(Boolean).join(' • ');
+        const actionTxt = coreTxt + (destTxt ? `${coreTxt ? ' ' : ''}→ ${destTxt}` : '');
+        return { sellTxt: sellPart, buyTxt, destTxt, actionTxt };
+      }
+
+      function resolveShadowDestination(hops, idx) {
+        const h = (Array.isArray(hops) && hops[idx]) ? hops[idx] : {};
+        const nextHop = (Array.isArray(hops) && idx + 1 < hops.length) ? hops[idx + 1] : null;
+        const destSys = String(h.destination_system || (!h.is_final_destination && nextHop ? nextHop.system : '') || '').trim();
+        const destStn = String(h.destination_station || (!h.is_final_destination && nextHop ? nextHop.station : '') || '').trim();
+        return destSys ? (destStn ? `${destSys} (${destStn})` : destSys) : destStn;
       }
 
       function renderRoute() {
@@ -2858,12 +2967,20 @@
           sumExtra = ` • ${Number(route.total_tritium_used).toLocaleString()}t Tritium`;
         } else if (deckState.selectedRouteType === 'riches' && route.est_total_value != null) {
           sumExtra = ` • ~${Math.round(Number(route.est_total_value) / 1e6)}M Cr`;
+        } else if (deckState.selectedRouteType === 'cargo' && Number(route.est_total_profit || 0) > 0) {
+          sumExtra = ` • ${formatTradeProfitShort(route.est_total_profit)}`;
         } else if (deckState.selectedRouteType === 'shadow' && route.est_total_profit_label) {
           sumExtra = ` • ${route.est_total_profit_label}`;
         } else if (routeStats.isMultiJump) {
           sumExtra = ` • ${routeStats.remWaypoints} waypoints`;
         }
-        if (sumEl) sumEl.textContent = `${routeStats.remJumps} / ${routeStats.totalJumps} jumps remaining${sumExtra}`;
+        const isTradeStopsMode = !isUserMode && (deckState.selectedRouteType === 'cargo' || deckState.selectedRouteType === 'shadow');
+        const remStops = Math.max(0, hops.length - curIdx);
+        if (sumEl) {
+          sumEl.textContent = isTradeStopsMode
+            ? `${remStops} / ${hops.length} stops remaining${sumExtra}`
+            : `${routeStats.remJumps} / ${routeStats.totalJumps} jumps remaining${sumExtra}`;
+        }
 
         if (nextCard) {
           if (nextHop) {
@@ -2873,6 +2990,7 @@
             const isNeutron = Boolean(nextHop.is_neutron || nextHop.neutron || starType === 'neutron' || starClass.toLowerCase().includes('neutron'));
             const starLbl = starClass || (isNeutron ? 'Neutron' : (starType && starType !== 'other' ? starType : ''));
             const extraMeta = [];
+            let tradeActionTxt = '';
             if (isUserMode && nextHop.scoopable) {
               extraMeta.push('⛽ Scoopable');
             } else if (deckState.selectedRouteType === 'carrier') {
@@ -2884,11 +3002,21 @@
               const rBodies = Array.isArray(nextHop.bodies) ? nextHop.bodies : [];
               if (rBodies.length) extraMeta.push(`${rBodies.length} target${rBodies.length > 1 ? 's' : ''}`);
               if (nextHop.est_system_value != null) extraMeta.push(`~${Math.round(Number(nextHop.est_system_value) / 1000).toLocaleString()}k Cr`);
+            } else if (deckState.selectedRouteType === 'cargo') {
+              const facIcon = nextHop.facility_type === 'settlement' ? '🏭' : '🛰️';
+              extraMeta.push(`${facIcon} ${nextHop.station_type_label || 'Starport'}`);
+              extraMeta.push(`Pad ${nextHop.pad_size || 'M'}`);
+              if (nextHop.distance_ls != null) extraMeta.push(`${Math.round(Number(nextHop.distance_ls)).toLocaleString()} Ls`);
+              const profStr = formatTradeProfitShort(nextHop.est_profit);
+              if (profStr) extraMeta.push(profStr);
+              tradeActionTxt = buildCargoTradeSummary(hops, curIdx).actionTxt;
             } else if (deckState.selectedRouteType === 'shadow') {
-              if (nextHop.station) extraMeta.push(nextHop.station);
-              if (nextHop.sell_hint) extraMeta.push(nextHop.sell_hint);
-              if (nextHop.buy_hint) extraMeta.push(nextHop.buy_hint);
-              if (nextHop.destination_system) extraMeta.push(`→ ${nextHop.destination_system}`);
+              extraMeta.push(`Pad ${nextHop.pad_size || 'M'}`);
+              if (nextHop.distance_ls != null) extraMeta.push(`${Math.round(Number(nextHop.distance_ls)).toLocaleString()} Ls`);
+              if (nextHop.est_profit_label) extraMeta.push(nextHop.est_profit_label);
+              const sHints = [nextHop.sell_hint, nextHop.buy_hint].filter(Boolean).join(' • ');
+              const sDest = resolveShadowDestination(hops, curIdx);
+              tradeActionTxt = sHints + (sDest ? `${sHints ? ' ' : ''}→ ${sDest}` : '');
             }
             const meta = [
               starLbl,
@@ -2911,10 +3039,17 @@
             )
               ? `<div class="next-hop-meta" style="color:var(--tone-cyan-bright);margin-top:3px;">↳ Next jump: <strong>${esc(matchInfo.nextImmediateHop.system || '')}</strong>${matchInfo.nextImmediateHop.distance_ly != null ? ` (${Number(matchInfo.nextImmediateHop.distance_ly).toFixed(1)} ly)` : ''}</div>`
               : '';
+            const stnTitleHtml = (isTradeStopsMode && nextHop.station)
+              ? ` <span style="font-size:0.82em;font-weight:500;color:var(--dim);">(${esc(nextHop.station)})</span>`
+              : '';
+            const tradeSubHtml = tradeActionTxt
+              ? `<div class="next-hop-meta" style="color:var(--tone-amber-text);font-weight:600;margin-top:3px;">${esc(tradeActionTxt)}</div>`
+              : '';
             nextCard.innerHTML = `
               <div class="card-title" style="margin:0;">Next Waypoint${headerTag}</div>
-              <div class="next-hop-sys">${esc(sysName)}</div>
+              <div class="next-hop-sys">${esc(sysName)}${stnTitleHtml}</div>
               <div class="next-hop-meta">${esc(meta || `${remHops} jumps left`)}</div>
+              ${tradeSubHtml}
               ${immediateSub}
               <div class="hop-actions">${actionBtns}</div>`;
             document.getElementById('edCopyHopBtn').onclick = () => {
@@ -2954,6 +3089,31 @@
               const valStr = h.est_system_value != null ? `${Math.round(Number(h.est_system_value) / 1000).toLocaleString()}k Cr` : '';
               const bTxt = rBodies.length ? `${rBodies.length}b` : '';
               hopHtmlParts.push(`<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}</span><span style="color:var(--dim);font-size:0.74rem;">${esc([bTxt, valStr].filter(Boolean).join(' • '))}</span></div>`);
+            } else if (deckState.selectedRouteType === 'cargo') {
+              const isPast = idx < curIdx || h.status === 'completed' || h.status === 'passed';
+              const isCur = !isPast && (idx === curIdx || h.status === 'current');
+              const stTag = isPast ? '✓ DONE' : (isCur ? '▶ CURRENT' : `#${idx + 1}`);
+              const facTag = h.is_final_destination
+                ? '🏁 FINAL SELL'
+                : `${h.facility_type === 'settlement' ? '🏭' : '🛰️'} ${esc(h.station_type_label || 'Starport')}`;
+              const padTxt = h.pad_size || 'M';
+              const distLsTxt = h.distance_ls != null ? ` · ${Math.round(Number(h.distance_ls)).toLocaleString()} Ls` : '';
+              const distLyTxt = h.distance_ly != null ? ` · ${Number(h.distance_ly).toFixed(1)} ly` : '';
+              const profTxt = formatTradeProfitShort(h.est_profit);
+              const cInfo = buildCargoTradeSummary(hops, idx);
+              hopHtmlParts.push(`
+                <div class="hop-row ${cls}" style="flex-direction:column;align-items:stretch;gap:3px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span><strong>${stTag}</strong> ${esc(h.system || '')}${h.station ? ` (${esc(h.station)})` : ''}</span>
+                    <span style="display:inline-flex;gap:4px;align-items:center;">
+                      ${profTxt ? `<span style="font-size:0.7rem;color:var(--tone-emerald-text);">${esc(profTxt)}</span>` : ''}
+                      <button type="button" class="btn-sm" data-pir-copy="${esc(h.system || '')}">Copy</button>
+                    </span>
+                  </div>
+                  <div style="font-size:0.7rem;color:var(--dim);">${facTag} • Pad ${esc(padTxt)}${esc(distLsTxt)}${esc(distLyTxt)}</div>
+                  ${cInfo.actionTxt ? `<div style="font-size:0.71rem;color:var(--tone-amber-text);">${esc(cInfo.actionTxt)}</div>` : ''}
+                </div>
+              `);
             } else if (deckState.selectedRouteType === 'shadow') {
               const isPast = idx < curIdx || h.status === 'completed' || h.status === 'passed';
               const isCur = !isPast && (idx === curIdx || h.status === 'current');
@@ -2965,9 +3125,8 @@
               const padTxt = h.pad_size || 'M';
               const distTxt = h.distance_ls != null ? ` · ${Math.round(Number(h.distance_ls)).toLocaleString()} Ls` : '';
               const hints = [h.sell_hint, h.buy_hint].filter(Boolean).map(esc).join(' • ');
-              const destTxt = h.destination_system
-                ? ` → ${esc(h.destination_system)}${h.destination_station ? ` (${esc(h.destination_station)})` : ''}`
-                : '';
+              const sDest = resolveShadowDestination(hops, idx);
+              const destTxt = sDest ? `${hints ? ' ' : ''}→ ${esc(sDest)}` : '';
               hopHtmlParts.push(`
                 <div class="hop-row ${cls}" style="flex-direction:column;align-items:stretch;gap:3px;">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -3744,9 +3903,88 @@
       }
       /* === END MASSACRE STACK TRACKER === */
 
+      function renderPhoneCommunityGoalsCard(cgSnap) {
+        const body = document.getElementById('phoneBgsCommunityGoals');
+        const pill = document.getElementById('phoneCgCountPill');
+        if (!body) return;
+        const snap = cgSnap || deckState.cgOverride || {};
+        const goals = Array.isArray(snap.goals) ? snap.goals : [];
+        const enrolledCount = Number(snap.enrolled_count || 0);
+        if (pill) {
+          pill.textContent = enrolledCount > 0
+            ? `${goals.length} ACTIVE • ${enrolledCount} ENROLLED`
+            : `${goals.length} ACTIVE`;
+        }
+        if (!goals.length) {
+          setHtmlIfChanged(body, '<div class="empty-state">No active Community Goals detected. Tap Refresh or open the Mission Board in-game.</div>');
+          return;
+        }
+        const html = goals.map((cg) => {
+          const isEnrolled = Boolean(cg.enrolled);
+          const sys = String(cg.system || '').trim();
+          const stn = String(cg.station || '').trim();
+          const locText = [sys, stn].filter(Boolean).join(' • ') || 'Location Unknown';
+          const remLabel = String(cg.time_remaining_label || '').trim();
+          const actType = String(cg.activity_type || '').trim();
+          const tierStr = cg.tier_reached
+            ? `${cg.tier_reached}${cg.top_tier ? ` / ${cg.top_tier}` : ''}`
+            : (cg.current_tier ? `Tier ${cg.current_tier}${cg.max_tier ? `/${cg.max_tier}` : ''}` : '—');
+          const totalNum = cg.current_total != null ? Number(cg.current_total).toLocaleString() : '—';
+          const contribNum = cg.contributors != null ? Number(cg.contributors).toLocaleString() : '—';
+          const playerContrib = cg.player_contribution != null ? Number(cg.player_contribution).toLocaleString() : null;
+          const pctBand = (cg.player_percentile_band != null && Number(cg.player_percentile_band) > 0)
+            ? `Top ${Number(cg.player_percentile_band)}%`
+            : '';
+          const syncTs = cg.journal_updated_at ? String(cg.journal_updated_at).replace('T', ' ').replace('Z', ' UTC').slice(0, 19) : '';
+          const objText = String(cg.objective || '').trim();
+
+          const enrolledStrip = isEnrolled
+            ? `<div class="cg-contrib-strip">
+                 <div><strong>Your Contribution:</strong> ${playerContrib !== null ? esc(playerContrib) : 'Enrolled (open Mission Board to sync)'}${pctBand ? ` • <strong>${esc(pctBand)}</strong>` : ''}</div>
+                 ${cg.bonus != null && Number(cg.bonus) > 0 ? `<div><strong>Bonus:</strong> ${Number(cg.bonus).toLocaleString()} Cr</div>` : ''}
+                 ${syncTs ? `<div style="color:var(--dim);font-size:0.66rem;">Journal synced ${esc(syncTs)}</div>` : ''}
+               </div>`
+            : '';
+
+          const objDetails = objText
+            ? `<details style="font-size:0.72rem;color:var(--dim);">
+                 <summary style="cursor:pointer;color:var(--text);">Objective Details</summary>
+                 <div style="margin-top:4px;line-height:1.35;">${esc(objText)}</div>
+               </details>`
+            : '';
+
+          return `
+            <div class="cg-card ${isEnrolled ? 'enrolled' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap;">
+                <strong style="color:var(--amber-bright);font-size:0.86rem;">${esc(cg.title || 'Community Goal')}</strong>
+                <span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                  ${isEnrolled ? '<span class="cg-badge-enrolled">Enrolled</span>' : ''}
+                  ${actType ? `<span class="sys-mini-tag">${esc(actType)}</span>` : ''}
+                  ${remLabel ? `<span class="sys-mini-tag">${esc(remLabel)}</span>` : ''}
+                </span>
+              </div>
+              <div style="font-size:0.74rem;color:var(--text);">${esc(locText)}</div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:0.71rem;color:var(--dim);">
+                <span>Tier: <strong style="color:var(--text);">${esc(tierStr)}</strong></span>
+                <span>Total: <strong style="color:var(--text);">${esc(totalNum)}</strong></span>
+                <span>CMDRs: <strong style="color:var(--text);">${esc(contribNum)}</strong></span>
+              </div>
+              ${enrolledStrip}
+              ${objDetails}
+              ${sys ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                <button type="button" class="btn-sm" data-cg-copy="${esc(sys)}">Copy</button>
+                <button type="button" class="btn-sm" data-cg-plot="${esc(sys)}" style="border-color:rgba(245,158,11,0.55);color:var(--amber-bright);">Plot Course</button>
+              </div>` : ''}
+            </div>`;
+        }).join('');
+        setHtmlIfChanged(body, html);
+      }
+
       function renderBgsPp() {
         const t = deckState.latestMsg.telemetry || {};
         const bp = t.bgs_powerplay || {};
+        if (bp.community_goals) deckState.cgOverride = bp.community_goals;
+        renderPhoneCommunityGoalsCard(bp.community_goals || deckState.cgOverride);
         const pledge = bp.pledge || {};
         const sysPp = bp.system_powerplay || {};
         const bgs = bp.bgs || {};
@@ -4019,7 +4257,7 @@
           html += held.map((h) => `
             <div class="pir-row">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                <span><strong>${esc(h.name)}</strong> × ${h.count}t ${h.is_stolen ? '(STOLEN)' : ''}</span>
+                <span><strong>${esc((h.name && h.name === h.name.toLowerCase()) ? h.name.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : h.name)}</strong> × ${h.count}t ${h.is_stolen ? '(STOLEN)' : ''}</span>
                 <span class="pir-tier-pill pir-tier-${esc(h.return_tier || 'medium')}">${esc(h.return_tier || 'medium')}</span>
               </div>
             </div>`).join('');
@@ -5148,6 +5386,25 @@
               }
               pSt.classList.remove('hidden');
             }
+          } else if (extAct === 'refresh_community_goals') {
+            const btn = document.getElementById('btnPhoneRefreshCg');
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = 'Refresh';
+            }
+            if (res.community_goals) {
+              deckState.cgOverride = res.community_goals;
+              if (!deckState.latestMsg.telemetry) deckState.latestMsg.telemetry = {};
+              if (!deckState.latestMsg.telemetry.bgs_powerplay) deckState.latestMsg.telemetry.bgs_powerplay = {};
+              deckState.latestMsg.telemetry.bgs_powerplay.community_goals = res.community_goals;
+              renderPhoneCommunityGoalsCard(res.community_goals);
+            }
+          } else if (extAct === 'plot_cg_course') {
+            const stEl = document.getElementById('phoneCgStatusMsg');
+            if (stEl) {
+              stEl.textContent = res.message || res.error || '';
+              stEl.classList.toggle('hidden', !stEl.textContent);
+            }
           } else if (extAct === 'clear_massacre_stack') {
             if (res.ed_massacre_stacks) {
               if (!deckState.latestMsg.telemetry) deckState.latestMsg.telemetry = {};
@@ -5352,6 +5609,39 @@
         setTimeout(() => { btn.textContent = prev; }, 1200);
       });
       /* === END PIRACY TAB === */
+
+      document.getElementById('btnPhoneRefreshCg')?.addEventListener('click', () => {
+        const gid = deckState.latestMsg?.game_id || '';
+        const btn = document.getElementById('btnPhoneRefreshCg');
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Refreshing...';
+        }
+        sendAction('extension_action', { game_id: gid, ext_action: 'refresh_community_goals', data: {} });
+      });
+
+      document.getElementById('phoneBgsCommunityGoals')?.addEventListener('click', (event) => {
+        const tgt = event.target;
+        const gid = deckState.latestMsg?.game_id || '';
+        const plotBtn = tgt && tgt.closest ? tgt.closest('[data-cg-plot]') : null;
+        if (plotBtn) {
+          const sysName = plotBtn.getAttribute('data-cg-plot') || '';
+          if (!sysName) return;
+          sendAction('extension_action', { game_id: gid, ext_action: 'plot_cg_course', data: { system: sysName } });
+          const prev = plotBtn.textContent;
+          plotBtn.textContent = 'Plotting...';
+          setTimeout(() => { plotBtn.textContent = prev; }, 2200);
+          return;
+        }
+        const copyBtn = tgt && tgt.closest ? tgt.closest('[data-cg-copy]') : null;
+        if (!copyBtn) return;
+        const sysName = copyBtn.getAttribute('data-cg-copy') || '';
+        if (!sysName) return;
+        sendAction('extension_action', { game_id: gid, ext_action: 'piracy_copy_system', data: { system: sysName } });
+        const prev = copyBtn.textContent;
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => { copyBtn.textContent = prev; }, 1200);
+      });
 
       renderActiveTab();
     })();

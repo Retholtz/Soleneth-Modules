@@ -4,12 +4,12 @@
   "algorithm": "ed25519",
   "files": {
     "ambient_radio.py": "28de74941f1fd2f0da63bf7a24b67661bf5592905a33e3207a407c0a12e52fec",
-    "bgs_powerplay.py": "b05edcaa4d1599902c3baa8049804e95bcceea9b533baef77569b86b6b94bdec",
+    "bgs_powerplay.py": "cef2439ab7eac6ddd74fd249c53daff790df89e773a535aa75a2e7e81fafeeb5",
     "callouts.py": "4822e49382560d79de96f8931b2e204f6ee41896d16b5d30fcb5dde916761518",
     "cargo_classifier.py": "412cd18e3cbde909c82080231ddce2eb557db0b34059cfcd00ec42c2c06923d1",
     "eddn_sync.py": "bcf1d5f14d09cb103ff899e8a5e0cbf0e209a45e378fef2c5ce1fd2f3bc822da",
     "engineering_shopping.py": "d28274314d90e6e345ff068eec7ca5956d8df25429effea41ddc36c3350f919d",
-    "extension.py": "3cdfcb8c9a096fcf0f49f8322dc2dfe1c892a8f713a8b4ccd6dabf016aae01fd",
+    "extension.py": "4903a38eaba1b90fdd07ffd4c068e0db7fc8f7b20fed17a65ce092786738c4e4",
     "journal_indexer.py": "6cb8953fc75e75be32bcbc53486b100b84c5c6e43f1569e036b4dcad5f82bcf1",
     "massacre_tracker.py": "d0b68136a9ce7536e61b52a477bb3a4c2b1e78a26d9e30407e2ca5eb480328d9",
     "material_optimizer.py": "c9f86df7b6181713af9ed4790de99c96479da0c2dd5904859624f5081f6f52f7",
@@ -18,5 +18,5 @@
     "system_intel.py": "6486e86e005cc9dd66686d6dd4d8e171ebb87a9caf411bd2a520a8a3385cced5",
     "underworld.py": "dd78baeab802872c8992954b38d1bf62649894e94cee48c0f44e5e4fdf83a8ff"
   },
-  "signature": "AnLp2FgqFAEdnCZ7VFNTajkr0FBnwBYZfYzjnMXPJeZBZetXqNh3tv8Uq5wa5QjNEyWlop2JznluePbxgKG8Bg=="
+  "signature": "jhPfAoGYccSLdbCRb7oqpSD+puuHbhZXUHPyq07HZ6yHJ9PuBLMcMn5DT1r9ObuA9188YfVhQYRT1PbhT9YtBA=="
 }
