@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elite Dangerous — HUD</title>
+  <style>
+    :root,
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-card: rgba(15, 23, 42, 0.72);
+      --bg-inset: rgba(8, 13, 24, 0.68);
+      --bg-row: rgba(15, 23, 42, 0.62);
+      --border: rgba(56, 189, 248, 0.24);
+      --border-soft: rgba(255, 255, 255, 0.11);
+      --cyan: #38bdf8;
+      --amber: #fbbf24;
+      --emerald: #34d399;
+      --crimson: #f87171;
+      --text-main: #f1f5f9;
+      --text-dim: #94a3b8;
+      --pill-bg: rgba(56, 189, 248, 0.14);
+      --pill-active: rgba(56, 189, 248, 0.28);
+      --match-bg: rgba(16, 185, 129, 0.14);
+      --match-border: rgba(16, 185, 129, 0.45);
+      --short-bg: rgba(245, 158, 11, 0.14);
+      --short-border: rgba(245, 158, 11, 0.42);
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg-card: rgba(255, 255, 255, 0.90);
+      --bg-inset: rgba(241, 245, 249, 0.92);
+      --bg-row: rgba(248, 250, 252, 0.92);
+      --border: rgba(3, 105, 161, 0.26);
+      --border-soft: rgba(15, 23, 42, 0.14);
+      --cyan: #0284c7;
+      --amber: #b45309;
+      --emerald: #047857;
+      --crimson: #b91c1c;
+      --text-main: #0f172a;
+      --text-dim: #475569;
+      --pill-bg: rgba(2, 132, 199, 0.10);
+      --pill-active: rgba(2, 132, 199, 0.22);
+      --match-bg: rgba(4, 120, 87, 0.10);
+      --match-border: rgba(4, 120, 87, 0.35);
+      --short-bg: rgba(180, 83, 9, 0.10);
+      --short-border: rgba(180, 83, 9, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 11.5px;
+      line-height: 1.35;
+      user-select: none;
+    }
+
+    .hud-root {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .view-pane {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .view-pane.active {
+      display: flex;
+    }
+
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .pill-btn, .hud-select {
+      background: var(--pill-bg);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--cyan);
+    }
+
+    .pill-btn.active {
+      background: var(--pill-active);
+      border-color: var(--cyan);
+      color: var(--text-main);
+      box-shadow: 0 0 6px rgba(56, 189, 248, 0.22);
+    }
+
+    .pill-btn.station-pill.active {
+      background: var(--match-bg);
+      border-color: var(--match-border);
+      color: var(--emerald);
+    }
+
+    .hud-select {
+      background: var(--bg-inset);
+      flex: 1;
+      min-width: 130px;
+      padding: 3px 6px;
+    }
+
+    .summary-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-soft);
+      font-size: 10.5px;
+      flex-shrink: 0;
+    }
+
+    .summary-metric {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .summary-metric strong {
+      color: var(--amber);
+    }
+
+    .status-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--pill-bg);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .chk-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      color: var(--text-dim);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .hud-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-right: 3px;
+    }
+
+    .hud-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .hud-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 3px;
+    }
+    .hud-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 3px;
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 7px;
+      border-radius: 5px;
+      background: var(--bg-row);
+      border: 1px solid var(--border-soft);
+      font-size: 11px;
+    }
+
+    .item-row.market-match {
+      background: var(--match-bg);
+      border-color: var(--match-border);
+    }
+
+    .item-row.fulfilled {
+      opacity: 0.62;
+    }
+
+    .item-row.current {
+      background: var(--pill-active);
+      border-color: var(--cyan);
+    }
+
+    .item-row.current-parent {
+      background: rgba(56, 189, 248, 0.08);
+      border-color: rgba(56, 189, 248, 0.48);
+    }
+
+    .sub-hop-list {
+      margin: -2px 0 4px 12px;
+      padding-left: 8px;
+      border-left: 2px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .sub-hop-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 6px;
+      border-radius: 4px;
+      background: var(--bg-row);
+      border: 1px solid var(--border-soft);
+      font-size: 10.4px;
+    }
+
+    .sub-hop-row.current {
+      background: var(--pill-active);
+      border-color: var(--cyan);
+    }
+
+    .sub-hop-arrow {
+      color: var(--cyan);
+      font-weight: 700;
+      margin-right: 3px;
+    }
+
+    .item-left {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .item-title {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .item-sub {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      font-size: 9.8px;
+      color: var(--text-dim);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0 5px;
+      border-radius: 3px;
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
+    .badge-stock {
+      background: var(--match-bg);
+      border: 1px solid var(--match-border);
+      color: var(--emerald);
+    }
+
+    .badge-hold {
+      background: var(--pill-bg);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+    }
+
+    .badge-grade {
+      background: rgba(148, 163, 184, 0.16);
+      border: 1px solid var(--border-soft);
+      color: var(--text-main);
+    }
+
+    .qty-col {
+      flex-shrink: 0;
+      text-align: right;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .qty-short {
+      color: var(--amber);
+    }
+
+    .qty-ok {
+      color: var(--emerald);
+    }
+
+    .bp-card {
+      border-radius: 6px;
+      background: var(--bg-row);
+      border: 1px solid var(--border-soft);
+      padding: 5px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .bp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .bp-title {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bp-mats {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-left: 6px;
+      border-left: 2px solid var(--border);
+    }
+
+    .bp-mat-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10.5px;
+    }
+
+    .trader-details {
+      flex-shrink: 0;
+      border-radius: 6px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      padding: 4px 7px;
+      font-size: 10.5px;
+    }
+
+    .trader-details summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--cyan);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .trader-list {
+      margin-top: 5px;
+      max-height: 92px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .trader-step {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: var(--bg-row);
+      font-size: 10px;
+    }
+
+    .empty-state {
+      padding: 16px 10px;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 11px;
+      border-radius: 6px;
+      background: var(--bg-inset);
+      border: 1px dashed var(--border-soft);
+    }
+  </style>
+</head>
+<body>
+  <div class="hud-root">
+    <!-- VIEW 1: CONSTRUCTION (MULTI-PROJECT COLONISATION) -->
+    <section id="pane-construction" class="view-pane active">
+      <div class="toolbar-row" id="conProjectSelector"></div>
+      <div class="summary-strip" id="conSummaryStrip">
+        <span class="summary-metric">Waiting for construction telemetry...</span>
+      </div>
+      <div class="hud-scroll" id="conCommodityList">
+        <div class="empty-state">No active construction projects detected.</div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: BLUEPRINTS (ENGINEERING SHOPPING LIST) -->
+    <section id="pane-blueprints" class="view-pane">
+      <div class="toolbar-row">
+        <button type="button" class="pill-btn active" id="btnBpViewMode">View: By Blueprint</button>
+        <label class="chk-inline">
+          <input type="checkbox" id="chkBpHideFulfilled" />
+          <span>Hide Fulfilled</span>
+        </label>
+        <span class="status-pill" id="bpSummaryPill" style="margin-left: auto;">0 PINNED</span>
+      </div>
+      <div class="hud-scroll" id="bpListContainer">
+        <div class="empty-state">No pinned blueprints in your shopping list.</div>
+      </div>
+      <details class="trader-details" id="bpTraderDetails" style="display: none;">
+        <summary id="bpTraderSummary">Trader Swaps Available (0)</summary>
+        <div class="trader-list" id="bpTraderList"></div>
+      </details>
+    </section>
+
+    <!-- VIEW 3: ROUTE (IN-GAME NAVROUTE & ACTIVE SPANSH ROUTE) -->
+    <section id="pane-route" class="view-pane">
+      <div class="toolbar-row" id="hudRouteToolbar">
+        <div id="hudRouteSourcePills" style="display:flex;gap:4px;flex-wrap:wrap;"></div>
+        <span class="status-pill" id="hudRouteRemPill" style="margin-left: auto;">NO ROUTE</span>
+      </div>
+      <div class="summary-strip" id="hudRouteSummaryStrip">
+        <span class="summary-metric">No active route plotted.</span>
+      </div>
+      <div class="hud-scroll" id="hudRouteHopList">
+        <div class="empty-state">Plot a course in the Galaxy Map or Spansh Plotter.</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      let activeView = "construction";
+      let latestTelemetry = {};
+      let selectedProjectId = "all";
+      let stationOnlyFilter = false;
+      let bpViewMode = "blueprint"; // "blueprint" | "material"
+      let bpHideFulfilled = false;
+      let traderExpanded = false;
+
+      function esc(val) {
+        return String(val == null ? "" : val)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function applyTheme(theme) {
+        const mode = String(theme || "").toLowerCase() === "light" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", mode);
+        document.documentElement.style.colorScheme = mode;
+      }
+
+      function setActiveView(tabId) {
+        const clean = String(tabId || "").trim().toLowerCase();
+        if (clean !== "construction" && clean !== "blueprints" && clean !== "route") return;
+        activeView = clean;
+        document.getElementById("pane-construction").classList.toggle("active", activeView === "construction");
+        document.getElementById("pane-blueprints").classList.toggle("active", activeView === "blueprints");
+        const routePane = document.getElementById("pane-route");
+        if (routePane) routePane.classList.toggle("active", activeView === "route");
+        renderActiveView();
+      }
+
+      function getActiveProjects(t) {
+        const raw = Array.isArray(t.construction_projects) ? t.construction_projects : [];
+        return raw.filter((p) => {
+          if (!p || typeof p !== "object") return false;
+          if (p.complete || p.failed) return false;
+          const req = Number(p.total_required || 0);
+          const rem = Number(p.remaining_total || 0);
+          return !(req > 0 && rem <= 0);
+        });
+      }
+
+      function renderConstruction(t) {
+        const selEl = document.getElementById("conProjectSelector");
+        const sumEl = document.getElementById("conSummaryStrip");
+        const listEl = document.getElementById("conCommodityList");
+        if (!selEl || !sumEl || !listEl) return;
+
+        const projects = getActiveProjects(t);
+        if (!projects.length) {
+          selectedProjectId = "all";
+          stationOnlyFilter = false;
+          selEl.innerHTML = "";
+          sumEl.innerHTML = '<span class="summary-metric"><strong>0 t</strong> remaining</span><span class="status-pill">NO ACTIVE SITES</span>';
+          listEl.innerHTML = '<div class="empty-state">No active construction projects detected.</div>';
+          return;
+        }
+
+        if (selectedProjectId !== "all" && !projects.some((p) => String(p.id) === selectedProjectId)) {
+          selectedProjectId = "all";
+        }
+
+        const mkt = (t.station_project_matches && typeof t.station_project_matches === "object")
+          ? t.station_project_matches
+          : null;
+        const mktItems = (mkt && Array.isArray(mkt.items)) ? mkt.items : [];
+        const mktMap = new Map();
+        mktItems.forEach((mi) => {
+          if (mi && mi.name) mktMap.set(String(mi.name).trim().toLowerCase(), mi);
+        });
+
+        const stillMap = new Map();
+        (Array.isArray(t.project_still_to_buy) ? t.project_still_to_buy : []).forEach((sb) => {
+          if (sb && sb.name) stillMap.set(String(sb.name).trim().toLowerCase(), sb);
+        });
+
+        // Selector bar: pills for <= 3 projects, compact <select> for > 3
+        if (projects.length <= 3) {
+          const btns = [
+            `<button type="button" class="pill-btn ${selectedProjectId === "all" ? "active" : ""}" data-proj-id="all">All Projects (${projects.length})</button>`,
+            ...projects.map((p, idx) => {
+              const pid = String(p.id || `proj_${idx + 1}`);
+              const num = Number(p.site_number || (idx + 1));
+              const pct = Number(p.progress_pct || 0).toFixed(0);
+              const shortName = String(p.name || `Site #${num}`).slice(0, 18);
+              return `<button type="button" class="pill-btn ${selectedProjectId === pid ? "active" : ""}" data-proj-id="${esc(pid)}">#${num} ${esc(shortName)} (${pct}%)</button>`;
+            })
+          ];
+          selEl.innerHTML = btns.join("");
+          selEl.querySelectorAll("[data-proj-id]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              selectedProjectId = btn.getAttribute("data-proj-id") || "all";
+              renderConstruction(latestTelemetry);
+            });
+          });
+        } else {
+          const opts = [
+            `<option value="all" ${selectedProjectId === "all" ? "selected" : ""}>All Projects (${projects.length} active)</option>`,
+            ...projects.map((p, idx) => {
+              const pid = String(p.id || `proj_${idx + 1}`);
+              const num = Number(p.site_number || (idx + 1));
+              const pct = Number(p.progress_pct || 0).toFixed(0);
+              return `<option value="${esc(pid)}" ${selectedProjectId === pid ? "selected" : ""}>#${num} ${esc(p.name || pid)} (${pct}%)</option>`;
+            })
+          ];
+          selEl.innerHTML = `<select class="hud-select" id="conProjSelect">${opts.join("")}</select>`;
+          document.getElementById("conProjSelect")?.addEventListener("change", (ev) => {
+            selectedProjectId = ev.target.value || "all";
+            renderConstruction(latestTelemetry);
+          });
+        }
+
+        const chosenProjects = selectedProjectId === "all"
+          ? projects
+          : projects.filter((p) => String(p.id) === selectedProjectId);
+
+        const aggMap = new Map();
+        let totalRemaining = 0;
+        chosenProjects.forEach((p) => {
+          totalRemaining += Number(p.remaining_total || 0);
+          (Array.isArray(p.resources) ? p.resources : []).forEach((r) => {
+            const rem = Number(r.remaining || 0);
+            if (rem <= 0 || !r.name) return;
+            const k = String(r.name).trim().toLowerCase();
+            const existing = aggMap.get(k);
+            if (existing) {
+              existing.remaining += rem;
+              existing.required += Number(r.required || 0);
+              existing.delivered += Number(r.delivered || 0);
+            } else {
+              aggMap.set(k, {
+                name: String(r.name).trim(),
+                key: k,
+                remaining: rem,
+                required: Number(r.required || 0),
+                delivered: Number(r.delivered || 0),
+              });
+            }
+          });
+        });
+
+        const cargoCap = Number(
+          t.cargo_capacity ?? (t.plotter && t.plotter.telemetry && t.plotter.telemetry.cargo_capacity) ?? 0
+        );
+        let loadsTxt = "— loads";
+        if (chosenProjects.length === 1 && chosenProjects[0].ship_loads_remaining != null) {
+          const ld = Number(chosenProjects[0].ship_loads_remaining);
+          loadsTxt = `${ld} load${ld === 1 ? "" : "s"}`;
+        } else if (cargoCap > 0) {
+          const ld = totalRemaining > 0 ? Math.ceil(totalRemaining / cargoCap) : 0;
+          loadsTxt = `${ld} load${ld === 1 ? "" : "s"}`;
+        }
+
+        const matchCount = mkt ? Number(mkt.matched_count || mktItems.length || 0) : 0;
+        if (matchCount <= 0) stationOnlyFilter = false;
+
+        const stationBtnHtml = matchCount > 0
+          ? `<button type="button" class="pill-btn station-pill ${stationOnlyFilter ? "active" : ""}" id="btnStationFilter">🛒 At This Station (${matchCount})</button>`
+          : "";
+
+        sumEl.innerHTML = `
+          <span class="summary-metric">
+            <strong>${totalRemaining.toLocaleString()} t</strong>
+            <span>(${esc(loadsTxt)})</span>
+          </span>
+          ${stationBtnHtml}
+        `;
+        document.getElementById("btnStationFilter")?.addEventListener("click", () => {
+          stationOnlyFilter = !stationOnlyFilter;
+          renderConstruction(latestTelemetry);
+        });
+
+        let rows = Array.from(aggMap.values()).map((row) => {
+          const mInfo = mktMap.get(row.key) || null;
+          const sInfo = stillMap.get(row.key) || null;
+          const inCargo = sInfo ? Number(sInfo.in_cargo || 0) : 0;
+          const stillBuy = Math.max(0, row.remaining - inCargo);
+          return { ...row, mInfo, inCargo, stillBuy };
+        });
+
+        if (stationOnlyFilter) {
+          rows = rows.filter((r) => Boolean(r.mInfo));
+        }
+
+        rows.sort((a, b) => {
+          const am = a.mInfo ? 0 : 1;
+          const bm = b.mInfo ? 0 : 1;
+          if (am !== bm) return am - bm;
+          return b.remaining - a.remaining;
+        });
+
+        if (!rows.length) {
+          listEl.innerHTML = stationOnlyFilter
+            ? '<div class="empty-state">No docked station market matches for this project selection.</div>'
+            : '<div class="empty-state">All commodities fulfilled for this selection.</div>';
+          return;
+        }
+
+        listEl.innerHTML = rows.map((r) => {
+          const mBadge = r.mInfo
+            ? `<span class="badge badge-stock">IN STOCK: ${Number(r.mInfo.stock || 0).toLocaleString()} • ${Number(r.mInfo.buy_price || 0).toLocaleString()} Cr</span>`
+            : "";
+          const holdBadge = r.inCargo > 0
+            ? `<span class="badge badge-hold">In Hold: ${r.inCargo.toLocaleString()} t</span>`
+            : "";
+          const needNote = (r.inCargo > 0 && r.stillBuy !== r.remaining)
+            ? `<span>Buy: ${r.stillBuy.toLocaleString()} t</span>`
+            : "";
+          return `
+            <div class="item-row ${r.mInfo ? "market-match" : ""}">
+              <div class="item-left">
+                <div class="item-title">${esc(r.name)}</div>
+                ${(mBadge || holdBadge || needNote) ? `<div class="item-sub">${mBadge}${holdBadge}${needNote}</div>` : ""}
+              </div>
+              <div class="qty-col qty-short">${r.remaining.toLocaleString()} t</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function formatBpTitle(it) {
+        const gLabel = (it.category === "suit" || it.category === "weapon")
+          ? "G1"
+          : `G${it.grade_from || 1}→G${it.grade_to || 5}`;
+        const exp = it.experimental_effect ? ` + ${it.experimental_effect}` : "";
+        return `${it.module_name || "Module"} • ${it.blueprint_name || "Blueprint"} ${gLabel}${exp}`;
+      }
+
+      function renderBlueprints(t) {
+        const viewBtn = document.getElementById("btnBpViewMode");
+        const pillEl = document.getElementById("bpSummaryPill");
+        const listEl = document.getElementById("bpListContainer");
+        const trDet = document.getElementById("bpTraderDetails");
+        const trSum = document.getElementById("bpTraderSummary");
+        const trList = document.getElementById("bpTraderList");
+        if (!listEl) return;
+
+        if (viewBtn) {
+          viewBtn.textContent = bpViewMode === "blueprint" ? "View: By Blueprint" : "View: By Material";
+        }
+
+        const sl = (t.shopping_list && typeof t.shopping_list === "object") ? t.shopping_list : {};
+        const items = Array.isArray(sl.items) ? sl.items : [];
+        const mats = Array.isArray(sl.materials) ? sl.materials : [];
+        const shortCount = mats.filter((m) => !m.fulfilled).length;
+
+        if (pillEl) {
+          pillEl.textContent = items.length ? `${items.length} PINNED • ${shortCount} SHORT` : "0 PINNED";
+        }
+
+        if (!items.length) {
+          listEl.innerHTML = '<div class="empty-state">No pinned blueprints in your shopping list.</div>';
+        } else if (bpViewMode === "material") {
+          const visible = bpHideFulfilled ? mats.filter((m) => !m.fulfilled) : mats;
+          if (!visible.length) {
+            listEl.innerHTML = '<div class="empty-state" style="color:var(--emerald);">All pinned blueprint materials fulfilled!</div>';
+          } else {
+            listEl.innerHTML = visible.map((m) => {
+              const ok = Boolean(m.fulfilled);
+              return `
+                <div class="item-row ${ok ? "fulfilled" : ""}">
+                  <div class="item-left">
+                    <div class="item-title">${esc(m.name)}</div>
+                    <div class="item-sub">
+                      <span class="badge badge-grade">G${Number(m.grade || 1)}</span>
+                      <span>${esc(m.category || "")}</span>
+                    </div>
+                  </div>
+                  <div class="qty-col ${ok ? "qty-ok" : "qty-short"}">${Number(m.have || 0)} / ${Number(m.need || 0)}</div>
+                </div>
+              `;
+            }).join("");
+          }
+        } else {
+          listEl.innerHTML = items.map((it) => {
+            const bpMats = Array.isArray(it.materials) ? it.materials : [];
+            const visibleMats = bpHideFulfilled ? bpMats.filter((m) => !m.fulfilled) : bpMats;
+            const bpShort = bpMats.filter((m) => !m.fulfilled).length;
+            const rowsHtml = visibleMats.length
+              ? visibleMats.map((m) => {
+                  const ok = Boolean(m.fulfilled);
+                  return `
+                    <div class="bp-mat-line">
+                      <span><span class="badge badge-grade">G${Number(m.grade || 1)}</span> ${esc(m.name)}</span>
+                      <span class="qty-col ${ok ? "qty-ok" : "qty-short"}">${Number(m.have || 0)} / ${Number(m.need || 0)}</span>
+                    </div>
+                  `;
+                }).join("")
+              : '<div style="font-size:10px;color:var(--emerald);">All materials fulfilled</div>';
+            return `
+              <div class="bp-card">
+                <div class="bp-head">
+                  <span class="bp-title">${esc(formatBpTitle(it))}</span>
+                  <span class="status-pill" style="color:${bpShort > 0 ? "var(--amber)" : "var(--emerald)"};">${bpShort > 0 ? `${bpShort} SHORT` : "READY"}</span>
+                </div>
+                <div class="bp-mats">${rowsHtml}</div>
+              </div>
+            `;
+          }).join("");
+        }
+
+        // Collapsible Trader Swaps Strip
+        const plan = t.ed_material_trades;
+        const trades = (plan && Array.isArray(plan.trades)) ? plan.trades : [];
+        if (trDet && trSum && trList) {
+          if (!trades.length) {
+            trDet.style.display = "none";
+          } else {
+            trDet.style.display = "block";
+            trDet.open = traderExpanded;
+            trSum.textContent = `Trader Swaps Available (${trades.length})`;
+            const stillMap = (plan && plan.still_missing && typeof plan.still_missing === "object") ? plan.still_missing : {};
+            const stillRows = Object.entries(stillMap);
+            const stillHtml = stillRows.length
+              ? `<div class="trader-step" style="border:1px solid var(--short-border);color:var(--amber);"><span>Still Farm: ${stillRows.map(([m, q]) => `${esc(m)} (${Number(q)})`).join(" • ")}</span></div>`
+              : "";
+            trList.innerHTML = trades.map((tr) => `
+              <div class="trader-step">
+                <span>[${esc(String(tr.trader_type || "").toUpperCase())}] Give <strong>${Number(tr.give_qty)}× ${esc(tr.from_material)}</strong> → Get <strong style="color:var(--emerald);">${Number(tr.receive_qty)}× ${esc(tr.to_material)}</strong></span>
+                <span style="color:var(--cyan);font-weight:700;">${esc(tr.ratio_label || "")}</span>
+              </div>
+            `).join("") + stillHtml;
+          }
+        }
+      }
+
+      function resolveRouteCurrentIndex(route) {
+        if (!route || !Array.isArray(route.hops) || !route.hops.length) return -1;
+        const hops = route.hops;
+        const curByStatus = hops.findIndex((h) => h && h.status === "current");
+        if (curByStatus >= 0) return curByStatus;
+        const hasAnyStatus = hops.some((h) => h && typeof h.status === "string");
+        if (hasAnyStatus) {
+          const firstPending = hops.findIndex((h) => h && h.status !== "completed" && h.status !== "passed");
+          return firstPending >= 0 ? firstPending : hops.length;
+        }
+        return Math.max(0, Number(route.current_hop_index || 0));
+      }
+
+      function computeRouteJumpStats(route, curIdx) {
+        const hops = (route && Array.isArray(route.hops)) ? route.hops : [];
+        if (!hops.length) {
+          return { remJumps: 0, totalJumps: 0, remWaypoints: 0, totalWaypoints: 0, isMultiJump: false };
+        }
+        const first = hops[0] || {};
+        const hasOriginRow = Number(first.jumps_to_next) === 0
+          || (Number(first.distance_ly || 0) === 0 && (first.status === "completed" || first.status === "passed"));
+        const totalWaypoints = hasOriginRow ? Math.max(0, hops.length - 1) : hops.length;
+        const effIdx = curIdx >= 0 ? Math.max(curIdx, hasOriginRow ? 1 : 0) : hops.length;
+        const remWaypoints = curIdx >= 0 ? Math.max(0, hops.length - effIdx) : 0;
+        const isMultiJump = hops.some((h) => h && Number(h.jumps_to_next || 0) > 0);
+        if (isMultiJump) {
+          const sumJumps = hops.reduce((acc, h) => acc + Math.max(0, Number((h && h.jumps_to_next) || 0)), 0);
+          const totalJumps = Math.max(sumJumps, Number((route && route.total_jumps) || 0));
+          const remJumps = curIdx >= 0
+            ? hops.slice(Math.max(0, curIdx)).reduce((acc, h) => acc + Math.max(0, Number((h && h.jumps_to_next) || 0)), 0)
+            : 0;
+          return { remJumps, totalJumps, remWaypoints, totalWaypoints, isMultiJump: true };
+        }
+        const totalJumps = Math.max(totalWaypoints, Number((route && route.total_jumps) || 0) || totalWaypoints);
+        const remJumps = remWaypoints;
+        return { remJumps, totalJumps, remWaypoints, totalWaypoints, isMultiJump: false };
+      }
+
+      function matchUserRouteToSpansh(route, curIdx, userRoute, remainingOnly = false) {
+        if (!userRoute || !Array.isArray(userRoute.hops) || !userRoute.hops.length) return null;
+        const userHops = userRoute.hops;
+        const userCurIdx = Math.max(0, Number(userRoute.current_hop_index || 0));
+        const remUserJumps = Math.max(0, userHops.length - userCurIdx);
+        if (remUserJumps <= 0) return null;
+        const userDest = String(userRoute.destination_system || (userHops[userHops.length - 1] && userHops[userHops.length - 1].system) || "").trim();
+        const userDestLow = userDest.toLowerCase();
+        const routeHops = (route && Array.isArray(route.hops)) ? route.hops : [];
+        let matchedAbsIdx = -1;
+        const startSearch = Math.max(0, curIdx);
+        for (let i = startSearch; i < routeHops.length; i++) {
+          const h = routeHops[i];
+          if (String((h && h.system) || "").trim().toLowerCase() === userDestLow && userDestLow) {
+            matchedAbsIdx = i;
+            break;
+          }
+        }
+        if (matchedAbsIdx >= 0) {
+          let subHops = [];
+          for (let i = 0; i < userHops.length; i++) {
+            const uh = userHops[i];
+            if (i === userHops.length - 1 && String((uh && uh.system) || "").trim().toLowerCase() === userDestLow) {
+              continue;
+            }
+            const status = i < userCurIdx ? "completed" : (i === userCurIdx ? "current" : "pending");
+            subHops.push({ hop: uh, idx: i, status });
+          }
+          if (remainingOnly) {
+            subHops = subHops.filter((item) => item.idx >= userCurIdx);
+          }
+          return {
+            matchedAbsIdx,
+            subHops,
+            remUserJumps,
+            totalUserJumps: userHops.length,
+            nextImmediateHop: userHops[userCurIdx] || null,
+            isDetour: false,
+            destSystem: userDest,
+          };
+        }
+        let detourHops = userHops.map((uh, i) => ({
+          hop: uh,
+          idx: i,
+          status: i < userCurIdx ? "completed" : (i === userCurIdx ? "current" : "pending"),
+        }));
+        if (remainingOnly) {
+          detourHops = detourHops.filter((item) => item.idx >= userCurIdx);
+        }
+        return {
+          matchedAbsIdx: -1,
+          subHops: detourHops,
+          remUserJumps,
+          totalUserJumps: userHops.length,
+          nextImmediateHop: userHops[userCurIdx] || null,
+          isDetour: true,
+          destSystem: userDest,
+        };
+      }
+
+      function adjustJumpStatsWithUserRoute(stats, route, curIdx, matchInfo) {
+        if (!matchInfo || matchInfo.isDetour || matchInfo.matchedAbsIdx !== curIdx || !route || !Array.isArray(route.hops)) {
+          return stats;
+        }
+        const hop = route.hops[curIdx];
+        const estLeg = Math.max(1, Number((hop && hop.jumps_to_next) || 1));
+        const delta = matchInfo.totalUserJumps - estLeg;
+        const remJumps = Math.max(0, stats.remJumps - estLeg + matchInfo.remUserJumps);
+        const totalJumps = Math.max(remJumps, stats.totalJumps + delta);
+        return { ...stats, remJumps, totalJumps };
+      }
+
+      function buildHudStarBadge(h) {
+        const badges = [];
+        const sc = String(h.star_class || "").trim();
+        const isNeut = Boolean(h.is_neutron || h.neutron || String(h.star_type || "").toLowerCase() === "neutron");
+        if (isNeut) {
+          badges.push(`<span class="badge badge-hold">⚡ Neutron</span>`);
+        } else if (sc) {
+          const scoop = h.scoopable || ["K", "G", "B", "F", "O", "A", "M"].includes(sc.charAt(0).toUpperCase());
+          badges.push(`<span class="badge ${scoop ? "badge-stock" : "badge-grade"}">${scoop ? "⛽ " : ""}${esc(sc)}</span>`);
+        }
+        if (h.station) badges.push(`<span class="badge badge-grade">${esc(h.station)}</span>`);
+        if (h.body) badges.push(`<span class="badge badge-grade">${esc(h.body)}</span>`);
+        if (h.restock_tritium) badges.push(`<span class="badge badge-hold">⛽ Refuel</span>`);
+        return badges;
+      }
+
+      function renderHudSubHopList(subHops) {
+        if (!subHops || !subHops.length) return "";
+        return `<div class="sub-hop-list">` + subHops.map((item) => {
+          const uh = item.hop || {};
+          const isSubCur = item.status === "current";
+          const subBadges = buildHudStarBadge(uh);
+          const subDist = uh.distance_ly != null ? `${Number(uh.distance_ly).toFixed(1)} ly` : "";
+          return `
+            <div class="sub-hop-row ${isSubCur ? "current" : ""}">
+              <div class="item-left">
+                <div class="item-title"><span class="sub-hop-arrow">↳${isSubCur ? " ▶" : ""}</span>${esc(uh.system || "")}</div>
+                ${subBadges.length ? `<div class="item-sub">${subBadges.join("")}</div>` : ""}
+              </div>
+              <div class="qty-col">${esc(subDist)}</div>
+            </div>
+          `;
+        }).join("") + `</div>`;
+      }
+
+      function renderRoute(t) {
+        const pillsEl = document.getElementById("hudRouteSourcePills");
+        const remPill = document.getElementById("hudRouteRemPill");
+        const stripEl = document.getElementById("hudRouteSummaryStrip");
+        const listEl = document.getElementById("hudRouteHopList");
+        if (!pillsEl || !remPill || !stripEl || !listEl) return;
+
+        const userRoute = (t && t.user_nav_route && Array.isArray(t.user_nav_route.hops) && t.user_nav_route.hops.length)
+          ? t.user_nav_route
+          : null;
+        const plotter = (t && t.plotter && typeof t.plotter === "object") ? t.plotter : {};
+        const activeSpanshType = plotter.active_route_type || null;
+        const rawSpansh = activeSpanshType && plotter.routes ? plotter.routes[activeSpanshType] : null;
+        const spanshRoute = (rawSpansh && Array.isArray(rawSpansh.hops) && rawSpansh.hops.length) ? rawSpansh : null;
+
+        const spanshBadgeLabels = {
+          neutron: "⚡ Neutron",
+          cargo: "📦 Cargo",
+          xeno: "🧬 Xeno",
+          carrier: "🛸 Carrier",
+          riches: "💎 Cartography",
+          shadow: "🕶️ SHADOW RUN",
+        };
+
+        const activeRoute = spanshRoute || userRoute;
+        const isSpansh = Boolean(spanshRoute);
+        if (!activeRoute) {
+          pillsEl.innerHTML = "";
+          remPill.textContent = "NO ROUTE";
+          stripEl.innerHTML = `<span class="summary-metric">No active route plotted.</span>`;
+          listEl.innerHTML = `<div class="empty-state">Plot a course in the Galaxy Map or Spansh Plotter.</div>`;
+          return;
+        }
+
+        pillsEl.innerHTML = isSpansh
+          ? `<span class="status-pill">${esc(spanshBadgeLabels[activeSpanshType] || String(activeSpanshType || "Spansh").toUpperCase())}</span>`
+          : `<span class="status-pill">🧭 In-Game</span>`;
+
+        const hops = activeRoute.hops || [];
+        const curIdx = resolveRouteCurrentIndex(activeRoute);
+        let stats = computeRouteJumpStats(activeRoute, curIdx);
+        const matchInfo = isSpansh ? matchUserRouteToSpansh(activeRoute, curIdx, userRoute, true) : null;
+        if (isSpansh && matchInfo) {
+          stats = adjustJumpStatsWithUserRoute(stats, activeRoute, curIdx, matchInfo);
+        }
+
+        const nextHop = (curIdx >= 0 && curIdx < hops.length) ? hops[curIdx] : null;
+        const immediateNext = (matchInfo && (matchInfo.matchedAbsIdx === curIdx || matchInfo.isDetour) && matchInfo.nextImmediateHop)
+          ? matchInfo.nextImmediateHop
+          : nextHop;
+        const startSys = activeRoute.start_system || t.star_system || "Origin";
+        const destSys = activeRoute.destination_system || (hops[hops.length - 1] && hops[hops.length - 1].system) || "Destination";
+        const remLy = activeRoute.remaining_ly != null ? `${Number(activeRoute.remaining_ly).toFixed(1)} LY` : "";
+
+        const remainingHops = hops.slice(Math.max(0, curIdx));
+        const isShadow = isSpansh && activeSpanshType === "shadow";
+        remPill.textContent = isShadow
+          ? `${remainingHops.length} / ${hops.length} STOPS`
+          : `${stats.remJumps} / ${stats.totalJumps} JUMPS`;
+        const nextTxt = immediateNext ? `Next: <strong>${esc(immediateNext.system || "")}</strong>` : `<strong>Route Complete</strong>`;
+        if (isShadow && nextHop) {
+          const curStn = nextHop.station ? `${nextHop.system || ""} (${nextHop.station})` : (nextHop.system || "—");
+          const instrParts = [nextHop.sell_hint, nextHop.buy_hint].filter(Boolean).map(esc);
+          const destPart = nextHop.destination_system ? ` → <strong>${esc(nextHop.destination_system)}</strong>` : "";
+          const instrTxt = instrParts.length ? `${instrParts.join(" • ")}${destPart}` : "Proceed to stop";
+          stripEl.innerHTML = `
+            <span class="summary-metric">Stop: <strong>${esc(curStn)}</strong></span>
+            <span class="summary-metric">${instrTxt}</span>
+            <span class="summary-metric">${remainingHops.length} stops left • ${nextTxt}</span>
+          `;
+        } else {
+          stripEl.innerHTML = `
+            <span class="summary-metric"><strong>${esc(startSys)}</strong> → <strong>${esc(destSys)}</strong></span>
+            ${remLy ? `<span class="summary-metric">Rem: <strong>${esc(remLy)}</strong></span>` : ""}
+            <span class="summary-metric">${nextTxt}</span>
+          `;
+        }
+        if (!remainingHops.length && !(matchInfo && matchInfo.isDetour && matchInfo.subHops.length)) {
+          listEl.innerHTML = `<div class="empty-state">Route complete!</div>`;
+          return;
+        }
+
+        const htmlParts = [];
+        if (matchInfo && matchInfo.isDetour && matchInfo.subHops.length) {
+          htmlParts.push(`
+            <div class="item-row current-parent">
+              <div class="item-left">
+                <div class="item-title">🧭 In-Game Detour → ${esc(matchInfo.destSystem || "")}</div>
+                <div class="item-sub"><span class="badge badge-hold">Manual Course</span></div>
+              </div>
+              <div class="qty-col">${matchInfo.remUserJumps}j</div>
+            </div>
+            ${renderHudSubHopList(matchInfo.subHops)}
+          `);
+        }
+
+        remainingHops.forEach((h, relIdx) => {
+          const absIdx = Math.max(0, curIdx) + relIdx;
+          const hasNestedChildren = Boolean(matchInfo && !matchInfo.isDetour && matchInfo.matchedAbsIdx === absIdx && matchInfo.subHops.length > 0);
+          const isCur = relIdx === 0;
+          const rowCls = hasNestedChildren ? "current-parent" : (isCur ? "current" : "");
+          const prefix = isCur && !hasNestedChildren ? "▶" : `#${absIdx + 1}`;
+          if (isShadow) {
+            const stnTxt = h.station ? ` • ${h.station}` : "";
+            const legTag = h.is_final_destination
+              ? `<span class="badge badge-hold">🏁 FINAL SELL</span>`
+              : (h.leg_type === "illegal"
+                ? `<span class="badge badge-hold">🔴 SMUGGLE</span>`
+                : `<span class="badge">🟢 BACKHAUL</span>`);
+            const instr = [h.sell_hint, h.buy_hint].filter(Boolean).map(esc).join(" • ");
+            const dest = h.destination_system ? ` → ${esc(h.destination_system)}` : "";
+            const prof = h.est_profit_label ? esc(h.est_profit_label) : (h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)} ly` : "");
+            htmlParts.push(`
+              <div class="item-row ${rowCls}">
+                <div class="item-left">
+                  <div class="item-title">${prefix} ${esc(h.system || "")}${esc(stnTxt)}</div>
+                  <div class="item-sub">${legTag}${instr || dest ? ` <span>${instr}${dest}</span>` : ""}</div>
+                </div>
+                <div class="qty-col">${prof}</div>
+              </div>
+            `);
+          } else {
+            const badges = buildHudStarBadge(h);
+            const jStep = hasNestedChildren ? matchInfo.remUserJumps : Number(h.jumps_to_next || 0);
+            const jTag = jStep > 1 || (hasNestedChildren && jStep >= 1) ? `${jStep}j • ` : "";
+            const distStr = h.distance_ly != null ? `${jTag}${Number(h.distance_ly).toFixed(1)} ly` : (jStep >= 1 ? `${jStep}j` : "");
+            htmlParts.push(`
+              <div class="item-row ${rowCls}">
+                <div class="item-left">
+                  <div class="item-title">${prefix} ${esc(h.system || "")}</div>
+                  ${badges.length ? `<div class="item-sub">${badges.join("")}</div>` : ""}
+                </div>
+                <div class="qty-col">${esc(distStr)}</div>
+              </div>
+            `);
+          }
+          if (hasNestedChildren) {
+            htmlParts.push(renderHudSubHopList(matchInfo.subHops));
+          }
+        });
+
+        listEl.innerHTML = htmlParts.join("");
+      }
+
+      function renderActiveView() {
+        if (activeView === "construction") {
+          renderConstruction(latestTelemetry || {});
+        } else if (activeView === "route") {
+          renderRoute(latestTelemetry || {});
+        } else {
+          renderBlueprints(latestTelemetry || {});
+        }
+      }
+
+      document.getElementById("btnBpViewMode")?.addEventListener("click", () => {
+        bpViewMode = bpViewMode === "blueprint" ? "material" : "blueprint";
+        renderBlueprints(latestTelemetry || {});
+      });
+
+      document.getElementById("chkBpHideFulfilled")?.addEventListener("change", (ev) => {
+        bpHideFulfilled = Boolean(ev.target.checked);
+        renderBlueprints(latestTelemetry || {});
+      });
+
+      document.getElementById("bpTraderDetails")?.addEventListener("toggle", (ev) => {
+        traderExpanded = Boolean(ev.target.open);
+      });
+
+      window.addEventListener("message", (event) => {
+        const msg = event.data;
+        if (!msg || typeof msg !== "object") return;
+        if (msg.type === "soleneth:theme") {
+          applyTheme(msg.theme);
+        } else if (msg.type === "soleneth:switch_hud_tab") {
+          setActiveView(msg.tab);
+        } else if (msg.type === "soleneth:state") {
+          if (msg.theme) applyTheme(msg.theme);
+          if (msg.telemetry && typeof msg.telemetry === "object") {
+            latestTelemetry = msg.telemetry;
+          }
+          if (msg.tab && (msg.tab === "construction" || msg.tab === "blueprints" || msg.tab === "route") && msg.tab !== activeView) {
+            setActiveView(msg.tab);
+          } else {
+            renderActiveView();
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

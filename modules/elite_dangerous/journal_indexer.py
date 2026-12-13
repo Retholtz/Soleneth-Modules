@@ -13,7 +13,9 @@ from collections import deque
 from datetime import datetime, timezone
 import glob
 import json
+import math
 import os
+import re
 import sqlite3
 import threading
 from typing import Any, Deque, Dict, List, Optional, Set, Tuple
@@ -29,6 +31,7 @@ DEFAULT_JOURNAL_DIR = os.path.expandvars(
 
 INDEXED_EVENTS = frozenset(
     {
+        "Location",
         "LoadGame",
         "Loadout",
         "FSDJump",
@@ -96,6 +99,21 @@ _STATS_EXTRACTION_SCHEMA: Dict[str, Tuple[str, ...]] = {
     "Mining": (
         "Quantity_Mined",
         "Mining_Profits",
+    ),
+    "Crime": (
+        "pfb_received",
+        "pfb_total",
+        "pfb_highest",
+        "Total_Cleared_Unclaimed_Bounties",
+        "Total_Cleared_Unclaimed_Crimes",
+        "Payoff_shipscan_Count",
+        "Payoff_shipscan_Total",
+        "Payoff_contact_Count",
+        "Payoff_contact_Total",
+        "Payoff_underworld_Count",
+        "Payoff_underworld_Total",
+        "Piracy_Demands_Total",
+        "Piracy_Demands_Trustworthy",
     ),
 }
 
@@ -238,6 +256,36 @@ def _estimate_exobio_payout(species: str, genus: str, was_footfalled: Optional[b
 
 _COMMIT_BATCH_SIZE = 1000
 
+_CARRIER_CALLSIGN_RE = re.compile(r"\b[A-Za-z0-9]{3}-[A-Za-z0-9]{3}\b")
+_SETTLEMENT_TYPES = ("settlement", "onfootsettlement", "planetarysettlement", "crateroutpost")
+_STATION_SIGNAL_TYPES = (
+    "outpost",
+    "coriolis",
+    "orbis",
+    "ocellus",
+    "asteroidbase",
+    "megaship",
+    "fleetcarrier",
+    "settlement",
+    "station",
+)
+
+
+def classify_ed_entity_type(station_type: str = "", name: str = "", default: str = "station") -> str:
+    """
+    Classifies an Elite Dangerous entity into `'carrier'`, `'settlement'`, `'station'`,
+    or the provided `default`.
+    """
+    st_low = str(station_type or "").strip().lower()
+    nm_str = str(name or "").strip()
+    if "carrier" in st_low or "fleetcarrier" in st_low:
+        return "carrier"
+    if nm_str and _CARRIER_CALLSIGN_RE.search(nm_str) and not any(tok in st_low for tok in ("coriolis", "orbis", "ocellus", "outpost", "settlement")):
+        return "carrier"
+    if any(tok in st_low for tok in _SETTLEMENT_TYPES):
+        return "settlement"
+    return default
+
 
 def default_history_db_path() -> str:
     """Returns the default writable SQLite database path in user data."""
@@ -309,6 +357,98 @@ def _safe_float(val: Any, default: float = 0.0) -> float:
         return float(val)
     except (TypeError, ValueError):
         return default
+
+
+def _derive_max_pad(landing_pads: Any, station_type: str = "") -> str:
+    """Derives max landing pad ('L', 'M', 'S') from LandingPads dict or StationType."""
+    if isinstance(landing_pads, dict) and landing_pads:
+        if _safe_int(landing_pads.get("Large"), 0) > 0:
+            return "L"
+        if _safe_int(landing_pads.get("Medium"), 0) > 0:
+            return "M"
+        if _safe_int(landing_pads.get("Small"), 0) > 0:
+            return "S"
+    st_low = str(station_type or "").strip().lower()
+    if any(
+        tok in st_low
+        for tok in ("coriolis", "orbis", "ocellus", "asteroid", "planetary port", "planetaryport", "craterport", "megaship", "carrier")
+    ):
+        return "L"
+    if "outpost" in st_low:
+        return "M"
+    return ""
+
+
+def _classify_station_underworld(
+    gov_raw: Any,
+    gov_loc: Any,
+    services: Any,
+) -> Tuple[int, int, int, int]:
+    """
+    Returns `(is_criminal_port, has_black_market, has_record_cleaner, has_criminal_market)`
+    from journal `StationGovernment*` and `StationServices`.
+    """
+    gov_blob = f"{str(gov_raw or '').strip()} {str(gov_loc or '').strip()}".lower()
+    is_criminal_port = 1 if ("anarchy" in gov_blob or "criminal" in gov_blob) else 0
+    svc_list = [str(s or "").strip().lower() for s in (services or []) if str(s or "").strip()]
+    has_black_market = 1 if any(s == "blackmarket" or "black market" in s for s in svc_list) else 0
+    has_record_cleaner = 1 if any(
+        s == "underworldcontact" or "cleaner" in s or "underworld" in s for s in svc_list
+    ) else 0
+    has_criminal_market = 1 if (is_criminal_port == 1 and "commodities" in svc_list) else 0
+    return is_criminal_port, has_black_market, has_record_cleaner, has_criminal_market
+
+
+def _normalize_security_label(sec_raw: Any, sec_loc: Any) -> str:
+    """Normalizes Elite 4.5.0.0 SystemSecurity / SystemSecurity_Localised strings."""
+    loc = str(sec_loc or "").strip()
+    if loc:
+        return loc
+    raw = str(sec_raw or "").strip()
+    raw_low = raw.lower()
+    if not raw_low:
+        return ""
+    mapping = (
+        ("high_criminal", "High Criminal"),
+        ("medium_criminal", "Medium Criminal"),
+        ("low_criminal", "Low Criminal"),
+        ("security_high", "High Security"),
+        ("security_medium", "Medium Security"),
+        ("security_low", "Low Security"),
+        ("anarchy", "Anarchy"),
+        ("lawless", "Lawless"),
+    )
+    for tok, label in mapping:
+        if tok in raw_low:
+            return label
+    return raw
+
+
+def _serialize_star_pos(star_pos: Any) -> str:
+    """Serializes a 3-element StarPos list into compact JSON, or returns ''."""
+    if not isinstance(star_pos, (list, tuple)) or len(star_pos) != 3:
+        return ""
+    try:
+        coords = [round(float(star_pos[0]), 5), round(float(star_pos[1]), 5), round(float(star_pos[2]), 5)]
+        return json.dumps(coords, separators=(",", ":"))
+    except (TypeError, ValueError):
+        return ""
+
+
+def _parse_star_pos(raw: Any) -> Optional[List[float]]:
+    if isinstance(raw, (list, tuple)) and len(raw) == 3:
+        try:
+            return [float(raw[0]), float(raw[1]), float(raw[2])]
+        except (TypeError, ValueError):
+            return None
+    if isinstance(raw, str) and raw.strip().startswith("["):
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, list) and len(parsed) == 3:
+                return [float(parsed[0]), float(parsed[1]), float(parsed[2])]
+        except Exception:
+            return None
+    return None
 
 
 class JournalIndexer:
@@ -471,9 +611,64 @@ class JournalIndexer:
                     jumps INTEGER DEFAULT 0,
                     PRIMARY KEY (month_ym, ship_label)
                 );
+                CREATE TABLE IF NOT EXISTS entity_registry (
+                    entity_key TEXT PRIMARY KEY,
+                    entity_name TEXT NOT NULL,
+                    entity_type TEXT NOT NULL,
+                    station_type TEXT DEFAULT '',
+                    star_system TEXT DEFAULT '',
+                    market_id INTEGER,
+                    source_event TEXT DEFAULT '',
+                    last_seen TEXT DEFAULT ''
+                );
                 """
             )
             conn.commit()
+            self._ensure_table_columns(
+                conn,
+                "systems",
+                (
+                    ("security", "TEXT DEFAULT ''"),
+                    ("government", "TEXT DEFAULT ''"),
+                    ("controlling_faction", "TEXT DEFAULT ''"),
+                    ("star_pos_json", "TEXT DEFAULT ''"),
+                    ("updated_at", "TEXT DEFAULT ''"),
+                ),
+            )
+            self._ensure_table_columns(
+                conn,
+                "stations",
+                (
+                    ("market_id", "INTEGER"),
+                    ("government", "TEXT DEFAULT ''"),
+                    ("faction", "TEXT DEFAULT ''"),
+                    ("economy", "TEXT DEFAULT ''"),
+                    ("dist_ls", "REAL"),
+                    ("max_pad", "TEXT DEFAULT ''"),
+                    ("services_json", "TEXT DEFAULT '[]'"),
+                    ("has_black_market", "INTEGER DEFAULT 0"),
+                    ("has_record_cleaner", "INTEGER DEFAULT 0"),
+                    ("has_criminal_market", "INTEGER DEFAULT 0"),
+                    ("is_criminal_port", "INTEGER DEFAULT 0"),
+                    ("updated_at", "TEXT DEFAULT ''"),
+                ),
+            )
+            conn.commit()
+
+    @staticmethod
+    def _ensure_table_columns(
+        conn: sqlite3.Connection,
+        table_name: str,
+        columns: Tuple[Tuple[str, str], ...],
+    ) -> None:
+        """Safely runs additive ALTER TABLE ADD COLUMN migrations for missing columns."""
+        existing_cols = {
+            str(r["name"] if isinstance(r, sqlite3.Row) else r[1]).strip().lower()
+            for r in conn.execute(f"PRAGMA table_info({table_name})").fetchall()
+        }
+        for col_name, col_ddl in columns:
+            if col_name.lower() not in existing_cols:
+                conn.execute(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_ddl}")
 
     def _require_conn(self) -> sqlite3.Connection:
         if self._conn is None:
@@ -560,6 +755,204 @@ class JournalIndexer:
             if self._conn is None:
                 return default
             return self._get_meta(key, default)
+
+    def _upsert_entity_locked(
+        self,
+        name: str,
+        entity_type: str,
+        *,
+        star_system: str = "",
+        station_type: str = "",
+        market_id: Optional[int] = None,
+        source_event: str = "",
+        timestamp: str = "",
+    ) -> bool:
+        """
+        Upserts an entity in `entity_registry` (caller holds `self._lock`).
+        Fixed structures (`station`, `settlement`, `carrier`) cannot be downgraded to `ship`.
+        """
+        clean_name = str(name or "").strip()
+        if not clean_name or self._conn is None:
+            return False
+        etype = str(entity_type or "").strip().lower()
+        if etype not in ("ship", "station", "settlement", "carrier"):
+            etype = "station"
+        key = clean_name.lower()
+        st_type = str(station_type or "").strip()
+        sys_name = str(star_system or "").strip()
+        mid_val: Optional[int]
+        try:
+            mid_val = int(market_id) if market_id is not None else None
+        except (TypeError, ValueError):
+            mid_val = None
+        src_ev = str(source_event or "").strip()
+        ts_val = str(timestamp or "").strip()
+
+        self._conn.execute(
+            """
+            INSERT INTO entity_registry (entity_key, entity_name, entity_type, station_type, star_system, market_id, source_event, last_seen)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(entity_key) DO UPDATE SET
+                entity_name = CASE WHEN excluded.entity_name != '' THEN excluded.entity_name ELSE entity_registry.entity_name END,
+                entity_type = CASE
+                    WHEN entity_registry.entity_type IN ('station', 'settlement', 'carrier') AND excluded.entity_type = 'ship'
+                        THEN entity_registry.entity_type
+                    ELSE excluded.entity_type
+                END,
+                station_type = CASE WHEN excluded.station_type != '' THEN excluded.station_type ELSE entity_registry.station_type END,
+                star_system = CASE WHEN excluded.star_system != '' THEN excluded.star_system ELSE entity_registry.star_system END,
+                market_id = COALESCE(excluded.market_id, entity_registry.market_id),
+                source_event = CASE WHEN excluded.source_event != '' THEN excluded.source_event ELSE entity_registry.source_event END,
+                last_seen = CASE WHEN excluded.last_seen != '' THEN excluded.last_seen ELSE entity_registry.last_seen END
+            """,
+            (key, clean_name, etype, st_type, sys_name, mid_val, src_ev, ts_val),
+        )
+        return True
+
+    def register_entity(
+        self,
+        name: str,
+        entity_type: str,
+        *,
+        star_system: str = "",
+        station_type: str = "",
+        market_id: Optional[int] = None,
+        source_event: str = "",
+        timestamp: str = "",
+    ) -> bool:
+        """Persists an Elite Dangerous entity (`ship`, `station`, `settlement`, or `carrier`) to `entity_registry`."""
+        with self._lock:
+            if self._conn is None:
+                return False
+            changed = self._upsert_entity_locked(
+                name,
+                entity_type,
+                star_system=star_system,
+                station_type=station_type,
+                market_id=market_id,
+                source_event=source_event,
+                timestamp=timestamp,
+            )
+            if changed:
+                self._conn.commit()
+            return changed
+
+    def lookup_entity(self, name: str) -> Optional[Dict[str, Any]]:
+        """
+        Looks up an entity by name in `entity_registry`, falling back to historically indexed `stations`.
+        Returns a dict with `entity_name`, `entity_type`, `station_type`, `star_system`, `market_id`, or None.
+        """
+        key = str(name or "").strip().lower()
+        if not key:
+            return None
+        with self._lock:
+            if self._conn is None:
+                return None
+            row = self._conn.execute(
+                "SELECT entity_name, entity_type, station_type, star_system, market_id, source_event, last_seen "
+                "FROM entity_registry WHERE entity_key = ?",
+                (key,),
+            ).fetchone()
+            if row is not None:
+                return dict(row)
+            st_row = self._conn.execute(
+                "SELECT station_name, system_name, station_type, last_dock "
+                "FROM stations WHERE LOWER(station_name) = ? ORDER BY last_dock DESC LIMIT 1",
+                (key,),
+            ).fetchone()
+            if st_row is not None:
+                st_name = str(st_row["station_name"] or "").strip()
+                st_type = str(st_row["station_type"] or "").strip()
+                return {
+                    "entity_name": st_name,
+                    "entity_type": classify_ed_entity_type(st_type, st_name, default="station"),
+                    "station_type": st_type,
+                    "star_system": str(st_row["system_name"] or "").strip(),
+                    "market_id": None,
+                    "source_event": "stations_backfill",
+                    "last_seen": str(st_row["last_dock"] or "").strip(),
+                }
+            return None
+
+    def _register_entity_from_live_event_locked(self, ev_name: str, ev: Dict[str, Any], ts: str) -> bool:
+        """Extracts and persists structure entities from live docking, signal, settlement, and carrier events."""
+        sys_name = str(ev.get("StarSystem") or self._current_system or "").strip()
+        if ev_name in ("Location", "FSDJump", "CarrierJump") and sys_name:
+            self._current_system = sys_name
+
+        if ev_name in ("DockingRequested", "DockingGranted", "Location"):
+            st_name = str(ev.get("StationName") or "").strip()
+            if st_name:
+                st_type = str(ev.get("StationType") or "").strip()
+                etype = classify_ed_entity_type(st_type, st_name, default="station")
+                return self._upsert_entity_locked(
+                    st_name,
+                    etype,
+                    star_system=sys_name,
+                    station_type=st_type,
+                    market_id=ev.get("MarketID"),
+                    source_event=ev_name,
+                    timestamp=ts,
+                )
+        elif ev_name == "ApproachSettlement":
+            st_name = str(ev.get("Name") or ev.get("StationName") or "").strip()
+            if st_name:
+                return self._upsert_entity_locked(
+                    st_name,
+                    "settlement",
+                    star_system=sys_name,
+                    station_type="OnFootSettlement",
+                    market_id=ev.get("MarketID"),
+                    source_event=ev_name,
+                    timestamp=ts,
+                )
+        elif ev_name == "SupercruiseExit":
+            body_type = str(ev.get("BodyType") or "").strip()
+            st_name = str(ev.get("StationName") or (ev.get("Body") if body_type.lower() == "station" else "") or "").strip()
+            if st_name:
+                st_type = str(ev.get("StationType") or body_type or "").strip()
+                etype = classify_ed_entity_type(st_type, st_name, default="station")
+                return self._upsert_entity_locked(
+                    st_name,
+                    etype,
+                    star_system=sys_name,
+                    station_type=st_type,
+                    market_id=ev.get("MarketID"),
+                    source_event=ev_name,
+                    timestamp=ts,
+                )
+        elif ev_name == "FSSSignalDiscovered":
+            sig_name = str(ev.get("SignalName") or ev.get("SignalName_Localised") or "").strip()
+            sig_type = str(ev.get("SignalType") or "").strip()
+            is_station = bool(ev.get("IsStation"))
+            if sig_name and (is_station or any(tok in sig_type.lower() for tok in _STATION_SIGNAL_TYPES)):
+                etype = classify_ed_entity_type(sig_type, sig_name, default="station")
+                return self._upsert_entity_locked(
+                    sig_name,
+                    etype,
+                    star_system=sys_name,
+                    station_type=sig_type,
+                    source_event=ev_name,
+                    timestamp=ts,
+                )
+        elif ev_name == "CarrierStats":
+            c_callsign = str(ev.get("Callsign") or "").strip()
+            c_name = str(ev.get("Name") or "").strip()
+            c_mid = ev.get("CarrierID") if ev.get("CarrierID") is not None else ev.get("MarketID")
+            changed = False
+            for ident in (c_callsign, c_name):
+                if ident:
+                    changed = self._upsert_entity_locked(
+                        ident,
+                        "carrier",
+                        star_system=sys_name,
+                        station_type="FleetCarrier",
+                        market_id=c_mid,
+                        source_event=ev_name,
+                        timestamp=ts,
+                    ) or changed
+            return changed
+        return False
 
     def set_meta_value(self, key: str, value: str) -> bool:
         with self._lock:
@@ -933,24 +1326,31 @@ class JournalIndexer:
                 return dict(self._history_context)
 
         ev_name = str(event_type or raw_event.get("event") or "").strip()
-        if ev_name != "Location" and ev_name not in INDEXED_EVENTS:
-            with self._lock:
-                return dict(self._history_context)
-
         ts = str(raw_event.get("timestamp") or "").strip()
 
         with self._lock:
             if self._conn is None:
                 return dict(self._history_context)
 
+            entity_changed = self._register_entity_from_live_event_locked(ev_name, raw_event, ts)
+
+            if ev_name != "Location" and ev_name not in INDEXED_EVENTS:
+                if entity_changed:
+                    self._conn.commit()
+                return dict(self._history_context)
+
             if ts:
                 key = (ts, ev_name)
                 if key in self._seen_live_set:
+                    if entity_changed:
+                        self._conn.commit()
                     return dict(self._history_context)
                 if self._catchup_watermark_ts and ts <= self._catchup_watermark_ts:
                     # Already indexed during catch-up; refresh transient slot only.
                     self._record_seen_live(key)
                     self._refresh_context_without_write(ev_name, raw_event)
+                    if entity_changed:
+                        self._conn.commit()
                     return dict(self._history_context)
                 self._record_seen_live(key)
 
@@ -959,7 +1359,7 @@ class JournalIndexer:
                 cur_wm = self._get_meta("last_event_ts", "")
                 if not cur_wm or ts > cur_wm:
                     self._set_meta("last_event_ts", ts)
-            if changed or ts:
+            if changed or entity_changed or ts:
                 self._conn.commit()
             return dict(self._history_context)
 
@@ -980,10 +1380,7 @@ class JournalIndexer:
         ts = str(ev.get("timestamp") or "").strip()
 
         if ev_name == "Location":
-            sys_name = str(ev.get("StarSystem") or "").strip()
-            if sys_name:
-                self._current_system = sys_name
-            return False
+            return self._handle_location_event(ev, ts)
 
         if ev_name in ("LoadGame", "Loadout"):
             sys_name = str(ev.get("StarSystem") or "").strip()
@@ -1213,22 +1610,30 @@ class JournalIndexer:
             self._set_ship_context(ship_id)
         return True
 
-    def _handle_jump_event(
+    def _upsert_system_metadata_locked(
         self,
         ev: Dict[str, Any],
         ts: str,
+        increment_visits: bool,
         update_context: bool = False,
-    ) -> bool:
+    ) -> Tuple[str, int, str]:
+        """Upserts system row with 4.5.0.0 security/government/faction/coords metadata."""
         star_system = str(ev.get("StarSystem") or "").strip()
         if not star_system:
-            return False
+            return "", 0, ""
 
         self._current_system = star_system
-        jump_dist = max(0.0, _safe_float(ev.get("JumpDist"), 0.0))
         allegiance = str(ev.get("SystemAllegiance") or ev.get("Allegiance") or "").strip()
-        economy = str(
-            ev.get("SystemEconomy_Localised") or ev.get("SystemEconomy") or ""
-        ).strip()
+        economy = str(ev.get("SystemEconomy_Localised") or ev.get("SystemEconomy") or "").strip()
+        security = _normalize_security_label(ev.get("SystemSecurity"), ev.get("SystemSecurity_Localised"))
+        government = str(ev.get("SystemGovernment_Localised") or ev.get("SystemGovernment") or "").strip()
+        sys_fac = ev.get("SystemFaction")
+        controlling_faction = (
+            str(sys_fac.get("Name") or "").strip()
+            if isinstance(sys_fac, dict)
+            else str(sys_fac or "").strip()
+        )
+        star_pos_json = _serialize_star_pos(ev.get("StarPos"))
 
         conn = self._require_conn()
         existing = conn.execute(
@@ -1238,7 +1643,8 @@ class JournalIndexer:
         prev_last_visit = str(existing["last_visit"] or "") if existing else ""
 
         if existing:
-            new_visits = int(existing["visits"] or 0) + 1
+            cur_visits = int(existing["visits"] or 0)
+            new_visits = cur_visits + 1 if increment_visits else cur_visits
             first_visit = str(existing["first_visit"] or "") or ts
             last_visit = ts if (ts and (not prev_last_visit or ts >= prev_last_visit)) else prev_last_visit
             conn.execute(
@@ -1248,18 +1654,239 @@ class JournalIndexer:
                     first_visit = ?,
                     last_visit = ?,
                     allegiance = CASE WHEN ? != '' THEN ? ELSE allegiance END,
-                    economy = CASE WHEN ? != '' THEN ? ELSE economy END
+                    economy = CASE WHEN ? != '' THEN ? ELSE economy END,
+                    security = CASE WHEN ? != '' THEN ? ELSE security END,
+                    government = CASE WHEN ? != '' THEN ? ELSE government END,
+                    controlling_faction = CASE WHEN ? != '' THEN ? ELSE controlling_faction END,
+                    star_pos_json = CASE WHEN ? != '' THEN ? ELSE star_pos_json END,
+                    updated_at = CASE WHEN ? != '' AND (? >= updated_at OR updated_at = '') THEN ? ELSE updated_at END
                 WHERE name = ?
                 """,
-                (new_visits, first_visit, last_visit, allegiance, allegiance, economy, economy, star_system),
+                (
+                    new_visits,
+                    first_visit,
+                    last_visit,
+                    allegiance, allegiance,
+                    economy, economy,
+                    security, security,
+                    government, government,
+                    controlling_faction, controlling_faction,
+                    star_pos_json, star_pos_json,
+                    ts, ts, ts,
+                    star_system,
+                ),
             )
         else:
-            new_visits = 1
+            new_visits = 1 if increment_visits else 0
             conn.execute(
-                "INSERT INTO systems (name, visits, first_visit, last_visit, allegiance, economy) "
-                "VALUES (?, 1, ?, ?, ?, ?)",
-                (star_system, ts, ts, allegiance, economy),
+                """
+                INSERT INTO systems (
+                    name, visits, first_visit, last_visit, allegiance, economy,
+                    security, government, controlling_faction, star_pos_json, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    star_system,
+                    new_visits,
+                    ts if increment_visits else "",
+                    ts if increment_visits else "",
+                    allegiance,
+                    economy,
+                    security,
+                    government,
+                    controlling_faction,
+                    star_pos_json,
+                    ts,
+                ),
             )
+
+        if update_context and increment_visits:
+            self._set_system_context(star_system, new_visits, prev_last_visit, ts)
+        return star_system, new_visits, prev_last_visit
+
+    def _upsert_station_metadata_locked(
+        self,
+        ev: Dict[str, Any],
+        ts: str,
+        increment_docks: bool,
+        source_event: str = "Docked",
+        update_context: bool = False,
+    ) -> bool:
+        """Upserts station row with 4.5.0.0 criminal port / Black Market / Record Cleaner metadata."""
+        station_name = str(ev.get("StationName") or "").strip()
+        if not station_name:
+            return False
+        system_name = str(ev.get("StarSystem") or self._current_system or "Unknown").strip()
+        if system_name and system_name != "Unknown":
+            self._current_system = system_name
+        station_type = str(ev.get("StationType") or "").strip()
+        station_key = f"{system_name}::{station_name}"
+
+        raw_mid = ev.get("MarketID")
+        try:
+            market_id = int(raw_mid) if raw_mid is not None else None
+        except (TypeError, ValueError):
+            market_id = None
+
+        gov_raw = ev.get("StationGovernment")
+        gov_loc = ev.get("StationGovernment_Localised")
+        government = str(gov_loc or gov_raw or "").strip()
+        st_fac = ev.get("StationFaction")
+        faction = (
+            str(st_fac.get("Name") or "").strip()
+            if isinstance(st_fac, dict)
+            else str(st_fac or "").strip()
+        )
+        economy = str(ev.get("StationEconomy_Localised") or ev.get("StationEconomy") or "").strip()
+        raw_dist_ls = ev.get("DistFromStarLS")
+        try:
+            dist_ls = float(raw_dist_ls) if raw_dist_ls is not None else None
+        except (TypeError, ValueError):
+            dist_ls = None
+        max_pad = _derive_max_pad(ev.get("LandingPads"), station_type=station_type)
+        services = ev.get("StationServices") if isinstance(ev.get("StationServices"), list) else []
+        clean_svcs = [str(s).strip() for s in services if str(s or "").strip()]
+        services_json = json.dumps(clean_svcs, separators=(",", ":")) if clean_svcs else ""
+        is_crim, has_bm, has_rc, has_cm = _classify_station_underworld(gov_raw, gov_loc, clean_svcs)
+
+        conn = self._require_conn()
+        existing = conn.execute(
+            "SELECT docks, first_dock, last_dock FROM stations WHERE station_key = ?",
+            (station_key,),
+        ).fetchone()
+        prev_last_dock = str(existing["last_dock"] or "") if existing else ""
+
+        if existing:
+            cur_docks = int(existing["docks"] or 0)
+            new_docks = cur_docks + 1 if increment_docks else cur_docks
+            first_dock = str(existing["first_dock"] or "") or (ts if increment_docks else "")
+            if increment_docks:
+                last_dock = ts if (ts and (not prev_last_dock or ts >= prev_last_dock)) else prev_last_dock
+            else:
+                last_dock = prev_last_dock
+            conn.execute(
+                """
+                UPDATE stations SET
+                    docks = ?,
+                    first_dock = ?,
+                    last_dock = ?,
+                    station_type = CASE WHEN ? != '' THEN ? ELSE station_type END,
+                    market_id = COALESCE(?, market_id),
+                    government = CASE WHEN ? != '' THEN ? ELSE government END,
+                    faction = CASE WHEN ? != '' THEN ? ELSE faction END,
+                    economy = CASE WHEN ? != '' THEN ? ELSE economy END,
+                    dist_ls = COALESCE(?, dist_ls),
+                    max_pad = CASE WHEN ? != '' THEN ? ELSE max_pad END,
+                    services_json = CASE WHEN ? != '' THEN ? ELSE services_json END,
+                    has_black_market = CASE WHEN ? != '' THEN ? ELSE has_black_market END,
+                    has_record_cleaner = CASE WHEN ? != '' THEN ? ELSE has_record_cleaner END,
+                    has_criminal_market = CASE WHEN ? != '' THEN ? ELSE has_criminal_market END,
+                    is_criminal_port = CASE WHEN ? != '' THEN ? ELSE is_criminal_port END,
+                    updated_at = CASE WHEN ? != '' AND (? >= updated_at OR updated_at = '') THEN ? ELSE updated_at END
+                WHERE station_key = ?
+                """,
+                (
+                    new_docks,
+                    first_dock,
+                    last_dock,
+                    station_type, station_type,
+                    market_id,
+                    government, government,
+                    faction, faction,
+                    economy, economy,
+                    dist_ls,
+                    max_pad, max_pad,
+                    services_json, services_json,
+                    services_json, has_bm,
+                    services_json, has_rc,
+                    services_json if services_json else government, has_cm,
+                    government, is_crim,
+                    ts, ts, ts,
+                    station_key,
+                ),
+            )
+        else:
+            new_docks = 1 if increment_docks else 0
+            conn.execute(
+                """
+                INSERT INTO stations (
+                    station_key, station_name, system_name, station_type, docks, first_dock, last_dock,
+                    market_id, government, faction, economy, dist_ls, max_pad, services_json,
+                    has_black_market, has_record_cleaner, has_criminal_market, is_criminal_port, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    station_key,
+                    station_name,
+                    system_name,
+                    station_type,
+                    new_docks,
+                    ts if increment_docks else "",
+                    ts if increment_docks else "",
+                    market_id,
+                    government,
+                    faction,
+                    economy,
+                    dist_ls,
+                    max_pad,
+                    services_json or "[]",
+                    has_bm,
+                    has_rc,
+                    has_cm,
+                    is_crim,
+                    ts,
+                ),
+            )
+
+        if increment_docks:
+            ym = _extract_month_ym(ts)
+            if ym:
+                self._record_monthly_activity(ym, docks=1)
+
+        self._upsert_entity_locked(
+            station_name,
+            classify_ed_entity_type(station_type, station_name, default="station"),
+            star_system=system_name,
+            station_type=station_type,
+            market_id=market_id,
+            source_event=source_event,
+            timestamp=ts,
+        )
+
+        if update_context and increment_docks:
+            self._set_station_context(station_name, new_docks, prev_last_dock, ts)
+        return True
+
+    def _handle_location_event(self, ev: Dict[str, Any], ts: str) -> bool:
+        """Persists system & docked station metadata on Location without double-counting visits/docks."""
+        changed = False
+        sys_name, _, _ = self._upsert_system_metadata_locked(ev, ts, increment_visits=False, update_context=False)
+        if sys_name:
+            changed = True
+        if bool(ev.get("Docked")) and ev.get("StationName"):
+            if self._upsert_station_metadata_locked(ev, ts, increment_docks=False, source_event="Location", update_context=False):
+                changed = True
+        return changed
+
+    def _handle_jump_event(
+        self,
+        ev: Dict[str, Any],
+        ts: str,
+        update_context: bool = False,
+    ) -> bool:
+        star_system, _new_visits, _prev_last = self._upsert_system_metadata_locked(
+            ev,
+            ts,
+            increment_visits=True,
+            update_context=update_context,
+        )
+        if not star_system:
+            return False
+
+        jump_dist = max(0.0, _safe_float(ev.get("JumpDist"), 0.0))
+        conn = self._require_conn()
 
         if self._active_ship_id is not None:
             conn.execute(
@@ -1286,9 +1913,6 @@ class JournalIndexer:
         ym = _extract_month_ym(ts)
         if ym:
             self._record_monthly_jump(ym, jump_dist, star_system, self._resolve_active_ship_label(ev))
-
-        if update_context:
-            self._set_system_context(star_system, new_visits, prev_last_visit, ts)
         return True
 
     def _handle_docked_event(
@@ -1297,52 +1921,13 @@ class JournalIndexer:
         ts: str,
         update_context: bool = False,
     ) -> bool:
-        station_name = str(ev.get("StationName") or "").strip()
-        if not station_name:
-            return False
-        system_name = str(ev.get("StarSystem") or self._current_system or "Unknown").strip()
-        if system_name and system_name != "Unknown":
-            self._current_system = system_name
-        station_type = str(ev.get("StationType") or "").strip()
-        station_key = f"{system_name}::{station_name}"
-
-        conn = self._require_conn()
-        existing = conn.execute(
-            "SELECT docks, first_dock, last_dock FROM stations WHERE station_key = ?",
-            (station_key,),
-        ).fetchone()
-        prev_last_dock = str(existing["last_dock"] or "") if existing else ""
-
-        if existing:
-            new_docks = int(existing["docks"] or 0) + 1
-            first_dock = str(existing["first_dock"] or "") or ts
-            last_dock = ts if (ts and (not prev_last_dock or ts >= prev_last_dock)) else prev_last_dock
-            conn.execute(
-                """
-                UPDATE stations SET
-                    docks = ?,
-                    first_dock = ?,
-                    last_dock = ?,
-                    station_type = CASE WHEN ? != '' THEN ? ELSE station_type END
-                WHERE station_key = ?
-                """,
-                (new_docks, first_dock, last_dock, station_type, station_type, station_key),
-            )
-        else:
-            new_docks = 1
-            conn.execute(
-                "INSERT INTO stations (station_key, station_name, system_name, station_type, docks, first_dock, last_dock) "
-                "VALUES (?, ?, ?, ?, 1, ?, ?)",
-                (station_key, station_name, system_name, station_type, ts, ts),
-            )
-
-        ym = _extract_month_ym(ts)
-        if ym:
-            self._record_monthly_activity(ym, docks=1)
-
-        if update_context:
-            self._set_station_context(station_name, new_docks, prev_last_dock, ts)
-        return True
+        return self._upsert_station_metadata_locked(
+            ev,
+            ts,
+            increment_docks=True,
+            source_event="Docked",
+            update_context=update_context,
+        )
 
     def _handle_target_event(
         self,
@@ -1413,6 +1998,15 @@ class JournalIndexer:
                 """,
                 (pilot_loc, ship, faction, self._current_system, ts),
             )
+
+        self._upsert_entity_locked(
+            pilot_loc,
+            "ship",
+            star_system=self._current_system,
+            station_type=ship,
+            source_event="ShipTargetted",
+            timestamp=ts,
+        )
 
         if update_context:
             self._set_target_context(pilot_loc)
@@ -1937,7 +2531,7 @@ class JournalIndexer:
             if self._conn is None:
                 return {"success": False, "error": "Journal indexer database is closed."}
             conn = self._conn
-            local_unique_systems = int(conn.execute("SELECT COUNT(*) FROM systems").fetchone()[0])
+            local_unique_systems = int(conn.execute("SELECT COUNT(*) FROM systems WHERE visits > 0").fetchone()[0])
             total_docks = int(conn.execute("SELECT COALESCE(SUM(docks), 0) FROM stations").fetchone()[0])
             local_jumps = _safe_int(self._get_meta("total_jumps", "0"), 0)
             local_distance_ly = round(_safe_float(self._get_meta("total_distance_ly", "0.0"), 0.0), 2)
@@ -2544,3 +3138,237 @@ class JournalIndexer:
             cur = conn.execute("DELETE FROM shopping_list")
             conn.commit()
             return {"success": True, "cleared_count": int(cur.rowcount or 0)}
+
+    # ------------------------------------------------------------------
+    # Local Underworld / Criminal Port / Record Cleaner Cache Queries
+    # ------------------------------------------------------------------
+
+    def get_last_visited_system(self) -> Optional[Dict[str, Any]]:
+        """Returns the most recently visited system from `systems` (excluding empty names)."""
+        with self._lock:
+            if self._conn is None:
+                return None
+            row = self._conn.execute(
+                """
+                SELECT name, star_pos_json, security, government, last_visit, updated_at
+                FROM systems
+                WHERE COALESCE(name, '') != ''
+                ORDER BY COALESCE(NULLIF(last_visit, ''), updated_at, '') DESC, rowid DESC
+                LIMIT 1
+                """
+            ).fetchone()
+            if row is None:
+                return None
+            return {
+                "name": str(row["name"] or "").strip(),
+                "star_pos": _parse_star_pos(row["star_pos_json"] or ""),
+                "security": str(row["security"] or "").strip(),
+                "government": str(row["government"] or "").strip(),
+                "last_visit": str(row["last_visit"] or row["updated_at"] or "").strip(),
+            }
+
+    def get_systems_security_map(self, system_names: List[str]) -> Dict[str, Dict[str, str]]:
+        """Returns cached `{sys_lower: {'security': ..., 'government': ...}}` for requested names."""
+        cleaned = [str(n or "").strip() for n in (system_names or []) if str(n or "").strip()]
+        if not cleaned:
+            return {}
+        out: Dict[str, Dict[str, str]] = {}
+        with self._lock:
+            if self._conn is None:
+                return out
+            placeholders = ",".join("?" for _ in cleaned)
+            rows = self._conn.execute(
+                f"""
+                SELECT name, security, government
+                FROM systems
+                WHERE LOWER(name) IN ({placeholders})
+                """,
+                [c.lower() for c in cleaned],
+            ).fetchall()
+            for r in rows:
+                sname = str(r["name"] or "").strip().lower()
+                if sname:
+                    out[sname] = {
+                        "security": str(r["security"] or "").strip(),
+                        "government": str(r["government"] or "").strip(),
+                    }
+        return out
+
+    def get_local_underworld_places(
+        self,
+        reference_pos: Optional[Any] = None,
+        limit: int = 30,
+    ) -> Dict[str, List[Dict[str, Any]]]:
+        """
+        Returns locally cached Criminal systems, Criminal ports, Black Markets,
+        and Record Cleaners from `history.db` (read-only), computing Euclidean LY
+        distances when `reference_pos` and `star_pos_json` are available.
+        """
+        empty = {
+            "criminal_systems": [],
+            "criminal_ports": [],
+            "black_markets": [],
+            "record_cleaners": [],
+        }
+        ref_coords = _parse_star_pos(reference_pos)
+        cap = max(1, min(200, int(limit or 30)))
+        cutoff = "2026-12-09T00:00:00Z"
+
+        def _dist_ly(star_pos_json: str) -> Optional[float]:
+            if ref_coords is None:
+                return None
+            coords = _parse_star_pos(star_pos_json)
+            if coords is None:
+                return None
+            dx = coords[0] - ref_coords[0]
+            dy = coords[1] - ref_coords[1]
+            dz = coords[2] - ref_coords[2]
+            return round(math.sqrt(dx * dx + dy * dy + dz * dz), 2)
+
+        def _sort_key(item: Dict[str, Any]) -> Tuple[int, float, str]:
+            d = item.get("distance_ly")
+            has_d = 0 if isinstance(d, (int, float)) else 1
+            d_val = float(d) if isinstance(d, (int, float)) else 9e9
+            return (has_d, d_val, str(item.get("name") or item.get("station_name") or "").lower())
+
+        with self._lock:
+            if self._conn is None:
+                return empty
+            conn = self._conn
+
+            sys_rows = conn.execute(
+                """
+                SELECT name, allegiance, economy, security, government, controlling_faction,
+                       star_pos_json, updated_at, last_visit
+                FROM systems
+                WHERE LOWER(COALESCE(security, '')) LIKE '%criminal%'
+                   OR LOWER(COALESCE(government, '')) LIKE '%criminal%'
+                   OR LOWER(COALESCE(government, '')) LIKE '%anarchy%'
+                """
+            ).fetchall()
+
+            criminal_systems: List[Dict[str, Any]] = []
+            for r in sys_rows:
+                sec = str(r["security"] or "").strip()
+                gov = str(r["government"] or "").strip()
+                upd = str(r["updated_at"] or r["last_visit"] or "").strip()
+                coords = _parse_star_pos(r["star_pos_json"] or "")
+                criminal_systems.append({
+                    "name": str(r["name"] or "").strip(),
+                    "allegiance": str(r["allegiance"] or "").strip(),
+                    "economy": str(r["economy"] or "").strip(),
+                    "security": sec or "Criminal",
+                    "government": gov,
+                    "controlling_faction": str(r["controlling_faction"] or "").strip(),
+                    "star_pos": coords,
+                    "distance_ly": _dist_ly(r["star_pos_json"] or ""),
+                    "updated_at": upd,
+                    "verified_45": bool(upd and upd >= cutoff),
+                    "source": "local_history",
+                })
+            criminal_systems.sort(key=_sort_key)
+
+            stn_rows = conn.execute(
+                """
+                SELECT st.station_key, st.station_name, st.system_name, st.station_type,
+                       st.market_id, st.government, st.faction, st.economy, st.dist_ls,
+                       st.max_pad, st.services_json, st.has_black_market,
+                       st.has_record_cleaner, st.has_criminal_market, st.is_criminal_port,
+                       st.updated_at, st.last_dock,
+                       sy.security AS system_security, sy.government AS system_government,
+                       sy.star_pos_json AS system_star_pos_json
+                FROM stations st
+                LEFT JOIN systems sy ON st.system_name = sy.name
+                WHERE st.is_criminal_port = 1
+                   OR st.has_black_market = 1
+                   OR st.has_record_cleaner = 1
+                   OR st.has_criminal_market = 1
+                """
+            ).fetchall()
+
+            criminal_ports: List[Dict[str, Any]] = []
+            black_markets: List[Dict[str, Any]] = []
+            record_cleaners: List[Dict[str, Any]] = []
+
+            for r in stn_rows:
+                st_name = str(r["station_name"] or "").strip()
+                st_type = str(r["station_type"] or "Station").strip()
+                st_type_low = st_type.lower()
+                if (
+                    any(tok in st_type_low for tok in ("fleet carrier", "fleetcarrier", "drake-class carrier", "squadron carrier", "squadroncarrier", "mega ship", "megaship", "rescue ship", "rescueship"))
+                    or _CARRIER_CALLSIGN_RE.search(st_name)
+                    or st_name.lower().startswith("rescue ship")
+                ):
+                    continue
+                upd = str(r["updated_at"] or r["last_dock"] or "").strip()
+                sys_sec = str(r["system_security"] or "").strip()
+                sec_low = sys_sec.lower()
+                clears_pfb = ("high criminal" in sec_low) or ("high_criminal" in sec_low)
+                if clears_pfb:
+                    sec_badge = "High Criminal — Clears Pilots' Fed Bounties (PFBs)"
+                elif "medium criminal" in sec_low or "medium_criminal" in sec_low:
+                    sec_badge = "Medium Criminal"
+                elif "low criminal" in sec_low or "low_criminal" in sec_low:
+                    sec_badge = "Low Criminal"
+                elif "criminal" in sec_low:
+                    sec_badge = sys_sec
+                elif "$system_security_high" in sec_low or sec_low in ("high", "high security"):
+                    sec_badge = "High Security"
+                elif "$system_security_medium" in sec_low or sec_low in ("medium", "medium security"):
+                    sec_badge = "Medium Security"
+                elif "$system_security_low" in sec_low or sec_low in ("low", "low security"):
+                    sec_badge = "Low Security"
+                elif "anarchy" in sec_low or "lawless" in sec_low:
+                    sec_badge = "Anarchy (Pre-4.5)"
+                else:
+                    sec_badge = sys_sec or ""
+                try:
+                    svcs = json.loads(r["services_json"] or "[]")
+                    if not isinstance(svcs, list):
+                        svcs = []
+                except Exception:
+                    svcs = []
+
+                rec = {
+                    "name": str(r["station_name"] or "").strip(),
+                    "station_name": str(r["station_name"] or "").strip(),
+                    "system": str(r["system_name"] or "").strip(),
+                    "system_name": str(r["system_name"] or "").strip(),
+                    "type": str(r["station_type"] or "Station").strip(),
+                    "market_id": r["market_id"],
+                    "government": str(r["government"] or "").strip(),
+                    "faction": str(r["faction"] or "").strip(),
+                    "economy": str(r["economy"] or "").strip(),
+                    "distance_ls": int(round(float(r["dist_ls"]))) if isinstance(r["dist_ls"], (int, float)) else None,
+                    "max_pad": str(r["max_pad"] or "M").strip() or "M",
+                    "services": svcs,
+                    "has_black_market": bool(r["has_black_market"]),
+                    "has_record_cleaner": bool(r["has_record_cleaner"]),
+                    "has_criminal_market": bool(r["has_criminal_market"]),
+                    "is_criminal_port": bool(r["is_criminal_port"]),
+                    "system_security": sys_sec,
+                    "system_government": str(r["system_government"] or "").strip(),
+                    "clears_pfb": clears_pfb,
+                    "security_badge": sec_badge,
+                    "distance_ly": _dist_ly(r["system_star_pos_json"] or ""),
+                    "updated_at": upd,
+                    "verified_45": bool(upd and upd >= cutoff),
+                    "source": "local_history",
+                }
+                if rec["is_criminal_port"] or rec["has_criminal_market"]:
+                    criminal_ports.append(dict(rec))
+                if rec["has_black_market"]:
+                    black_markets.append(dict(rec))
+                if rec["has_record_cleaner"]:
+                    record_cleaners.append(dict(rec))
+
+            criminal_ports.sort(key=_sort_key)
+            black_markets.sort(key=_sort_key)
+            record_cleaners.sort(key=_sort_key)
+
+            return {
+                "criminal_systems": criminal_systems[:cap],
+                "criminal_ports": criminal_ports[:cap],
+                "black_markets": black_markets[:cap],
+                "record_cleaners": record_cleaners[:cap],
+            }

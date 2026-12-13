@@ -5,6 +5,18 @@
   "version": "1.0.0",
   "author": "Soleneth",
   "panel_label": "Bridge",
+  "hud_panel": "hud.html",
+  "hud_tabs": [
+    { "id": "route", "label": "Route", "hide_chat_input": true },
+    { "id": "construction", "label": "Construction", "hide_chat_input": true },
+    { "id": "blueprints", "label": "Blueprints", "hide_chat_input": true }
+  ],
+  "hud_tab_aliases": {
+    "chat": ["hud chat", "overlay chat"],
+    "construction": ["hud construction", "overlay construction"],
+    "blueprints": ["hud blueprint", "hud blueprints", "overlay blueprint", "overlay blueprints"],
+    "route": ["hud route", "overlay route", "hud plotter", "overlay plotter"]
+  },
   "description": "Live journal and status telemetry, XML keybind scanner, Spansh/Inara/EDSM intel, voice macros, GalNet news, VR presets, and Companion Deck tabs for Elite Dangerous.",
   "game_ids": [
     "elite_dangerous",
@@ -16,6 +28,18 @@
   ],
   "universe_name": "Milky Way",
   "default_callsign": "Commander",
+  "game_data_sandbox": {
+    "allowed_hosts": [
+      "spansh.co.uk",
+      "www.edsm.net",
+      "edsm.net",
+      "inara.cz",
+      "edastro.com"
+    ]
+  },
+  "capabilities": {
+    "visual_map_navigation": false
+  },
   "default_vr_presets": {
     "Combat": {
       "name": "Combat",
@@ -914,6 +938,12 @@
       "description": "Fires when receiving an in-game message or pirate hail."
     },
     {
+      "category": "Combat & Emergencies",
+      "event": "ManifestScanDetected",
+      "label": "Incoming Cargo / Manifest Scan (ManifestScanDetected)",
+      "description": "Fires when an Enforcer, System Authority, Pirate, or Bounty Hunter NPC initiates a cargo/manifest scan."
+    },
+    {
       "category": "Fleet Carrier, SRV & On-Foot",
       "event": "CarrierJumpRequest",
       "label": "Carrier Jump Scheduled (CarrierJumpRequest)",
@@ -1056,7 +1086,7 @@
       "action_type": "speak",
       "action_label": "Report Next Star Scoopable Status",
       "description": "On FSD spin-up for a hyperspace jump, tells you the destination star class and whether it is fuel-scoopable (KGBFOAM) — only fires if a Fuel Scoop is installed on your ship.",
-      "speak_text": "Jumping to {next_star_system} — Class {next_star_class} star ({next_star_scoopable}).",
+      "speak_text": "Frame Shift Drive charging for {next_star_system} — Class {next_star_class} star ({next_star_scoopable}).",
       "delay_ms": 0,
       "cooldown_sec": 10,
       "enabled": false
@@ -1085,7 +1115,7 @@
       "name": "Low Fuel Warning (<25%)",
       "event": "FuelLevel",
       "event_label": "Low Fuel Threshold (FuelLevel)",
-      "condition": "state.fuel_pct < 25 and state.fuel_pct >= 10",
+      "condition": "!state.docked and state.fuel_pct < 25 and state.fuel_pct >= 10",
       "action_type": "speak",
       "action_label": "Warn Fuel Below 25%",
       "description": "Warns you when your main fuel tank drops below 25%.",
@@ -1099,7 +1129,7 @@
       "name": "Critical Fuel Warning (<10%)",
       "event": "FuelLevel",
       "event_label": "Low Fuel Threshold (FuelLevel)",
-      "condition": "state.fuel_pct < 10",
+      "condition": "!state.docked and state.fuel_pct < 10",
       "action_type": "speak",
       "action_label": "Urgent Warning: Fuel Below 10%",
       "description": "Delivers an urgent warning when your main fuel tank drops below 10%.",
@@ -1231,6 +1261,21 @@
       "description": "Confirms when your FSD finishes supercharging in a neutron or white dwarf jet cone.",
       "speak_text": "FSD supercharged — jump range boosted, pull clear of the jet cone!",
       "delay_ms": 0,
+      "cooldown_sec": 15,
+      "enabled": false
+    },
+    {
+      "id": "auto_scan_neutraliser_on_scan",
+      "name": "Auto Fire Manifest Scan Neutraliser",
+      "event": "ManifestScanDetected",
+      "event_label": "Incoming Cargo / Manifest Scan (ManifestScanDetected)",
+      "condition": "state.has_scan_neutraliser and !state.docked and state.cargo_count > 0",
+      "action_type": "keybind",
+      "action_label": "Fire Manifest Scan Neutraliser",
+      "description": "Automatically fires and holds your Manifest Scan Neutraliser (3.0s) when an Enforcer, System Authority, Pirate, or Bounty Hunter NPC initiates a cargo scan while carrying cargo.",
+      "phrase": "fire scan neutraliser",
+      "hold_ms": 3000,
+      "delay_ms": 150,
       "cooldown_sec": 15,
       "enabled": false
     }
@@ -1829,10 +1874,127 @@
           "systems panel",
           "internal panel"
         ]
+      },
+      "OrderRequestDock": {
+        "phrase": "recall fighter",
+        "description": "Order Fighter: Recall / Dock",
+        "aliases": [
+          "dock fighter",
+          "fighter dock",
+          "recall npc fighter",
+          "return fighter",
+          "order request dock"
+        ]
+      },
+      "OrderDefensiveBehaviour": {
+        "phrase": "fighter defensive",
+        "description": "Order Fighter: Defensive",
+        "aliases": [
+          "defensive behaviour",
+          "fighter defend",
+          "order defensive behaviour"
+        ]
+      },
+      "OrderAggressiveBehaviour": {
+        "phrase": "fighter aggressive",
+        "description": "Order Fighter: Aggressive",
+        "aliases": [
+          "fighter attack",
+          "attack at will",
+          "order aggressive behaviour"
+        ]
+      },
+      "OrderFocusTarget": {
+        "phrase": "fighter attack target",
+        "description": "Order Fighter: Attack My Target",
+        "aliases": [
+          "focus target",
+          "fighter focus target",
+          "attack my target",
+          "order focus target"
+        ]
+      },
+      "OrderHoldFire": {
+        "phrase": "fighter hold fire",
+        "description": "Order Fighter: Hold Fire",
+        "aliases": [
+          "hold fire",
+          "order hold fire"
+        ]
+      },
+      "OrderHoldPosition": {
+        "phrase": "fighter hold position",
+        "description": "Order Fighter: Hold Position",
+        "aliases": [
+          "hold position",
+          "order hold position"
+        ]
+      },
+      "OrderFollow": {
+        "phrase": "fighter follow me",
+        "description": "Order Fighter: Follow Me",
+        "aliases": [
+          "fighter follow",
+          "form up",
+          "order follow"
+        ]
+      },
+      "TriggerScanNeutraliser": {
+        "phrase": "fire scan neutraliser",
+        "description": "Fire Manifest Scan Neutraliser (3.0s hold)",
+        "hold_ms": 3000,
+        "aliases": [
+          "scan neutraliser",
+          "neutralise scan",
+          "manifest scan neutraliser",
+          "fire scan neutralizer",
+          "neutralize scan",
+          "scan neutralizer",
+          "manifest scan neutralizer",
+          "block scan",
+          "block the scan",
+          "mask cargo scan"
+        ]
+      },
+      "TriggerFieldNeutraliser": {
+        "phrase": "fire shutdown field neutraliser",
+        "description": "Fire Shutdown Field Neutraliser",
+        "aliases": [
+          "field neutraliser",
+          "shutdown field neutraliser"
+        ]
       }
     }
   },
   "sequences": {
+    "block scan": {
+      "description": "Hold Manifest Scan Neutraliser for 3.0 seconds",
+      "ack": "Manifest scan neutraliser engaged.",
+      "temporary_flag_guard": {
+        "flag": "hardpoints_deployed",
+        "toggle_action": "DeployHardpointToggle",
+        "settle_sec": 0.8
+      },
+      "aliases": [
+        "fire scan neutraliser",
+        "scan neutraliser",
+        "neutralise scan",
+        "manifest scan neutraliser",
+        "fire scan neutralizer",
+        "neutralize scan",
+        "scan neutralizer",
+        "manifest scan neutralizer",
+        "block the scan",
+        "mask cargo scan"
+      ],
+      "steps": [
+        {
+          "action": "trigger_bind",
+          "phrase": "fire scan neutraliser",
+          "hold_ms": 3000
+        }
+      ]
+    },
     "take us out": {
       "description": "Select and activate Auto Launch (or Launch) on the station/carrier menu using synced UI keybinds + Vision verification",
       "condition": "state.docked",
@@ -2054,9 +2216,40 @@
         }
       ]
     },
+    "recall fighter": {
+      "description": "Order the active Ship-Launched Fighter (or NPC pilot {npc_name}) to return and dock with the mother ship via the synced OrderRequestDock bind",
+      "ack": "Transmitting recall order to the fighter, Commander.",
+      "aliases": [
+        "dock fighter",
+        "fighter dock",
+        "recall npc fighter",
+        "recall {npc_name}",
+        "return fighter",
+        "order fighter dock"
+      ],
+      "sync": true,
+      "steps": [
+        {
+          "action": "trigger_bind",
+          "phrase": "OrderRequestDock",
+          "abort_if_not_found": true,
+          "delay_ms": 150
+        }
+      ]
+    },
     "request docking": {
       "description": "Open the Left Panel, switch to Contacts, select the station/carrier, and request docking clearance (automatically zeros throttle at the end if Autodock Enabled is checked)",
       "condition": "!state.docked and !state.supercruise",
+      "condition_checks": [
+        {
+          "when": "state.docked",
+          "message": "Ship is already docked."
+        },
+        {
+          "when": "state.supercruise",
+          "message": "Cannot request docking while in supercruise."
+        }
+      ],
       "condition_skip_ack": "We need to be in normal space near a station or carrier (not docked or in supercruise) to request docking.",
       "ack": "Transmitting docking request now, Commander.",
       "aliases": [
@@ -2072,18 +2265,32 @@
           "goal": "Request Docking",
           "preferred_input": "keyboard",
           "max_steps": 5,
-          "abort_if_not_found": true
+          "max_attempts": 1,
+          "no_retry_on_failure": true,
+          "abort_if_not_found": true,
+          "failure_callout": "Docking request failed, Commander — check range and request manually.",
+          "deny_callout": "Docking denied, Commander.",
+          "verify_on_events": [
+            "DockingGranted",
+            "DockingRequested"
+          ],
+          "deny_on_events": [
+            "DockingDenied"
+          ],
+          "instant_cleanup_before_verify": true,
+          "verify_wait_ms": 2600,
+          "cleanup_bind": "nav panel"
         },
         {
           "action": "wait",
-          "ms": 400,
+          "ms": 100,
           "if_profile_flag": "autodock_enabled"
         },
         {
           "action": "trigger_bind",
           "phrase": "all stop",
           "if_profile_flag": "autodock_enabled",
-          "delay_ms": 150
+          "delay_ms": 80
         }
       ]
     }
@@ -2137,6 +2344,18 @@
       "default_location": "Sol",
       "timeout_sec": 12.0,
       "max_results": 5,
+      "enforce_pad_filter": true,
+      "default_exclude_station_types": [
+        "Odyssey Settlement",
+        "Settlement",
+        "Surface Settlement"
+      ],
+      "allow_excluded_if_query_mentions": [
+        "settlement",
+        "odyssey",
+        "on-foot",
+        "surface settlement"
+      ],
       "fallback_to_web_search": true,
       "value_resolver": {
         "url": "https://spansh.co.uk/api/stations/field_values/market",
@@ -2171,7 +2390,7 @@
             }
           }
         ],
-        "size": 5
+        "size": 25
       },
       "results_path": "results",
       "result_fields": {
@@ -2223,6 +2442,18 @@
       "default_location": "Sol",
       "timeout_sec": 12.0,
       "max_results": 5,
+      "enforce_pad_filter": true,
+      "default_exclude_station_types": [
+        "Odyssey Settlement",
+        "Settlement",
+        "Surface Settlement"
+      ],
+      "allow_excluded_if_query_mentions": [
+        "settlement",
+        "odyssey",
+        "on-foot",
+        "surface settlement"
+      ],
       "fallback_to_web_search": true,
       "results_path": "results",
       "market_list_path": "market",
@@ -2267,6 +2498,18 @@
       "default_location": "Sol",
       "timeout_sec": 12.0,
       "max_results": 5,
+      "enforce_pad_filter": true,
+      "default_exclude_station_types": [
+        "Odyssey Settlement",
+        "Settlement",
+        "Surface Settlement"
+      ],
+      "allow_excluded_if_query_mentions": [
+        "settlement",
+        "odyssey",
+        "on-foot",
+        "surface settlement"
+      ],
       "fallback_to_web_search": true,
       "value_resolver": {
         "url": "https://spansh.co.uk/api/stations/field_values/modules",
@@ -2294,7 +2537,7 @@
             }
           }
         ],
-        "size": 5
+        "size": 25
       },
       "results_path": "results",
       "result_fields": {
@@ -2314,6 +2557,18 @@
       "default_location": "Sol",
       "timeout_sec": 12.0,
       "max_results": 5,
+      "enforce_pad_filter": true,
+      "default_exclude_station_types": [
+        "Odyssey Settlement",
+        "Settlement",
+        "Surface Settlement"
+      ],
+      "allow_excluded_if_query_mentions": [
+        "settlement",
+        "odyssey",
+        "on-foot",
+        "surface settlement"
+      ],
       "fallback_to_web_search": true,
       "value_resolver": {
         "url": "https://spansh.co.uk/api/stations/field_values/services",
@@ -2341,7 +2596,7 @@
             }
           }
         ],
-        "size": 5
+        "size": 25
       },
       "results_path": "results",
       "result_fields": {
@@ -2437,6 +2692,7 @@
       "star_system": "Unknown",
       "body": "Unknown",
       "station": null,
+      "station_type": null,
       "docked": false,
       "supercruise": false,
       "ship_type": "Unknown",
@@ -2454,7 +2710,9 @@
       "shields_up": true,
       "fuel_main": null,
       "fuel_capacity": null,
+      "fuel_reserve_capacity": null,
       "fuel_pct": null,
+      "unladen_mass": null,
       "next_star_system": null,
       "next_star_class": "",
       "next_star_scoopable": null,
@@ -2462,6 +2720,8 @@
       "cargo_capacity": null,
       "cargo_items": [],
       "max_jump_range": null,
+      "current_jump_range": null,
+      "laden_jump_range": null,
       "legal_status": "Clean",
       "pips": [
         2.0,
@@ -2615,6 +2875,13 @@
               "heatsinklauncher"
             ]
           },
+          "has_shield_cell": {
+            "path": "Modules",
+            "item_field": "Item",
+            "contains_any": [
+              "shieldcellbank"
+            ]
+          },
           "has_chaff": {
             "path": "Modules",
             "item_field": "Item",
@@ -2651,6 +2918,34 @@
               "dronecontrol_collection",
               "multilimpetcontroller"
             ]
+          },
+          "has_manifest_scan_neutraliser": {
+            "path": "Modules",
+            "item_field": "Item",
+            "contains_any": [
+              "manifestscanneutraliser"
+            ]
+          },
+          "has_scan_neutraliser": {
+            "path": "Modules",
+            "item_field": "Item",
+            "contains_any": [
+              "hpt_manifestscanneutraliser"
+            ]
+          },
+          "has_scan_jammer": {
+            "path": "Modules",
+            "item_field": "Item",
+            "contains_any": [
+              "scanjammer"
+            ]
+          },
+          "has_emissions_sink_stabiliser": {
+            "path": "Modules",
+            "item_field": "Item",
+            "contains_any": [
+              "int_silentrunning_mkii"
+            ]
           }
         }
       },
@@ -2669,7 +2964,8 @@
                 "Name_Localised",
                 "Name"
               ],
-              "count": "Count"
+              "count": "Count",
+              "stolen": "Stolen"
             }
           }
         }
@@ -2718,240 +3014,6 @@
         "derived_rules": [
           {
             "source_state": "ship_type",
-            "target_state": "ship_display_name",
-            "fallback_to_source": true,
-            "value_map": {
-              "adder": "Adder",
-              "anaconda": "Anaconda",
-              "asp": "Asp Explorer",
-              "asp_scout": "Asp Scout",
-              "belugaliner": "Beluga Liner",
-              "caspian": "Caspian Explorer",
-              "challenger": "Alliance Challenger",
-              "chieftain": "Alliance Chieftain",
-              "cobra_mkiii": "Cobra Mark III",
-              "cobramkiii": "Cobra Mark III",
-              "cobramkiv": "Cobra Mark IV",
-              "cobramkv": "Cobra Mark V",
-              "corsair": "Corsair",
-              "crusader": "Alliance Crusader",
-              "cutter": "Imperial Cutter",
-              "diamondback": "Diamondback Scout",
-              "diamondbackxl": "Diamondback Explorer",
-              "dolphin": "Dolphin",
-              "eagle": "Eagle",
-              "empire_courier": "Imperial Courier",
-              "empire_eagle": "Imperial Eagle",
-              "empire_trader": "Imperial Clipper",
-              "federation_corvette": "Federal Corvette",
-              "federation_dropship": "Federal Dropship",
-              "federation_dropship_mkii": "Federal Assault Ship",
-              "federation_gunship": "Federal Gunship",
-              "ferdelance": "Fer-de-Lance",
-              "hauler": "Hauler",
-              "independant_trader": "Keelback",
-              "krait_light": "Krait Phantom",
-              "krait_mkii": "Krait Mark II",
-              "mamba": "Mamba",
-              "mandalay": "Mandalay",
-              "orca": "Orca",
-              "panther_clipper": "Panther Clipper",
-              "pantherlx": "Panther Clipper",
-              "panthermkii": "Panther Clipper",
-              "python": "Python",
-              "python_nx": "Python Mark II",
-              "sidewinder": "Sidewinder",
-              "type6": "Type-6 Transporter",
-              "type6_military": "Keelback",
-              "type7": "Type-7 Transporter",
-              "type8": "Type-8 Transporter",
-              "type9": "Type-9 Heavy",
-              "type9_military": "Type-10 Defender",
-              "typex": "Alliance Chieftain",
-              "typex_2": "Alliance Crusader",
-              "typex_3": "Alliance Challenger",
-              "explorer_nx": "Caspian Explorer",
-              "lakonminer": "Type-11 Prospector",
-              "mediumtransport01": "Lynx Highliner",
-              "smallcombat01_nx": "Kestrel Mark II",
-              "viper": "Viper Mark III",
-              "viper_mkiv": "Viper Mark IV",
-              "vulture": "Vulture"
-            }
-          }
-        ]
-      },
-      {
-        "events": [
-          "CrewAssign",
-          "CrewHire"
-        ],
-        "set_state": {
-          "crew_name": {
-            "path": "Name",
-            "default": "",
-            "allow_none": true
-          }
-        }
-      },
-      {
-        "events": [
-          "Location",
-          "FSDJump",
-          "CarrierJump"
-        ],
-        "set_state": {
-          "star_system": "StarSystem",
-          "system_address": "SystemAddress",
-          "body": "Body",
-          "docked": {
-            "path": "Docked",
-            "default": false
-          },
-          "station": {
-            "path": "StationName",
-            "default": null,
-            "allow_none": true
-          },
-          "star_pos": {
-            "path": "StarPos",
-            "require_len": 3
-          },
-          "controlling_power": {
-            "path": "ControllingPower",
-            "default": null,
-            "allow_none": true
-          },
-          "powerplay_state": {
-            "path": "PowerplayState",
-            "default": null,
-            "allow_none": true
-          },
-          "powers": {
-            "path": "Powers",
-            "default": []
-          },
-          "system_faction": {
-            "path": [
-              "SystemFaction.Name",
-              "SystemFaction"
-            ],
-            "default": null,
-            "allow_none": true
-          },
-          "system_allegiance": {
-            "path": "SystemAllegiance",
-            "default": null,
-            "allow_none": true
-          },
-          "system_security": {
-            "path": [
-              "SystemSecurity_Localised",
-              "SystemSecurity"
-            ],
-            "default": null,
-            "allow_none": true
-          }
-        }
-      },
-      {
-        "events": [
-          "Docked"
-        ],
-        "constants": {
-          "docked": true
-        },
-        "set_state": {
-          "station": "StationName",
-          "star_system": "StarSystem"
-        }
-      },
-      {
-        "events": [
-          "Undocked"
-        ],
-        "constants": {
-          "docked": false
-        },
-        "clear_state": [
-          "station"
-        ]
-      },
-      {
-        "events": [
-          "SupercruiseEntry"
-        ],
-        "constants": {
-          "supercruise": true
-        }
-      },
-      {
-        "events": [
-          "SupercruiseExit"
-        ],
-        "constants": {
-          "supercruise": false
-        },
-        "set_state": {
-          "body": "Body"
-        }
-      },
-      {
-        "events": [
-          "StartJump"
-        ],
-        "set_state": {
-          "next_star_system": {
-            "path": "StarSystem",
-            "default": "",
-            "allow_none": true
-          },
-          "next_star_class": {
-            "path": "StarClass",
-            "default": "",
-            "allow_none": true
-          }
-        },
-        "derived_rules": [
-          {
-            "source_state": "next_star_class",
-            "target_state": "next_star_scoopable",
-            "default": "NOT scoopable",
-            "cases": [
-              {
-                "in": [
-                  "k",
-                  "g",
-                  "b",
-                  "f",
-                  "o",
-                  "a",
-                  "m"
-                ],
-                "value": "Scoopable (KGBFOAM)"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "events": [
-          "Loadout"
-        ],
-        "set_state": {
-          "ship_type": "Ship",
-          "ship_name": "ShipName",
-          "hull_health": {
-            "path": "HullHealth",
-            "default": 1.0
-          },
-          "cargo_capacity": "CargoCapacity",
-          "max_jump_range": "MaxJumpRange",
-          "fuel_capacity": "FuelCapacity.Main"
-        },
-        "derived_rules": [
-          {
-            "source_state": "ship_type",
             "target_state": "ship_pad_size",
             "default": "M",
             "bool_equals_state": {
@@ -2962,12 +3024,14 @@
                 "in": [
                   "anaconda",
                   "belugaliner",
+                  "caspian",
                   "cutter",
                   "empire_trader",
+                  "explorer_nx",
                   "federation_corvette",
-                  "federation_dropship_mkii",
-                  "independant_trader",
                   "orca",
+                  "panther_clipper",
+                  "pantherlx",
                   "panthermkii",
                   "type7",
                   "type9",
@@ -2975,15 +3039,17 @@
                 ],
                 "contains_any": [
                   "anaconda",
+                  "beluga",
+                  "caspian",
+                  "clipper",
                   "corvette",
                   "cutter",
-                  "beluga",
+                  "explorer_nx",
+                  "orca",
+                  "panther",
                   "type7",
                   "type9",
-                  "type10",
-                  "orca",
-                  "clipper",
-                  "panther"
+                  "type10"
                 ],
                 "value": "L"
               },
@@ -3002,6 +3068,7 @@
                   "empire_eagle",
                   "hauler",
                   "sidewinder",
+                  "smallcombat01_nx",
                   "viper",
                   "viper_mkiv",
                   "vulture"
@@ -3066,6 +3133,358 @@
               "typex_3": "Alliance Challenger",
               "explorer_nx": "Caspian Explorer",
               "lakonminer": "Type-11 Prospector",
+              "mediumsmuggler01": "Copperhead",
+              "medsmuggler1": "Copperhead",
+              "mediumtransport01": "Lynx Highliner",
+              "smallcombat01_nx": "Kestrel Mark II",
+              "viper": "Viper Mark III",
+              "viper_mkiv": "Viper Mark IV",
+              "vulture": "Vulture"
+            }
+          }
+        ]
+      },
+      {
+        "events": [
+          "CrewAssign",
+          "CrewHire"
+        ],
+        "set_state": {
+          "crew_name": {
+            "path": "Name",
+            "default": "",
+            "allow_none": true
+          }
+        }
+      },
+      {
+        "events": [
+          "Location",
+          "FSDJump",
+          "CarrierJump"
+        ],
+        "set_state": {
+          "star_system": "StarSystem",
+          "system_address": "SystemAddress",
+          "body": "Body",
+          "docked": {
+            "path": "Docked",
+            "default": false
+          },
+          "station": {
+            "path": "StationName",
+            "default": null,
+            "allow_none": true
+          },
+          "station_type": {
+            "path": "StationType",
+            "default": null,
+            "allow_none": true
+          },
+          "star_pos": {
+            "path": "StarPos",
+            "require_len": 3
+          },
+          "controlling_power": {
+            "path": "ControllingPower",
+            "default": null,
+            "allow_none": true
+          },
+          "powerplay_state": {
+            "path": "PowerplayState",
+            "default": null,
+            "allow_none": true
+          },
+          "powers": {
+            "path": "Powers",
+            "default": []
+          },
+          "system_faction": {
+            "path": [
+              "SystemFaction.Name",
+              "SystemFaction"
+            ],
+            "default": null,
+            "allow_none": true
+          },
+          "system_allegiance": {
+            "path": "SystemAllegiance",
+            "default": null,
+            "allow_none": true
+          },
+          "system_security": {
+            "path": [
+              "SystemSecurity_Localised",
+              "SystemSecurity"
+            ],
+            "default": null,
+            "allow_none": true
+          }
+        }
+      },
+      {
+        "events": [
+          "Docked"
+        ],
+        "constants": {
+          "docked": true
+        },
+        "set_state": {
+          "station": "StationName",
+          "station_type": {
+            "path": "StationType",
+            "default": null,
+            "allow_none": true
+          },
+          "star_system": "StarSystem"
+        }
+      },
+      {
+        "events": [
+          "Undocked"
+        ],
+        "constants": {
+          "docked": false
+        },
+        "clear_state": [
+          "station",
+          "station_type"
+        ]
+      },
+      {
+        "events": [
+          "DockingRequested",
+          "DockingGranted"
+        ],
+        "set_state": {
+          "station": "StationName",
+          "station_type": {
+            "path": "StationType",
+            "default": null,
+            "allow_none": true
+          }
+        }
+      },
+      {
+        "events": [
+          "ApproachSettlement"
+        ],
+        "constants": {
+          "station_type": "OnFootSettlement"
+        },
+        "set_state": {
+          "station": {
+            "path": [
+              "Name_Localised",
+              "Name",
+              "StationName"
+            ],
+            "default": null,
+            "allow_none": true
+          }
+        }
+      },
+      {
+        "events": [
+          "SupercruiseEntry"
+        ],
+        "constants": {
+          "supercruise": true
+        },
+        "clear_state": [
+          "station_type"
+        ]
+      },
+      {
+        "events": [
+          "SupercruiseExit"
+        ],
+        "constants": {
+          "supercruise": false
+        },
+        "set_state": {
+          "body": "Body"
+        }
+      },
+      {
+        "events": [
+          "StartJump"
+        ],
+        "set_state": {
+          "next_star_system": {
+            "path": "StarSystem",
+            "default": "",
+            "allow_none": true
+          },
+          "next_star_class": {
+            "path": "StarClass",
+            "default": "",
+            "allow_none": true
+          }
+        },
+        "derived_rules": [
+          {
+            "source_state": "next_star_class",
+            "target_state": "next_star_scoopable",
+            "default": "NOT scoopable",
+            "cases": [
+              {
+                "in": [
+                  "k",
+                  "g",
+                  "b",
+                  "f",
+                  "o",
+                  "a",
+                  "m"
+                ],
+                "value": "Scoopable (KGBFOAM)"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "events": [
+          "Loadout"
+        ],
+        "set_state": {
+          "ship_type": "Ship",
+          "ship_name": "ShipName",
+          "hull_health": {
+            "path": "HullHealth",
+            "default": 1.0
+          },
+          "cargo_capacity": "CargoCapacity",
+          "unladen_mass": "UnladenMass",
+          "max_jump_range": "MaxJumpRange",
+          "fuel_capacity": "FuelCapacity.Main",
+          "fuel_reserve_capacity": "FuelCapacity.Reserve"
+        },
+        "derived_rules": [
+          {
+            "source_state": "ship_type",
+            "target_state": "ship_pad_size",
+            "default": "M",
+            "bool_equals_state": {
+              "needs_large_pad": "L"
+            },
+            "cases": [
+              {
+                "in": [
+                  "anaconda",
+                  "belugaliner",
+                  "caspian",
+                  "cutter",
+                  "empire_trader",
+                  "explorer_nx",
+                  "federation_corvette",
+                  "orca",
+                  "panther_clipper",
+                  "pantherlx",
+                  "panthermkii",
+                  "type7",
+                  "type9",
+                  "type9_military"
+                ],
+                "contains_any": [
+                  "anaconda",
+                  "beluga",
+                  "caspian",
+                  "clipper",
+                  "corvette",
+                  "cutter",
+                  "explorer_nx",
+                  "orca",
+                  "panther",
+                  "type7",
+                  "type9",
+                  "type10"
+                ],
+                "value": "L"
+              },
+              {
+                "in": [
+                  "adder",
+                  "cobra_mkiii",
+                  "cobramkiii",
+                  "cobramkiv",
+                  "cobramkv",
+                  "diamondback",
+                  "diamondbackxl",
+                  "dolphin",
+                  "eagle",
+                  "empire_courier",
+                  "empire_eagle",
+                  "hauler",
+                  "sidewinder",
+                  "smallcombat01_nx",
+                  "viper",
+                  "viper_mkiv",
+                  "vulture"
+                ],
+                "value": "S"
+              }
+            ]
+          },
+          {
+            "source_state": "ship_type",
+            "target_state": "ship_display_name",
+            "fallback_to_source": true,
+            "value_map": {
+              "adder": "Adder",
+              "anaconda": "Anaconda",
+              "asp": "Asp Explorer",
+              "asp_scout": "Asp Scout",
+              "belugaliner": "Beluga Liner",
+              "caspian": "Caspian Explorer",
+              "challenger": "Alliance Challenger",
+              "chieftain": "Alliance Chieftain",
+              "cobra_mkiii": "Cobra Mark III",
+              "cobramkiii": "Cobra Mark III",
+              "cobramkiv": "Cobra Mark IV",
+              "cobramkv": "Cobra Mark V",
+              "corsair": "Corsair",
+              "crusader": "Alliance Crusader",
+              "cutter": "Imperial Cutter",
+              "diamondback": "Diamondback Scout",
+              "diamondbackxl": "Diamondback Explorer",
+              "dolphin": "Dolphin",
+              "eagle": "Eagle",
+              "empire_courier": "Imperial Courier",
+              "empire_eagle": "Imperial Eagle",
+              "empire_trader": "Imperial Clipper",
+              "federation_corvette": "Federal Corvette",
+              "federation_dropship": "Federal Dropship",
+              "federation_dropship_mkii": "Federal Assault Ship",
+              "federation_gunship": "Federal Gunship",
+              "ferdelance": "Fer-de-Lance",
+              "hauler": "Hauler",
+              "independant_trader": "Keelback",
+              "krait_light": "Krait Phantom",
+              "krait_mkii": "Krait Mark II",
+              "mamba": "Mamba",
+              "mandalay": "Mandalay",
+              "orca": "Orca",
+              "panther_clipper": "Panther Clipper",
+              "pantherlx": "Panther Clipper",
+              "panthermkii": "Panther Clipper",
+              "python": "Python",
+              "python_nx": "Python Mark II",
+              "sidewinder": "Sidewinder",
+              "type6": "Type-6 Transporter",
+              "type6_military": "Keelback",
+              "type7": "Type-7 Transporter",
+              "type8": "Type-8 Transporter",
+              "type9": "Type-9 Heavy",
+              "type9_military": "Type-10 Defender",
+              "typex": "Alliance Chieftain",
+              "typex_2": "Alliance Crusader",
+              "typex_3": "Alliance Challenger",
+              "explorer_nx": "Caspian Explorer",
+              "lakonminer": "Type-11 Prospector",
+              "mediumsmuggler01": "Copperhead",
+              "medsmuggler1": "Copperhead",
               "mediumtransport01": "Lynx Highliner",
               "smallcombat01_nx": "Kestrel Mark II",
               "viper": "Viper Mark III",
@@ -3367,9 +3786,14 @@
         "has_supercruise_assist": "Supercruise Assist",
         "has_autodock": "Docking Computer",
         "has_heatsink": "Heatsink",
+        "has_shield_cell": "Shield Cell Bank",
         "has_chaff": "Chaff",
         "has_ecm": "ECM",
         "has_point_defence": "Point Defence",
+        "has_manifest_scan_neutraliser": "Manifest Scan Neutraliser",
+        "has_scan_neutraliser": "Manifest Scan Neutraliser",
+        "has_scan_jammer": "Scanner Scrambler",
+        "has_emissions_sink_stabiliser": "Emissions Sink Stabiliser",
         "has_dss": "Surface Scanner",
         "has_collector_limpets": "Collector Limpets",
         "has_weapons": "Weapons"
@@ -3577,7 +4001,9 @@
     { "id": "controls", "label": "Controls", "icon": "🎛️", "widget": "controls", "source": "quick_controls" },
     { "id": "inventory", "label": "Inventory", "icon": "📦", "widget": "inventory", "source": "cargo" },
     { "id": "plotter", "label": "Route Planner", "icon": "🗺️", "widget": "plotter", "source": "ed_plotter" },
-    { "id": "projects", "label": "Construction", "icon": "🏗️", "widget": "projects", "source": "construction_sites" }
+    { "id": "projects", "label": "Construction", "icon": "🏗️", "widget": "projects", "source": "construction_sites" },
+    { "id": "piracy", "label": "Piracy" },
+    { "id": "career", "label": "Career" }
   ],
   "panel_tab_aliases": {
     "bgs": ["bgs_pp", "BGS & Powerplay"],
@@ -3598,7 +4024,16 @@
     "massacre": ["career", "Career"],
     "reputation": ["career", "Career"],
     "ranks": ["career", "Career"],
-    "codex": ["career", "Career"]
+    "codex": ["career", "Career"],
+    "piracy": ["piracy", "Piracy"],
+    "smuggling": ["piracy", "Piracy"],
+    "underworld": ["piracy", "Piracy"],
+    "contraband": ["piracy", "Piracy"],
+    "black market": ["piracy", "Piracy"],
+    "black markets": ["piracy", "Piracy"],
+    "record cleaner": ["piracy", "Piracy"],
+    "record cleaners": ["piracy", "Piracy"],
+    "criminal": ["piracy", "Piracy"]
   },
   "companion_quick_controls": [
     {
@@ -3685,6 +4120,39 @@
       "icon": "🧭"
     },
     {
+      "id": "silent_running",
+      "section": "Smuggling",
+      "label": "Silent Running",
+      "active_label": "Silent Running: ON",
+      "phrase": "silent running",
+      "state_flag": "silent_running",
+      "icon": "🫥",
+      "warn": true
+    },
+    {
+      "id": "block_scan",
+      "section": "Smuggling",
+      "label": "Block Scan",
+      "phrase": "block scan",
+      "capability_flag": "has_scan_neutraliser",
+      "icon": "🛡️"
+    },
+    {
+      "id": "smuggling_heatsink",
+      "section": "Smuggling",
+      "label": "Heat Sink",
+      "phrase": "deploy heat sink",
+      "capability_flag": "has_heatsink",
+      "icon": "❄️"
+    },
+    {
+      "id": "smuggling_request_docking",
+      "section": "Smuggling",
+      "label": "Request Docking",
+      "phrase": "request docking",
+      "icon": "📡"
+    },
+    {
       "id": "hardpoints",
       "section": "Combat / Heat",
       "label": "Deploy Hardpoints",
@@ -3706,20 +4174,11 @@
       "warn": true
     },
     {
-      "id": "silent_running",
-      "section": "Combat / Heat",
-      "label": "Silent Running",
-      "active_label": "Silent Running: ON",
-      "phrase": "silent running",
-      "state_flag": "silent_running",
-      "icon": "🫥",
-      "warn": true
-    },
-    {
       "id": "shield_cell",
       "section": "Combat / Heat",
       "label": "Use Shield Cell",
       "phrase": "use shield cell",
+      "capability_flag": "has_shield_cell",
       "icon": "🔋"
     },
     {
@@ -3727,6 +4186,7 @@
       "section": "Combat / Heat",
       "label": "Deploy Heatsink",
       "phrase": "deploy heat sink",
+      "capability_flag": "has_heatsink",
       "icon": "❄️"
     },
     {
@@ -3734,7 +4194,37 @@
       "section": "Combat / Heat",
       "label": "Deploy Chaff",
       "phrase": "fire chaff",
+      "capability_flag": "has_chaff",
       "icon": "🎆"
+    },
+    {
+      "id": "highest_threat",
+      "section": "Combat / Heat",
+      "label": "Highest Threat",
+      "phrase": "target highest threat",
+      "icon": "🎯"
+    },
+    {
+      "id": "next_hostile",
+      "section": "Combat / Heat",
+      "label": "Next Hostile",
+      "phrase": "next hostile",
+      "icon": "⚔️"
+    },
+    {
+      "id": "next_subsystem",
+      "section": "Combat / Heat",
+      "label": "Next Subsystem",
+      "phrase": "next subsystem",
+      "icon": "🔧"
+    },
+    {
+      "id": "deploy_fighter",
+      "section": "Combat / Heat",
+      "label": "Deploy Fighter",
+      "phrase": "deploy fighter",
+      "capability_flag": "has_fighter_bay",
+      "icon": "🛸"
     }
   ]
 }

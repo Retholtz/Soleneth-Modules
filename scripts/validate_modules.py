@@ -27,8 +27,9 @@ OFFICIAL_KEY_PLACEHOLDER = "REPLACE_WITH_PUBLIC_KEY_FROM_INIT_KEY"
 MODULE_FILENAME = "module.json"
 PANEL_FILENAME = "panel.html"
 COMPANION_FILENAME = "companion.html"
+HUD_FILENAME = "hud.html"
 EXTENSION_SIG_FILENAME = "extension.sig.json"
-ALLOWED_FILES = {MODULE_FILENAME, PANEL_FILENAME, COMPANION_FILENAME}
+ALLOWED_FILES = {MODULE_FILENAME, PANEL_FILENAME, COMPANION_FILENAME, HUD_FILENAME}
 ALLOWED_EXTENSION_ROOT_FILES = ALLOWED_FILES | {EXTENSION_SIG_FILENAME}
 FORBIDDEN_BINARY_EXTENSIONS = {".pyc", ".pyd", ".dll", ".exe"}
 EXTERNAL_STRICT_BINARY_EXTENSIONS = {".pyd", ".dll", ".exe"}
@@ -1127,6 +1128,10 @@ def _validate_module_directory(
     has_comp = companion_panel.is_file()
     if has_comp:
         errors.extend(validate_html_panel(companion_panel))
+
+    hud_panel = entry / HUD_FILENAME
+    if hud_panel.is_file():
+        errors.extend(validate_html_panel(hud_panel))
 
     signed_ext = False
     if is_extension_module:

@@ -406,6 +406,14 @@ _FD_MODULE_PATTERNS: List[Tuple[str, str]] = [
     ("radar", "Sensors"),
     ("lifesupport", "Life Support"),
     ("heatsink", "Heatsink Launcher"),
+    ("hpt_scanjammer", "Scanner Scrambler"),
+    ("scanjammer", "Scanner Scrambler"),
+    ("hpt_manifestscanneutraliser", "Manifest Scan Neutraliser"),
+    ("manifestscanneutraliser", "Manifest Scan Neutraliser"),
+    ("int_silentrunning_mkii", "Emissions Sink Stabiliser"),
+    ("silentrunning_mkii", "Emissions Sink Stabiliser"),
+    ("int_largecargorack", "Large Cargo Rack (Mk II)"),
+    ("largecargorack", "Large Cargo Rack (Mk II)"),
 ]
 
 _BLUEPRINT_TOKEN_MAP: Dict[str, str] = {
@@ -420,6 +428,7 @@ _BLUEPRINT_TOKEN_MAP: Dict[str, str] = {
     "dirty": "Dirty",
     "dirtydrivetuning": "Dirty",
     "engine_clean": "Clean",
+    "engine_tuned": "Clean",
     "clean": "Clean",
     "cleandrivetuning": "Clean",
     "engine_reinforced": "Strengthened",
@@ -586,6 +595,51 @@ def _extract_installed_map(current_loadout: Optional[List[Dict[str, Any]]]) -> D
     return out
 
 
+_SHIP_DISPLAY_NAME_MAP: Dict[str, str] = {
+    "mediumsmuggler01": "Copperhead",
+    "medsmuggler1": "Copperhead",
+    "explorer_nx": "Caspian Explorer",
+    "caspian": "Caspian Explorer",
+    "smallcombat01_nx": "Kestrel Mark II",
+    "mediumtransport01": "Lynx Highliner",
+    "lakonminer": "Type-11 Prospector",
+    "python_nx": "Python Mark II",
+    "panthermkii": "Panther Clipper",
+    "pantherlx": "Panther Clipper",
+    "panther_clipper": "Panther Clipper",
+    "cobramkv": "Cobra Mark V",
+    "cobramkiii": "Cobra Mark III",
+    "cobra_mkiii": "Cobra Mark III",
+    "cobramkiv": "Cobra Mark IV",
+    "krait_mkii": "Krait Mark II",
+    "krait_light": "Krait Phantom",
+    "federation_corvette": "Federal Corvette",
+    "empire_trader": "Imperial Clipper",
+    "cutter": "Imperial Cutter",
+    "diamondbackxl": "Diamondback Explorer",
+    "diamondback": "Diamondback Scout",
+    "asp": "Asp Explorer",
+    "anaconda": "Anaconda",
+    "mandalay": "Mandalay",
+    "corsair": "Corsair",
+    "type7": "Type-7 Transporter",
+    "type8": "Type-8 Transporter",
+    "type9": "Type-9 Heavy",
+    "type9_military": "Type-10 Defender",
+    "ferdelance": "Fer-de-Lance",
+    "mamba": "Mamba",
+    "vulture": "Vulture",
+    "python": "Python",
+}
+
+
+def _normalize_ship_display_name(raw_name: Any) -> str:
+    s = str(raw_name or "").strip()
+    if not s:
+        return "Unknown Ship"
+    return _SHIP_DISPLAY_NAME_MAP.get(s.lower(), s)
+
+
 def parse_ship_build_json(
     raw_json: Any,
     current_loadout: Optional[List[Dict[str, Any]]] = None,
@@ -625,7 +679,7 @@ def parse_ship_build_json(
 
     if isinstance(doc.get("Modules"), list):
         source_format = "edsy"
-        ship_name = str(doc.get("ShipName") or doc.get("Ship") or "Unknown Ship").strip()
+        ship_name = _normalize_ship_display_name(doc.get("ShipName") or doc.get("Ship") or "Unknown Ship")
         for m in doc["Modules"]:
             if not isinstance(m, dict):
                 continue
@@ -642,7 +696,7 @@ def parse_ship_build_json(
             })
     elif isinstance(doc.get("components"), dict):
         source_format = "coriolis"
-        ship_name = str(doc.get("name") or doc.get("ship") or "Unknown Ship").strip()
+        ship_name = _normalize_ship_display_name(doc.get("name") or doc.get("ship") or "Unknown Ship")
         comps = doc["components"]
 
         def _collect_coriolis(slot_label: str, obj: Any) -> None:

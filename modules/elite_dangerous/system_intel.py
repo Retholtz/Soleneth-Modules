@@ -36,6 +36,72 @@ TRADERS_CACHE_TTL_SEC = 300.0
 FAILURE_RETRY_SEC = 30.0
 DEFAULT_JOURNAL_GLOB = os.path.join("%USERPROFILE%", "Saved Games", "Frontier Developments", "Elite Dangerous", "Journal.*.log")
 
+_KNOWN_BIO_GENERA: Tuple[str, ...] = (
+    "Stratum",
+    "Bacterium",
+    "Tussock",
+    "Frutexa",
+    "Fonticulua",
+    "Clypeus",
+    "Concha",
+    "Recepta",
+    "Aleoida",
+    "Cactoida",
+    "Osseus",
+    "Tubus",
+    "Fumerola",
+    "Electricae",
+    "Fungoida",
+    "Anemone",
+)
+
+_BIO_CODE_OVERRIDES: Dict[str, str] = {
+    "amphora": "Amphora Plant",
+    "anemone": "Luteolum Anemone",
+    "bark": "Bark Mounds",
+    "braintree": "Brain Trees",
+    "brain_tree": "Brain Trees",
+    "crystal": "Crystalline Shards",
+    "shrooms": "Fungal Gourds",
+    "tube": "Sinuous Tubers",
+    "sinuous": "Sinuous Tubers",
+    "barnacle": "Thargoid Barnacles",
+    "lagrange": "Lagrange Cloud",
+}
+
+
+def _humanize_bio_name(raw: Any) -> str:
+    """Converts internal ED Codex / exobiology codes (e.g. '$Codex_Ent_Stratum_07_Name;' or 'ex_frutexa_01') to clean names."""
+    s = str(raw or "").strip()
+    if not s:
+        return ""
+    if "$" not in s and ";" not in s and "_" not in s:
+        return s
+
+    cleaned = s.lstrip("$").rstrip(";").strip()
+    low = cleaned.lower()
+
+    for genus in _KNOWN_BIO_GENERA:
+        g_low = genus.lower()
+        if re.search(rf"(?:^|[_\s]){re.escape(g_low)}(?:$|[_\s\d])", low):
+            m = re.search(rf"{re.escape(g_low)}[_ ]+([a-z]+)", low)
+            if m and m.group(1) not in ("genus", "name", "ent", "codex", "type", "species"):
+                epithet = m.group(1).capitalize()
+                return f"{genus} {epithet}"
+            return genus
+
+    for token, label in _BIO_CODE_OVERRIDES.items():
+        if token in low:
+            return label
+
+    # Strip known Codex / bio code scaffolding and clean remaining tokens
+    stripped = re.sub(r"^(?:codex_ent|codex|ex|bio)_+", "", low)
+    stripped = re.sub(r"_(?:genus_name|species_name|name|genus|species|ent)$", "", stripped)
+    parts = [p for p in re.split(r"[_\s]+", stripped) if p and not p.isdigit() and p not in ("name", "genus", "ent", "codex", "ex")]
+    if parts:
+        return " ".join(p.capitalize() for p in parts)
+    return cleaned.replace("_", " ").strip()
+
 
 def _default_edsm_fetch(endpoint: str, system_name: str, timeout_sec: float = 5.0) -> Any:
     """HTTPS-only GET helper for EDSM public system endpoints."""
@@ -75,7 +141,7 @@ def _default_spansh_fetch(id64: int, timeout_sec: float = 6.0) -> Any:
 
 
 def _resolve_journal_files(journal_paths: Optional[List[str]] = None, max_files: int = 12) -> List[str]:
-    patterns = list(journal_paths or [DEFAULT_JOURNAL_GLOB])
+    patterns = [DEFAULT_JOURNAL_GLOB] if journal_paths is None else list(journal_paths)
     found: List[str] = []
     for pat in patterns:
         expanded = os.path.expandvars(os.path.expanduser(str(pat or "").strip()))
@@ -314,8 +380,8 @@ def _normalize_body_record(b: Dict[str, Any], source: str = "edsm") -> Optional[
             if entry not in signals_detail:
                 signals_detail.append(entry)
         for gen in (raw_sig.get("genuses") or []):
-            gname = str(gen.get("name") or gen.get("genus") or "") if isinstance(gen, dict) else str(gen or "")
-            gname = gname.strip()
+            raw_g = str(gen.get("name") or gen.get("genus") or "") if isinstance(gen, dict) else str(gen or "")
+            gname = _humanize_bio_name(raw_g)
             if gname and gname not in bio_species:
                 bio_species.append(gname)
 
@@ -442,12 +508,12 @@ def _extract_journal_system_data(star_system: str, journal_files: List[str]) -> 
                                 bucket["details"].append(entry_str)
                     for gen in (ev.get("Genuses") or []):
                         if isinstance(gen, dict):
-                            glbl = str(gen.get("Genus_Localised") or gen.get("Genus") or "").strip()
+                            glbl = _humanize_bio_name(gen.get("Genus_Localised") or gen.get("Genus") or "")
                             if glbl and glbl not in bucket["genuses"]:
                                 bucket["genuses"].append(glbl)
             elif ev_name == "ScanOrganic":
                 bname = str(ev.get("BodyName") or ev.get("Body") or "").strip().lower()
-                sp = str(ev.get("Species_Localised") or ev.get("Species") or ev.get("Genus_Localised") or "").strip()
+                sp = _humanize_bio_name(ev.get("Species_Localised") or ev.get("Species") or ev.get("Genus_Localised") or ev.get("Genus") or "")
                 if bname and sp:
                     lst = organics_by_body.setdefault(bname, [])
                     if sp not in lst:
@@ -506,7 +572,7 @@ def _default_spansh_traders_fetch(reference_system: str, timeout_sec: float = 6.
     payload = json.dumps(
         {
             "filters": {
-                "services": {"value": ["Material Trader"]},
+                "services": [{"name": "Material Trader"}],
                 "type": {
                     "value": [
                         "Coriolis Starport",
@@ -574,12 +640,42 @@ class EDSystemIntelManager:
         self._traders_cache: Dict[str, Dict[str, Any]] = {}
         self._traders_inflight: set = set()
         self._traders_last_failed: Dict[str, float] = {}
+        self._on_ready_callbacks: List[Callable[[str, Dict[str, Any]], None]] = []
+
+    def register_on_ready_callback(self, cb: Callable[[str, Dict[str, Any]], None]) -> None:
+        """Registers a callback invoked as cb(star_system, snapshot) when background intel completes."""
+        if not callable(cb):
+            return
+        with self._lock:
+            if cb not in self._on_ready_callbacks:
+                self._on_ready_callbacks.append(cb)
+
+    def _notify_ready(self, star_system: str, snapshot: Dict[str, Any]) -> None:
+        with self._lock:
+            callbacks = list(self._on_ready_callbacks)
+        for cb in callbacks:
+            try:
+                cb(star_system, snapshot)
+            except Exception as exc:
+                logger.debug(f"[EDSystemIntel] on_ready callback failed for '{star_system}': {exc}")
+
+    def get_cached_system_intel(self, star_system: str) -> Optional[Dict[str, Any]]:
+        """0ms read-only lookup returning cached snapshot if present (even if slightly stale)."""
+        clean_sys = str(star_system or "").strip()
+        if not clean_sys or clean_sys.lower() in ("unknown", "—", "none"):
+            return None
+        with self._lock:
+            cached = self._cache.get(clean_sys.lower())
+            if isinstance(cached, dict) and isinstance(cached.get("data"), dict):
+                return cached["data"]
+        return None
 
     def build_system_intel_sync(
         self,
         star_system: str,
         adapter_state: Optional[dict] = None,
         fetch_edsm: bool = True,
+        system_address: Optional[int] = None,
     ) -> Dict[str, Any]:
         """Synchronously merges EDSM, Spansh (EDDN), and local ED journal scans."""
         clean_sys = str(star_system or "").strip()
@@ -664,8 +760,12 @@ class EDSystemIntelManager:
             if edsm_sys_info or edsm_bodies or edsm_stations:
                 sources_used.insert(0, "EDSM")
 
-            # Query Spansh EDDN system dump using id64 from Journal SystemAddress or EDSM
-            id64 = jdata.get("system_address") or edsm_id64
+            # Query Spansh EDDN system dump using SystemAddress override, Journal SystemAddress, or EDSM
+            id64 = (
+                int(system_address)
+                if isinstance(system_address, int) and system_address > 0
+                else None
+            ) or jdata.get("system_address") or edsm_id64
             if id64:
                 try:
                     sp_raw = self._spansh_fetcher(int(id64), 6.0)
@@ -827,10 +927,60 @@ class EDSystemIntelManager:
             "fetched_at": time.time(),
         }
 
+    def precache_system(
+        self,
+        star_system: str,
+        system_address: Optional[int] = None,
+        adapter_state: Optional[dict] = None,
+    ) -> bool:
+        """
+        Preemptively warms the system intel cache in a background thread (e.g. on route plot,
+        FSDTarget, or StartJump). Returns True if a background fetch was started.
+        """
+        clean_sys = str(star_system or "").strip()
+        if not clean_sys or clean_sys.lower() in ("unknown", "—", "none"):
+            return False
+
+        key = clean_sys.lower()
+        now = time.monotonic()
+        with self._lock:
+            cached = self._cache.get(key)
+            if cached and (now - float(cached.get("ts") or 0.0)) < SYSTEM_CACHE_TTL_SEC:
+                return False
+            last_fail = float(self._last_failed.get(key) or 0.0)
+            if (now - last_fail) < FAILURE_RETRY_SEC or key in self._inflight:
+                return False
+            self._inflight.add(key)
+
+        def _precache_worker() -> None:
+            snap: Optional[Dict[str, Any]] = None
+            try:
+                snap = self.build_system_intel_sync(
+                    clean_sys,
+                    adapter_state=adapter_state,
+                    fetch_edsm=True,
+                    system_address=system_address,
+                )
+                with self._lock:
+                    self._cache[key] = {"ts": time.monotonic(), "data": snap}
+            except Exception as exc:
+                logger.debug(f"[EDSystemIntel] Precache failed for '{clean_sys}': {exc}")
+                with self._lock:
+                    self._last_failed[key] = time.monotonic()
+            finally:
+                with self._lock:
+                    self._inflight.discard(key)
+            if snap is not None:
+                self._notify_ready(clean_sys, snap)
+
+        threading.Thread(target=_precache_worker, daemon=True, name="EDSystemIntelPrecache").start()
+        return True
+
     def get_system_intel_nonblocking(
         self,
         star_system: str,
         adapter_state: Optional[dict] = None,
+        system_address: Optional[int] = None,
     ) -> Dict[str, Any]:
         """
         0ms non-blocking lookup for 2 Hz telemetry polling: returns cached snapshot if fresh
@@ -862,8 +1012,14 @@ class EDSystemIntelManager:
                     self._inflight.add(key)
 
                     def _worker() -> None:
+                        snap: Optional[Dict[str, Any]] = None
                         try:
-                            snap = self.build_system_intel_sync(clean_sys, adapter_state=adapter_state, fetch_edsm=True)
+                            snap = self.build_system_intel_sync(
+                                clean_sys,
+                                adapter_state=adapter_state,
+                                fetch_edsm=True,
+                                system_address=system_address,
+                            )
                             with self._lock:
                                 self._cache[key] = {"ts": time.monotonic(), "data": snap}
                         except Exception as exc:
@@ -873,6 +1029,8 @@ class EDSystemIntelManager:
                         finally:
                             with self._lock:
                                 self._inflight.discard(key)
+                        if snap is not None:
+                            self._notify_ready(clean_sys, snap)
 
                     threading.Thread(target=_worker, daemon=True, name="EDSystemIntel").start()
 
@@ -902,6 +1060,14 @@ class EDSystemIntelManager:
             name = str(st.get("name") or "").strip()
             if not name:
                 continue
+            raw_svcs = st.get("services")
+            if isinstance(raw_svcs, list):
+                svc_names = {
+                    str(s.get("name") if isinstance(s, dict) else s or "").strip().lower()
+                    for s in raw_svcs
+                }
+                if "material trader" not in svc_names:
+                    continue
             prim_econ = str(st.get("primary_economy") or "").strip()
             sec_econ = str(st.get("secondary_economy") or "").strip()
             trader_type = _classify_trader_type(prim_econ) or _classify_trader_type(sec_econ)

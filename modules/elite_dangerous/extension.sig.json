@@ -3,18 +3,20 @@
   "module_id": "elite_dangerous",
   "algorithm": "ed25519",
   "files": {
-    "ambient_radio.py": "622a8f250d870891d6034c1e87e016814dae8ef84888cc0daf662d4c3c77079e",
+    "ambient_radio.py": "28de74941f1fd2f0da63bf7a24b67661bf5592905a33e3207a407c0a12e52fec",
     "bgs_powerplay.py": "b05edcaa4d1599902c3baa8049804e95bcceea9b533baef77569b86b6b94bdec",
-    "callouts.py": "a6e45dc865da79af2ef284779c08038658f6581469db7af5ecfb2013bf475589",
-    "eddn_sync.py": "bc082d9785f11126c6378954ff71b634e006a4c935358178211ac8233853b239",
+    "callouts.py": "4822e49382560d79de96f8931b2e204f6ee41896d16b5d30fcb5dde916761518",
+    "cargo_classifier.py": "412cd18e3cbde909c82080231ddce2eb557db0b34059cfcd00ec42c2c06923d1",
+    "eddn_sync.py": "bcf1d5f14d09cb103ff899e8a5e0cbf0e209a45e378fef2c5ce1fd2f3bc822da",
     "engineering_shopping.py": "d28274314d90e6e345ff068eec7ca5956d8df25429effea41ddc36c3350f919d",
-    "extension.py": "f48af5eceb996012c0713682fb28a15f77b908707e480eb8a607dc181198f863",
-    "journal_indexer.py": "629d9cbaeda992ee58b4b715bc5de4d88fddb577a951d89e853d5e14acb00775",
+    "extension.py": "14cc3de6d2f6c5122e0bfec6966c6b2d01c0bf4122056b83de91dd7a31f58535",
+    "journal_indexer.py": "6cb8953fc75e75be32bcbc53486b100b84c5c6e43f1569e036b4dcad5f82bcf1",
     "massacre_tracker.py": "65da6095a453e3913c8dd7e23d7edffeef787fb33beaf80a3a50d5edb8cbafcd",
-    "material_optimizer.py": "6b14502e0d6de2294ef7154596babbb33ba14de0292558a9ad938f4da2483fb9",
-    "plotter.py": "5b703914e837ff80bf32fffd254d244e57789fb414c9451f3396b55fefd9c94c",
+    "material_optimizer.py": "c9f86df7b6181713af9ed4790de99c96479da0c2dd5904859624f5081f6f52f7",
+    "plotter.py": "2f61af7fd49eb568cd222a06a1562433b9c5b254b05c928bff5b43b42cb8c641",
     "surface_nav.py": "6d02e88349e8d86fcbcf03f02e604c4dbb08c9a8389ad8b9f646681d7e67f345",
-    "system_intel.py": "0dcbd827052f89137d943fa99dcb7c37b6dd19bc1b93209eaeed43c44a4b3c8b"
+    "system_intel.py": "6486e86e005cc9dd66686d6dd4d8e171ebb87a9caf411bd2a520a8a3385cced5",
+    "underworld.py": "dd78baeab802872c8992954b38d1bf62649894e94cee48c0f44e5e4fdf83a8ff"
   },
-  "signature": "I5Tz3sWYPD1tmjW+Qrk7juU4YSi/iqGH8oPBbwQC7BxoJ+zcNz7Ce0Z9XVNbpqBNXcnN3QQWFx1X5U8RH81iDg=="
+  "signature": "MIbpR8+Q7QscTLNRc7NjVhZd36tqOnxV75eblw4h8xLAzDhyLYQYRHIDO8iJKNO/ETJlLwGpYvEdqYoDkeZJDg=="
 }

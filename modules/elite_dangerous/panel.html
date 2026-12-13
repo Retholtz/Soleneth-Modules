@@ -203,23 +203,28 @@
     .icarus-tab-bar {
       display: flex;
       align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+      gap: 4px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
       padding: 4px;
       border-radius: 9px;
       background: var(--bg-card);
       border: 1px solid var(--border-cyan);
     }
+    .icarus-tab-bar::-webkit-scrollbar { display: none; }
 
     .icarus-tab-btn {
-      padding: 6px 14px;
+      flex: 0 0 auto;
+      white-space: nowrap;
+      padding: 6px 11px;
       border-radius: 6px;
       border: 1px solid transparent;
       background: transparent;
       color: var(--text-dim);
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
       cursor: pointer;
       transition: all 0.14s ease;
@@ -508,6 +513,132 @@
       margin-top: 2px;
       margin-bottom: 1px;
     }
+
+    /* === CONTROLS REWORK === */
+    .ctrl-acc-section {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+    .ctrl-acc-section.is-collapsed .deck-controls {
+      display: none;
+    }
+    .ctrl-acc-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid rgba(245, 158, 11, 0.22);
+      padding: 2px 0 3px 0;
+      cursor: pointer;
+    }
+    .ctrl-acc-chevron {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+    }
+    .deck-btn.is-unfitted {
+      opacity: 0.56;
+      border-style: dashed;
+    }
+    .deck-btn.is-fitted .deck-state-pill {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: rgba(52, 211, 153, 0.68);
+      color: var(--tone-emerald-text);
+    }
+    /* === END CONTROLS REWORK === */
+
+    /* === PIRACY TAB === */
+    .pir-tier-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .pir-tier-high { background: rgba(245, 158, 11, 0.22); border: 1px solid rgba(245, 158, 11, 0.6); color: var(--tone-amber-text); }
+    .pir-tier-medium { background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.5); color: var(--cyan); }
+    .pir-tier-low { background: rgba(148, 163, 184, 0.14); border: 1px solid rgba(148, 163, 184, 0.35); color: var(--text-dim); }
+    .pir-verified-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      color: var(--tone-emerald-text);
+    }
+    .pir-pfb-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      background: rgba(244, 63, 94, 0.18);
+      border: 1px solid rgba(251, 113, 133, 0.55);
+      color: var(--tone-crimson-text);
+    }
+    .pir-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.35);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .pir-filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .pir-pill-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pir-pill-btn.active {
+      border-color: rgba(245, 158, 11, 0.72);
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--amber-bright);
+    }
+    .pir-active-run-bar {
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(15, 23, 42, 0.75));
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .pir-risk-high { background: rgba(244, 63, 94, 0.18); border: 1px solid rgba(251, 113, 133, 0.55); color: var(--tone-crimson-text); }
+    .pir-risk-medium { background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(245, 158, 11, 0.55); color: var(--tone-amber-text); }
+    .pir-risk-low { background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.55); color: var(--tone-emerald-text); }
+    .pir-confirmed-badge { background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.55); color: var(--tone-emerald-text); }
+    .pir-candidate-badge { background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.52); color: var(--tone-amber-text); }
+    .deck-btn.is-holding {
+      border-color: rgba(56, 189, 248, 0.9);
+      background: rgba(14, 165, 233, 0.28);
+      color: var(--tone-cyan-bright);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+    }
+    /* === END PIRACY TAB === */
 
     .deck-btn {
       position: relative;
@@ -880,6 +1011,12 @@
       color: var(--text-main);
     }
 
+    .sys-mini-tag.sec-warn {
+      border-color: rgba(244, 63, 94, 0.55);
+      background: rgba(244, 63, 94, 0.16);
+      color: var(--tone-crimson-text, #fda4af);
+    }
+
     .sys-inspector-box {
       max-height: 410px;
       overflow-y: auto;
@@ -1000,6 +1137,29 @@
 
     .plotter-row-passed {
       opacity: 0.45;
+    }
+
+    .plotter-sub-row td {
+      background: rgba(15, 23, 42, 0.45);
+      font-size: 0.78rem;
+      padding: 5px 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.06);
+    }
+
+    .plotter-sub-row.plotter-row-current td {
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .plotter-sub-row.plotter-row-passed {
+      opacity: 0.42;
+    }
+
+    .plotter-sub-indent {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding-left: 16px;
+      border-left: 2px solid rgba(56, 189, 248, 0.4);
     }
 
     .plotter-copy-btn {
@@ -1849,6 +2009,7 @@
       <button type="button" class="icarus-tab-btn" data-tab="materials">Materials</button>
       <button type="button" class="icarus-tab-btn" data-tab="construction">Construction</button>
       <button type="button" class="icarus-tab-btn" data-tab="bgs_pp">BGS / PP</button>
+      <button type="button" class="icarus-tab-btn" data-tab="piracy">Piracy</button>
       <button type="button" class="icarus-tab-btn" data-tab="career">Career</button>
       <label class="auto-tab-toggle" title="Automatically switch Bridge tabs on Docked, Jump, Supercruise, Combat, Touchdown, or Disembark (pauses 45s after manual clicks)">
         <input type="checkbox" id="chkAutoSwitchTabs" />
@@ -1954,74 +2115,127 @@
         <div class="panel-card">
           <h3 class="card-title">Quick Bridge Controls</h3>
 
-          <div class="deck-section-label">Ship State</div>
-          <div class="deck-controls">
-            <button type="button" class="deck-btn" id="btnNightVision" data-phrase="toggle night vision">
-              <span class="deck-btn-label">Night Vision</span>
-              <span class="deck-state-pill">○ OFF</span>
+          <!-- === CONTROLS REWORK === -->
+          <div class="ctrl-acc-section" data-ctrl-sec="Ship State">
+            <button type="button" class="ctrl-acc-header" data-panel-ctrl-sec="Ship State">
+              <span class="deck-section-label" style="margin:0;">Ship State</span>
+              <span class="ctrl-acc-chevron">▾</span>
             </button>
-            <button type="button" class="deck-btn" id="btnLights" data-phrase="toggle ship lights">
-              <span class="deck-btn-label">Ship Lights</span>
-              <span class="deck-state-pill">○ OFF</span>
-            </button>
-            <button type="button" class="deck-btn" id="btnGear" data-phrase="deploy landing gear">
-              <span class="deck-btn-label">Landing Gear</span>
-              <span class="deck-state-pill">○ OFF</span>
-            </button>
-            <button type="button" class="deck-btn" id="btnScoop" data-phrase="toggle cargo scoop">
-              <span class="deck-btn-label">Cargo Scoop</span>
-              <span class="deck-state-pill">○ OFF</span>
-            </button>
+            <div class="deck-controls">
+              <button type="button" class="deck-btn" id="btnNightVision" data-phrase="toggle night vision">
+                <span class="deck-btn-label">Night Vision</span>
+                <span class="deck-state-pill">○ OFF</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnLights" data-phrase="toggle ship lights">
+                <span class="deck-btn-label">Ship Lights</span>
+                <span class="deck-state-pill">○ OFF</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnGear" data-phrase="deploy landing gear">
+                <span class="deck-btn-label">Landing Gear</span>
+                <span class="deck-state-pill">○ OFF</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnScoop" data-phrase="toggle cargo scoop">
+                <span class="deck-btn-label">Cargo Scoop</span>
+                <span class="deck-state-pill">○ OFF</span>
+              </button>
+            </div>
           </div>
 
-          <div class="deck-section-label">Navigation</div>
-          <div class="deck-controls">
-            <button type="button" class="deck-btn" id="btnFsd" data-phrase="frame shift drive">
-              <span class="deck-btn-label">Enable FSD Drive</span>
-              <span class="deck-state-pill">○ OFF</span>
+          <div class="ctrl-acc-section" data-ctrl-sec="Navigation">
+            <button type="button" class="ctrl-acc-header" data-panel-ctrl-sec="Navigation">
+              <span class="deck-section-label" style="margin:0;">Navigation</span>
+              <span class="ctrl-acc-chevron">▾</span>
             </button>
-            <button type="button" class="deck-btn" id="btnSupercruise" data-phrase="enter supercruise">
-              <span class="deck-btn-label">Supercruise</span>
-              <span class="deck-state-pill">○ OFF</span>
-            </button>
-            <button type="button" class="deck-btn" id="btnGalaxyMap" data-phrase="open galaxy map">
-              <span class="deck-btn-label">Galaxy Map</span>
-            </button>
-            <button type="button" class="deck-btn" id="btnSystemMap" data-phrase="open system map">
-              <span class="deck-btn-label">System Map</span>
-            </button>
-            <button type="button" class="deck-btn" id="btnDocking" data-phrase="request docking">
-              <span class="deck-btn-label">Request Docking</span>
-            </button>
-            <button type="button" class="deck-btn" id="btnPlotNextJump" data-phrase="plot next jump">
-              <span class="deck-btn-label">Plot Next Jump</span>
-            </button>
+            <div class="deck-controls">
+              <button type="button" class="deck-btn" id="btnFsd" data-phrase="frame shift drive">
+                <span class="deck-btn-label">Enable FSD Drive</span>
+                <span class="deck-state-pill">○ OFF</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnSupercruise" data-phrase="enter supercruise">
+                <span class="deck-btn-label">Supercruise</span>
+                <span class="deck-state-pill">○ OFF</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnGalaxyMap" data-phrase="open galaxy map">
+                <span class="deck-btn-label">Galaxy Map</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnSystemMap" data-phrase="open system map">
+                <span class="deck-btn-label">System Map</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnDocking" data-phrase="request docking">
+                <span class="deck-btn-label">Request Docking</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnPlotNextJump" data-phrase="plot next jump">
+                <span class="deck-btn-label">Plot Next Jump</span>
+              </button>
+            </div>
           </div>
 
-          <div class="deck-section-label">Combat / Heat</div>
-          <div class="deck-controls">
-            <button type="button" class="deck-btn warn" id="btnHardpoints" data-phrase="deploy hardpoints">
-              <span class="deck-btn-label">Deploy Hardpoints</span>
-              <span class="deck-state-pill">○ OFF</span>
+          <div class="ctrl-acc-section" data-ctrl-sec="Smuggling">
+            <button type="button" class="ctrl-acc-header" data-panel-ctrl-sec="Smuggling">
+              <span class="deck-section-label" style="margin:0;">Smuggling</span>
+              <span class="ctrl-acc-chevron">▾</span>
             </button>
-            <button type="button" class="deck-btn warn" id="btnFlightAssist" data-phrase="toggle flight assist">
-              <span class="deck-btn-label">Flight Assist</span>
-              <span class="deck-state-pill">○ OFF</span>
-            </button>
-            <button type="button" class="deck-btn warn" id="btnSilent" data-phrase="silent running">
-              <span class="deck-btn-label">Silent Running</span>
-              <span class="deck-state-pill">○ OFF</span>
-            </button>
-            <button type="button" class="deck-btn" id="btnShieldCell" data-phrase="use shield cell">
-              <span class="deck-btn-label">Use Shield Cell</span>
-            </button>
-            <button type="button" class="deck-btn" id="btnHeatsink" data-phrase="deploy heat sink">
-              <span class="deck-btn-label">Deploy Heatsink</span>
-            </button>
-            <button type="button" class="deck-btn" id="btnChaff" data-phrase="fire chaff">
-              <span class="deck-btn-label">Deploy Chaff</span>
-            </button>
+            <div class="deck-controls">
+              <button type="button" class="deck-btn warn" id="btnSilent" data-phrase="silent running">
+                <span class="deck-btn-label">Silent Running</span>
+                <span class="deck-state-pill">○ OFF</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnBlockScan" data-phrase="block scan">
+                <span class="deck-btn-label">Block Scan</span>
+                <span class="deck-state-pill" id="pillBlockScan">—</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnSmugHeatsink" data-phrase="deploy heat sink">
+                <span class="deck-btn-label">Heat Sink</span>
+                <span class="deck-state-pill" id="pillSmugHeatsink">—</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnSmugDocking" data-phrase="request docking">
+                <span class="deck-btn-label">Request Docking</span>
+              </button>
+            </div>
           </div>
+
+          <div class="ctrl-acc-section" data-ctrl-sec="Combat / Heat">
+            <button type="button" class="ctrl-acc-header" data-panel-ctrl-sec="Combat / Heat">
+              <span class="deck-section-label" style="margin:0;">Combat / Heat</span>
+              <span class="ctrl-acc-chevron">▾</span>
+            </button>
+            <div class="deck-controls">
+              <button type="button" class="deck-btn warn" id="btnHardpoints" data-phrase="deploy hardpoints">
+                <span class="deck-btn-label">Deploy Hardpoints</span>
+                <span class="deck-state-pill">○ OFF</span>
+              </button>
+              <button type="button" class="deck-btn warn" id="btnFlightAssist" data-phrase="toggle flight assist">
+                <span class="deck-btn-label">Flight Assist</span>
+                <span class="deck-state-pill">○ OFF</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnShieldCell" data-phrase="use shield cell">
+                <span class="deck-btn-label">Use Shield Cell</span>
+                <span class="deck-state-pill" id="pillShieldCell">—</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnHeatsink" data-phrase="deploy heat sink">
+                <span class="deck-btn-label">Deploy Heatsink</span>
+                <span class="deck-state-pill" id="pillHeatsink">—</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnChaff" data-phrase="fire chaff">
+                <span class="deck-btn-label">Deploy Chaff</span>
+                <span class="deck-state-pill" id="pillChaff">—</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnHighestThreat" data-phrase="target highest threat">
+                <span class="deck-btn-label">Highest Threat</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnNextHostile" data-phrase="next hostile">
+                <span class="deck-btn-label">Next Hostile</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnNextSubsystem" data-phrase="next subsystem">
+                <span class="deck-btn-label">Next Subsystem</span>
+              </button>
+              <button type="button" class="deck-btn" id="btnDeployFighter" data-phrase="deploy fighter">
+                <span class="deck-btn-label">Deploy Fighter</span>
+                <span class="deck-state-pill" id="pillDeployFighter">—</span>
+              </button>
+            </div>
+          </div>
+          <!-- === END CONTROLS REWORK === -->
         </div>
       </div>
     </div>
@@ -2156,70 +2370,6 @@
 
     <!-- TAB 4: DEDICATED ROUTE PLOTTER (SINGLE ACTIVE ROUTE) -->
     <div id="pane-route" class="tab-view hidden">
-      <!-- === ROUTE PLOTTER FORM === -->
-      <details id="routePlotFormDetails" class="panel-card ship-accordion" style="margin-bottom:10px;">
-        <summary>
-          <span>🛰️ Plot New Spansh Route</span>
-          <span id="plotFormModePill" class="sys-source-pill">NEUTRON</span>
-        </summary>
-        <div class="ship-acc-body">
-          <div class="plot-form-grid">
-            <div class="plot-field">
-              <label for="plotFormMode">Route Mode</label>
-              <select id="plotFormMode">
-                <option value="neutron">Neutron Superhighway</option>
-                <option value="cargo">Cargo Vector (Trade)</option>
-                <option value="xeno">Xeno-Survey (Exobio)</option>
-                <option value="carrier">Fleet Carrier Router</option>
-                <option value="riches">Road to Riches</option>
-              </select>
-            </div>
-            <div class="plot-field">
-              <label for="plotFormSource">Source System</label>
-              <input id="plotFormSource" type="text" placeholder="Current system" />
-            </div>
-            <div class="plot-field" data-plot-modes="neutron,xeno,carrier,riches">
-              <label for="plotFormDest">Destination (optional for loop)</label>
-              <input id="plotFormDest" type="text" placeholder="e.g. Colonia" />
-            </div>
-            <div class="plot-field" data-plot-modes="neutron,cargo,xeno,riches">
-              <label for="plotFormJumpRange">Jump Range (LY)</label>
-              <input id="plotFormJumpRange" type="number" step="0.1" min="5" placeholder="35.0" />
-            </div>
-            <div class="plot-field" data-plot-modes="cargo">
-              <label for="plotFormCargoCap">Cargo Capacity (t)</label>
-              <input id="plotFormCargoCap" type="number" step="1" min="1" placeholder="128" />
-            </div>
-            <div class="plot-field" data-plot-modes="cargo">
-              <label for="plotFormMaxHops">Max Hops</label>
-              <input id="plotFormMaxHops" type="number" step="1" min="1" max="50" value="5" />
-            </div>
-            <div class="plot-field" data-plot-modes="carrier">
-              <label for="plotFormCarrierFuel">Tritium Fuel (t)</label>
-              <input id="plotFormCarrierFuel" type="number" step="1" min="0" value="1000" />
-            </div>
-            <div class="plot-field" data-plot-modes="carrier">
-              <label for="plotFormCarrierCapUsed">Capacity Used (t)</label>
-              <input id="plotFormCarrierCapUsed" type="number" step="1" min="0" value="1000" />
-            </div>
-            <div class="plot-field" data-plot-modes="xeno,riches">
-              <label for="plotFormRadius">Search Radius (LY)</label>
-              <input id="plotFormRadius" type="number" step="1" min="5" max="200" value="25" />
-            </div>
-            <div class="plot-field" data-plot-modes="riches">
-              <label for="plotFormMinVal">Min Body Value (Cr)</label>
-              <input id="plotFormMinVal" type="number" step="50000" min="0" value="500000" />
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <button type="button" id="btnPlotFormSubmit" class="plotter-btn">Plot Route</button>
-            <button type="button" id="btnPlotFormClear" class="plotter-btn danger">Clear Route</button>
-            <span id="plotFormStatus" style="font-size:0.73rem;color:var(--text-dim);"></span>
-          </div>
-        </div>
-      </details>
-      <!-- === END ROUTE PLOTTER FORM === -->
-
       <div class="plotter-header-strip">
         <div style="display:flex;flex-wrap:wrap;gap:22px;align-items:center;">
           <div>
@@ -2243,13 +2393,205 @@
         </div>
       </div>
 
+      <div class="filter-row" id="bridgeRoutePills" style="gap:6px;margin-bottom:10px;flex-wrap:wrap;" role="tablist">
+        <button type="button" class="sys-filter-pill active" id="btnBridgeRouteUser" data-bridge-route="user">In-Game</button>
+        <button type="button" class="sys-filter-pill" data-bridge-route="neutron">Neutron</button>
+        <button type="button" class="sys-filter-pill" data-bridge-route="cargo">Cargo Vector</button>
+        <button type="button" class="sys-filter-pill" data-bridge-route="xeno">Xeno-Survey</button>
+        <button type="button" class="sys-filter-pill hidden" id="btnBridgeRouteCarrier" data-bridge-route="carrier">Carrier</button>
+        <button type="button" class="sys-filter-pill" data-bridge-route="riches">Cartography</button>
+        <button type="button" class="sys-filter-pill" id="btnBridgeRouteShadow" data-bridge-route="shadow">Shadow</button>
+      </div>
+
       <div class="panel-card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
           <h3 class="card-title" id="routeActiveTitle" style="border:none;padding:0;">Active Route Plotter</h3>
           <span id="routeSummaryMeta" style="font-size:0.76rem;color:var(--text-dim);">No active route loaded</span>
         </div>
+
+        <!-- === ROUTE PLOTTER FORM === -->
+        <div id="bridgeInlinePlotBar" class="hidden" style="margin:8px 0;padding:10px;background:rgba(8,13,24,0.65);border:1px solid var(--border);border-radius:6px;">
+          <datalist id="edPoiDatalist"></datalist>
+          <div class="plot-form-grid" data-inline-plot-mode="neutron">
+            <div class="plot-field">
+              <label for="plotFormSource">Source System</label>
+              <input id="plotFormSource" type="text" placeholder="Current system" />
+            </div>
+            <div class="plot-field">
+              <label for="plotFormDest">Destination</label>
+              <input id="plotFormDest" type="text" list="edPoiDatalist" placeholder="e.g. Colonia or POI" />
+            </div>
+            <div class="plot-field">
+              <label for="plotFormJumpRange">Jump Range (LY)</label>
+              <input id="plotFormJumpRange" type="number" step="0.1" min="5" placeholder="35.0" />
+            </div>
+            <div class="plot-field">
+              <label for="plotFormEfficiency">Efficiency (%)</label>
+              <input id="plotFormEfficiency" type="number" step="1" min="10" max="100" value="60" />
+            </div>
+            <div class="plot-field" style="justify-content:flex-end;">
+              <button type="button" id="btnPlotFormSubmit" class="plotter-btn" data-inline-plot-btn="neutron">Plan Route</button>
+            </div>
+          </div>
+
+          <div class="hidden" data-inline-plot-mode="cargo">
+            <div class="plot-form-grid" style="margin-bottom:6px;">
+              <div class="plot-field">
+                <label>Cargo Route Mode</label>
+                <div id="plotFormCargoModeToggle" style="display:flex;gap:4px;flex-wrap:wrap;">
+                  <button type="button" class="pir-pill-btn" data-cargo-mode="loop">A ↔ B Loop (Trade Route)</button>
+                  <button type="button" class="pir-pill-btn active" data-cargo-mode="multi_hop">Multi-Hop Trade Route</button>
+                </div>
+              </div>
+              <div class="plot-field" id="plotFormCargoHopsField">
+                <label for="plotFormMaxHops">Hops (1–20)</label>
+                <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+                  <input id="plotFormMaxHops" type="number" step="1" min="1" max="20" value="10" style="width:58px;" />
+                  <button type="button" class="pir-pill-btn" data-cargo-hops="5">5</button>
+                  <button type="button" class="pir-pill-btn active" data-cargo-hops="10">10</button>
+                  <button type="button" class="pir-pill-btn" data-cargo-hops="15">15</button>
+                  <button type="button" class="pir-pill-btn" data-cargo-hops="20">20</button>
+                </div>
+              </div>
+              <div class="plot-field">
+                <label>Facility Filter</label>
+                <div id="plotFormCargoFacilityToggle" style="display:flex;gap:4px;flex-wrap:wrap;">
+                  <button type="button" class="pir-pill-btn" data-cargo-filter="ports_only">Ports Only</button>
+                  <button type="button" class="pir-pill-btn active" data-cargo-filter="ports_and_settlements">Ports &amp; Settlements</button>
+                  <button type="button" class="pir-pill-btn" data-cargo-filter="settlements_only">Settlements Only</button>
+                </div>
+              </div>
+              <div class="plot-field">
+                <label for="plotFormCargoSource">Source System</label>
+                <input id="plotFormCargoSource" type="text" placeholder="Current system" />
+              </div>
+              <div class="plot-field">
+                <label for="plotFormCargoCap">Cargo Capacity (t)</label>
+                <input id="plotFormCargoCap" type="number" step="1" min="1" placeholder="256" />
+              </div>
+              <div class="plot-field">
+                <label for="plotFormCargoJumpRange">Jump Range (LY)</label>
+                <input id="plotFormCargoJumpRange" type="number" step="0.1" min="5" placeholder="35.0" />
+              </div>
+              <div class="plot-field" style="justify-content:flex-end;">
+                <button type="button" class="plotter-btn" data-inline-plot-btn="cargo">Plan Route</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="plot-form-grid hidden" data-inline-plot-mode="xeno">
+            <div class="plot-field">
+              <label for="plotFormXenoSource">Source System</label>
+              <input id="plotFormXenoSource" type="text" placeholder="Current system" />
+            </div>
+            <div class="plot-field">
+              <label for="plotFormXenoDest">Destination (optional)</label>
+              <input id="plotFormXenoDest" type="text" placeholder="Leave blank for loop" />
+            </div>
+            <div class="plot-field">
+              <label for="plotFormXenoRadius">Search Radius (LY)</label>
+              <input id="plotFormXenoRadius" type="number" step="1" min="5" max="250" value="50" />
+            </div>
+            <div class="plot-field">
+              <label for="plotFormXenoJumpRange">Jump Range (LY)</label>
+              <input id="plotFormXenoJumpRange" type="number" step="0.1" min="5" placeholder="35.0" />
+            </div>
+            <div class="plot-field" style="justify-content:flex-end;">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="chkPlotFormXenoHighPayout" checked /> High Payout (&ge; 7M Cr)
+              </label>
+            </div>
+            <div class="plot-field" style="justify-content:flex-end;">
+              <button type="button" class="plotter-btn" data-inline-plot-btn="xeno">Plan Route</button>
+            </div>
+          </div>
+
+          <div class="plot-form-grid hidden" data-inline-plot-mode="carrier">
+            <div class="plot-field">
+              <label for="plotFormCarrierSource">Source System</label>
+              <input id="plotFormCarrierSource" type="text" placeholder="Current system" />
+            </div>
+            <div class="plotFormDestWrap plot-field">
+              <label for="plotFormCarrierDest">Destination</label>
+              <input id="plotFormCarrierDest" type="text" list="edPoiDatalist" placeholder="Target system or POI (e.g. current ship, Colonia)" />
+            </div>
+            <div class="plot-field">
+              <label for="plotFormCarrierFuel">Tritium Fuel (t)</label>
+              <input id="plotFormCarrierFuel" type="number" step="1" min="0" value="1000" />
+            </div>
+            <div class="plot-field">
+              <label for="plotFormCarrierCapUsed">Capacity Used (t)</label>
+              <input id="plotFormCarrierCapUsed" type="number" step="1" min="0" value="1000" />
+            </div>
+            <div class="plot-field" style="justify-content:flex-end;">
+              <button type="button" class="plotter-btn" data-inline-plot-btn="carrier">Plan Route</button>
+            </div>
+          </div>
+
+          <div class="plot-form-grid hidden" data-inline-plot-mode="riches">
+            <div class="plot-field">
+              <label for="plotFormRichesSource">Source System</label>
+              <input id="plotFormRichesSource" type="text" placeholder="Current system" />
+            </div>
+            <div class="plot-field">
+              <label for="plotFormRichesDest">Destination (optional)</label>
+              <input id="plotFormRichesDest" type="text" placeholder="Leave blank for loop" />
+            </div>
+            <div class="plot-field">
+              <label for="plotFormRadius">Search Radius (LY)</label>
+              <input id="plotFormRadius" type="number" step="1" min="5" max="250" value="25" />
+            </div>
+            <div class="plot-field">
+              <label for="plotFormRichesStops">Stops (1–100)</label>
+              <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+                <input id="plotFormRichesStops" type="number" step="1" min="1" max="100" value="25" style="width:58px;" />
+                <button type="button" class="pir-pill-btn" data-riches-stops="10">10</button>
+                <button type="button" class="pir-pill-btn active" data-riches-stops="25">25</button>
+                <button type="button" class="pir-pill-btn" data-riches-stops="50">50</button>
+                <button type="button" class="pir-pill-btn" data-riches-stops="100">100</button>
+              </div>
+            </div>
+            <div class="plot-field">
+              <label for="plotFormMinVal">Min Body Value (Cr)</label>
+              <input id="plotFormMinVal" type="number" step="50000" min="0" value="500000" />
+            </div>
+            <div class="plot-field">
+              <label for="plotFormRichesJumpRange">Jump Range (LY)</label>
+              <input id="plotFormRichesJumpRange" type="number" step="0.1" min="5" placeholder="35.0" />
+            </div>
+            <div class="plot-field" style="justify-content:flex-end;">
+              <button type="button" class="plotter-btn" data-inline-plot-btn="riches">Plan Cartography Run</button>
+            </div>
+          </div>
+
+          <div class="plot-form-grid hidden" data-inline-plot-mode="shadow">
+            <div class="plot-field">
+              <label for="plotFormShadowHops">Shadow Run Hops (2–20)</label>
+              <div id="plotFormShadowHopsPills" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="pir-pill-btn" data-bridge-shadow-hops="3">3</button>
+                <button type="button" class="pir-pill-btn active" data-bridge-shadow-hops="5">5</button>
+                <button type="button" class="pir-pill-btn" data-bridge-shadow-hops="10">10</button>
+                <button type="button" class="pir-pill-btn" data-bridge-shadow-hops="20">20</button>
+                <input id="plotFormShadowHops" type="number" step="1" min="2" max="20" value="5" style="width:54px;" />
+              </div>
+            </div>
+            <div class="plot-field">
+              <label for="plotFormShadowMaxLeg">Max Leg (LY)</label>
+              <input id="plotFormShadowMaxLeg" type="number" step="5" min="10" max="180" value="45" />
+            </div>
+            <div class="plot-field" style="justify-content:flex-end;">
+              <button type="button" class="plotter-btn amber" data-inline-plot-btn="shadow">Plan &amp; Start Shadow Run</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;">
+            <span id="plotFormStatus" style="font-size:0.73rem;color:var(--text-dim);"></span>
+          </div>
+        </div>
+        <!-- === END ROUTE PLOTTER FORM === -->
+
         <div id="routeActiveSubBanner" class="stat-box" style="margin:6px 0;font-size:0.78rem;color:var(--text-dim);">
-          No active route plotted. Ask Soleneth or plot a Neutron, Cargo, or Xeno route in Settings.
+          No route plotted in this mode. Use Plan Route above or ask Soleneth.
         </div>
         <div class="plotter-table-wrap">
           <table class="plotter-table">
@@ -2480,7 +2822,7 @@
         <!-- Right Column: System BGS & Conflicts -->
         <div class="panel-card" style="min-height:0;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <h3 class="card-title" style="border:none;padding:0;">System BGS &amp; Conflicts — <span id="bgsSystemName" style="color:var(--amber);">—</span></h3>
+            <h3 class="card-title" style="border:none;padding:0;">System BGS &amp; Conflicts — <span id="bgsSystemName" style="color:var(--amber);">—</span> <span id="bgsSecurityBadge" class="sys-mini-tag sec-warn hidden"></span></h3>
             <span id="bgsTickPill" class="bgs-tick-pill">BGS Tick: —</span>
           </div>
           <div id="bgsConflictsWrap" class="hidden"></div>
@@ -2564,6 +2906,151 @@
       </div>
     </div>
     <!-- === END CAREER TAB === -->
+
+    <!-- === PIRACY TAB === -->
+    <!-- TAB 9: PIRACY, SMUGGLING RUNS, SHADOW RUN & UNDERWORLD -->
+    <div id="pane-piracy" class="tab-view hidden">
+      <div id="piracyActiveRunBar" class="pir-active-run-bar hidden"></div>
+
+      <details id="piracyHoldDetails" class="panel-card" open style="margin-bottom:10px;">
+        <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;list-style:none;">
+          <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="card-title" style="border:none;padding:0;margin:0;">🏴‍☠️ Live Hold &amp; Docked Contraband</span>
+            <span id="piracyShipStrip" class="sys-source-pill">STANDBY</span>
+            <span id="piracyRefSysBadge" class="sys-source-pill">Ref: —</span>
+          </span>
+          <button type="button" id="btnPiracyRefresh" class="plotter-btn">Refresh Underworld</button>
+        </summary>
+        <div class="two-col-grid" style="margin-top:8px;">
+          <div>
+            <div style="font-size:0.72rem;font-weight:700;color:var(--amber);margin-bottom:4px;">Hold &amp; Stolen Cargo</div>
+            <div id="piracyHoldBody" class="scroll-list" style="max-height:220px;">
+              <div class="empty-msg">Click Refresh Underworld to scan Cargo.json…</div>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:0.72rem;font-weight:700;color:var(--amber);margin-bottom:4px;">Contraband Sold Here (IllegalElsewhere)</div>
+            <div id="piracyMarketBody" class="scroll-list" style="max-height:220px;">
+              <div class="empty-msg">Dock at a Criminal port market to inspect IllegalElsewhere stock.</div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details id="piracyCorridorDetails" class="panel-card" open style="margin-bottom:10px;">
+        <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;list-style:none;">
+          <span class="card-title" style="border:none;padding:0;margin:0;">🗺️ Smuggling Run (A → B)</span>
+          <span class="sys-source-pill">CRIMINAL → BLACK MARKET</span>
+        </summary>
+        <div style="margin-top:8px;">
+          <div class="pir-filter-row">
+            <label style="font-size:0.72rem;color:var(--text-dim);">Source ≤ <input type="number" id="inpPirSrcRad" class="bm-input" value="40" min="5" max="200" style="width:64px;" /> LY</label>
+            <label style="font-size:0.72rem;color:var(--text-dim);">Drop ≤ <input type="number" id="inpPirDropRad" class="bm-input" value="45" min="5" max="200" style="width:64px;" /> LY</label>
+            <label style="font-size:0.72rem;color:var(--text-dim);">Range <input type="number" id="inpPirRange" class="bm-input" value="50" min="5" max="120" step="0.5" style="width:64px;" /> LY</label>
+            <label style="font-size:0.72rem;color:var(--text-dim);">Pad
+              <select id="inpPirPad" class="bm-select" style="width:64px;">
+                <option value="S">S</option>
+                <option value="M" selected>M</option>
+                <option value="L">L</option>
+              </select>
+            </label>
+            <button type="button" id="btnPirPlanCorridors" class="plotter-btn amber">Plan Corridors</button>
+          </div>
+          <div id="piracyCorridorBody" class="scroll-list" style="max-height:280px;">
+            <div class="empty-msg">Click Plan Corridors to rank 2-leg smuggling runs with contraband &amp; profit estimates.</div>
+          </div>
+        </div>
+      </details>
+
+      <details id="piracyShadowDetails" class="panel-card" open style="margin-bottom:10px;">
+        <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;list-style:none;">
+          <span class="card-title" style="border:none;padding:0;margin:0;">🕶️ Shadow Run (Multi-Hop Smuggling Circuit)</span>
+          <span class="sys-source-pill">NON-REPEATING PAIRS</span>
+        </summary>
+        <div style="margin-top:8px;">
+          <div class="pir-filter-row" id="piracyShadowControls">
+            <span style="font-size:0.72rem;color:var(--text-dim);">Hops:</span>
+            <button type="button" class="pir-pill-btn" data-pir-shadow-hops="3">3</button>
+            <button type="button" class="pir-pill-btn active" data-pir-shadow-hops="5">5</button>
+            <button type="button" class="pir-pill-btn" data-pir-shadow-hops="10">10</button>
+            <button type="button" class="pir-pill-btn" data-pir-shadow-hops="20">20</button>
+            <input type="number" id="inpPirShadowHops" class="bm-input" value="5" min="2" max="20" style="width:56px;" title="Hops (2–20)" />
+            <label style="font-size:0.72rem;color:var(--text-dim);">Max Leg <input type="number" id="inpPirShadowLegLy" class="bm-input" value="45" min="10" max="180" style="width:58px;" /> LY</label>
+            <button type="button" id="btnPirPlanShadow" class="plotter-btn amber">Plan Shadow Run</button>
+            <button type="button" id="btnPirStartShadow" class="plotter-btn hidden">Start Shadow Run</button>
+          </div>
+          <div id="piracyShadowSummary" class="empty-msg" style="padding:4px 0;text-align:left;">Plan a chain of fresh Criminal Market → Lawful Black Market pairs.</div>
+          <div id="piracyShadowBody" class="scroll-list" style="max-height:260px;"></div>
+        </div>
+      </details>
+
+      <details id="piracyFindersDetails" class="panel-card" open style="margin-bottom:10px;">
+        <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;list-style:none;">
+          <span class="card-title" style="border:none;padding:0;margin:0;">🔎 Underworld Finders (Spansh + Local history.db)</span>
+          <span id="piracyFindersRefPill" class="sys-source-pill">Ref: —</span>
+        </summary>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:10px;">
+          <div class="pir-row">
+            <div class="pir-filter-row" style="margin-bottom:4px;">
+              <strong style="font-size:0.76rem;color:var(--amber);">Nearby Record Cleaners</strong>
+              <label style="font-size:0.7rem;display:inline-flex;align-items:center;gap:4px;" title="Only High Criminal systems clear Pilots' Fed Bounties (PFBs)">
+                <input type="checkbox" id="chkPirHighCrimOnly" />
+                <span>High Criminal Only (Clears Pilots' Fed Bounties (PFBs))</span>
+              </label>
+              <button type="button" id="btnPirFindCleaners" class="plotter-btn">Find Record Cleaners</button>
+            </div>
+            <div id="piracyCleanerBody" class="scroll-list" style="max-height:220px;">
+              <div class="empty-msg">Shows confirmed UnderworldContact cleaners + candidate Medium/High Criminal NPC starports.</div>
+            </div>
+          </div>
+
+          <div class="pir-row">
+            <div class="pir-filter-row" style="margin-bottom:4px;">
+              <strong style="font-size:0.76rem;color:var(--amber);">Nearby Lawful Black Markets</strong>
+              <label style="font-size:0.7rem;display:inline-flex;align-items:center;gap:4px;">
+                <input type="checkbox" id="chkPirVerifiedOnly" />
+                <span>4.5 Verified Only</span>
+              </label>
+              <button type="button" id="btnPirFindBlackMarkets" class="plotter-btn">Find Black Markets</button>
+            </div>
+            <div id="piracyBlackMktBody" class="scroll-list" style="max-height:220px;">
+              <div class="empty-msg">Click Find Black Markets to query permanent non-Criminal NPC stations.</div>
+            </div>
+          </div>
+
+          <div class="pir-row">
+            <div class="pir-filter-row" style="margin-bottom:4px;" id="piracyCrimSecFilters">
+              <strong style="font-size:0.76rem;color:var(--amber);">Nearby Criminal Systems</strong>
+              <button type="button" class="pir-pill-btn active" data-pir-sec="all">All</button>
+              <button type="button" class="pir-pill-btn" data-pir-sec="high">High</button>
+              <button type="button" class="pir-pill-btn" data-pir-sec="medium">Medium</button>
+              <button type="button" class="pir-pill-btn" data-pir-sec="low">Low</button>
+              <button type="button" id="btnPirFindCrimSys" class="plotter-btn">Find Criminal Systems</button>
+            </div>
+            <div id="piracyCrimSysBody" class="scroll-list" style="max-height:200px;">
+              <div class="empty-msg">Click Find Criminal Systems to scan nearby Criminal/Anarchy jurisdictions.</div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details id="piracyCatalogDetails" class="panel-card">
+        <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;list-style:none;">
+          <span class="card-title" style="border:none;padding:0;margin:0;">📦 Contraband &amp; Piracy Cargo Reference</span>
+          <span class="sys-source-pill">CATALOG</span>
+        </summary>
+        <div style="margin-top:8px;">
+          <div class="pir-filter-row" id="piracyCatalogFilters">
+            <button type="button" class="pir-pill-btn active" data-pir-tier="all">All</button>
+            <button type="button" class="pir-pill-btn" data-pir-tier="high">High Return</button>
+            <button type="button" class="pir-pill-btn" data-pir-tier="medium">Medium Return</button>
+            <button type="button" class="pir-pill-btn" data-pir-tier="low">Low Return</button>
+          </div>
+          <div id="piracyCatalogBody" class="scroll-list" style="max-height:240px;"></div>
+        </div>
+      </details>
+    </div>
+    <!-- === END PIRACY TAB === -->
   </div>
 
   <script>
@@ -2590,6 +3077,8 @@
       let sysFilterMode = 'all';
       let sysSearchText = '';
       let selectedSysEntityId = null;
+      let selectedBridgeRouteType = 'user';
+      let bridgeRouteUserPicked = false;
       const expandedProjIds = new Set();
       let cargoSearchText = '';
       let storedModSearchText = '';
@@ -2664,7 +3153,16 @@
         massacre: 'career',
         reputation: 'career',
         ranks: 'career',
-        codex: 'career'
+        codex: 'career',
+        piracy: 'piracy',
+        smuggling: 'piracy',
+        underworld: 'piracy',
+        contraband: 'piracy',
+        'black market': 'piracy',
+        'black markets': 'piracy',
+        'record cleaner': 'piracy',
+        'record cleaners': 'piracy',
+        criminal: 'piracy'
       };
 
       const SHIP_TITLE_MAP = {
@@ -2679,7 +3177,7 @@
         federation_dropship_mkii: 'Federal Assault Ship', federation_gunship: 'Federal Gunship',
         ferdelance: 'Fer-de-Lance', hauler: 'Hauler', independant_trader: 'Keelback',
         krait_light: 'Krait Phantom', krait_mkii: 'Krait Mark II', lakonminer: 'Type-11 Prospector',
-        mamba: 'Mamba', mandalay: 'Mandalay', mediumtransport01: 'Lynx Highliner',
+        mamba: 'Mamba', mandalay: 'Mandalay', mediumsmuggler01: 'Copperhead', medsmuggler1: 'Copperhead', mediumtransport01: 'Lynx Highliner',
         orca: 'Orca', panther_clipper: 'Panther Clipper',
         pantherlx: 'Panther Clipper', panthermkii: 'Panther Clipper', python: 'Python',
         python_nx: 'Python Mark II', sidewinder: 'Sidewinder', smallcombat01_nx: 'Kestrel Mark II',
@@ -2700,6 +3198,10 @@
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&#39;');
+      }
+
+      function isCriminalOrUnpolicedSecurity(sec) {
+        return /criminal|unpoliced/i.test(String(sec || ''));
       }
 
       function formatShipType(rawType, displayType) {
@@ -2725,7 +3227,7 @@
         document.querySelectorAll('.icarus-tab-btn').forEach((btn) => {
           btn.classList.toggle('active', btn.getAttribute('data-tab') === key);
         });
-        ['bridge', 'ship', 'system', 'route', 'engineering', 'materials', 'construction', 'bgs_pp', 'career'].forEach((id) => {
+        ['bridge', 'ship', 'system', 'route', 'engineering', 'materials', 'construction', 'bgs_pp', 'piracy', 'career'].forEach((id) => {
           const el = document.getElementById(`pane-${id}`);
           if (el) el.classList.toggle('hidden', id !== key);
         });
@@ -2734,6 +3236,13 @@
         }
         if (key === 'route' && !bookmarksLoaded) {
           requestBookmarksList();
+        }
+        if (key === 'piracy' && !piracyOverviewRequested) {
+          requestPiracyOverview();
+        }
+        const tel = (latestStateMsg && latestStateMsg.telemetry) || {};
+        if ('active_smuggling_run' in tel) {
+          renderPiracyActiveRun(tel.active_smuggling_run);
         }
         renderActiveSecondaryTab();
       }
@@ -2833,6 +3342,7 @@
         int_fighterbay: 'Fighter Hangar',
         int_buggybay: 'Planetary Vehicle Hangar',
         int_cargorack: 'Cargo Rack',
+        int_largecargorack: 'Large Cargo Rack (Mk II)',
         int_corrosionproofcargorack: 'Corrosion Resistant Cargo Rack',
         int_dronecontrol_collection: 'Collector Limpet Controller',
         int_dronecontrol_prospector: 'Prospector Limpet Controller',
@@ -2855,13 +3365,15 @@
         hpt_chafflauncher: 'Chaff Launcher',
         hpt_pointdefence: 'Point Defence',
         hpt_electroniccountermeasure: 'Electronic Countermeasure',
-        hpt_killwarrantscanner: 'Kill Warrant Scanner',
         hpt_cargoscanner: 'Cargo Scanner',
         hpt_manifestscanner: 'Manifest Scanner',
         hpt_fsdwakescanner: 'Frame Shift Wake Scanner',
         hpt_causticsinklauncher: 'Caustic Sink Launcher',
         hpt_xenoscanner: 'Xeno Scanner',
-        hpt_shutdownfieldneutraliser: 'Shutdown Field Neutraliser'
+        hpt_shutdownfieldneutraliser: 'Shutdown Field Neutraliser',
+        hpt_manifestscanneutraliser: 'Manifest Scan Neutraliser',
+        hpt_scanjammer: 'Scanner Scrambler',
+        int_silentrunning_mkii: 'Emissions Sink Stabiliser'
       };
       const ARMOUR_GRADE_MAP = {
         lightweight: 'Lightweight Alloy',
@@ -3045,6 +3557,31 @@
           const trd = c.Trading || {};
           const min = c.Mining || {};
           const trdMinCr = Number(trd.Market_Profits || 0) + Number(min.Mining_Profits || 0);
+          const crime = c.Crime || {};
+          const pfbTotal = Number(crime.pfb_total || 0);
+          const payoffTotal = Number(crime.Payoff_shipscan_Total || 0)
+            + Number(crime.Payoff_contact_Total || 0)
+            + Number(crime.Payoff_underworld_Total || 0);
+          const clearedBounties = Number(crime.Total_Cleared_Unclaimed_Bounties || 0);
+          const piracyDemands = Number(crime.Piracy_Demands_Total || 0);
+          const hasCrimeStats = (
+            pfbTotal > 0
+            || payoffTotal > 0
+            || clearedBounties > 0
+            || piracyDemands > 0
+            || Number(crime.pfb_received || 0) > 0
+            || Number(crime.Total_Cleared_Unclaimed_Crimes || 0) > 0
+          );
+          const crimeStripHtml = hasCrimeStats ? `
+            <div style="margin-top:6px;border-top:1px solid rgba(148,163,184,0.12);padding-top:6px;">
+              <div style="font-size:0.68rem;font-weight:700;color:var(--text-dim);letter-spacing:0.04em;text-transform:uppercase;margin-bottom:4px;">Crime &amp; Smuggling</div>
+              <div class="stat-mini-grid">
+                <div class="stat-box"><span class="cell-label">Pilots' Fed Bounties</span><span class="cell-value">${formatCreditsShort(pfbTotal)}</span></div>
+                <div class="stat-box"><span class="cell-label">Total Payoffs</span><span class="cell-value">${formatCreditsShort(payoffTotal)}</span></div>
+                <div class="stat-box"><span class="cell-label">Cleared Unclaimed Bounties</span><span class="cell-value">${clearedBounties.toLocaleString()}</span></div>
+                <div class="stat-box"><span class="cell-label">Piracy Demands</span><span class="cell-value">${piracyDemands.toLocaleString()}</span></div>
+              </div>
+            </div>` : '';
           codexRowHtml = `
             <div class="stat-mini-grid" style="margin-top:4px;border-top:1px solid rgba(148,163,184,0.16);padding-top:8px;">
               <div class="stat-box"><span class="cell-label">Current Wealth</span><span class="cell-value" style="color:var(--tone-emerald-text);">${formatCreditsShort(bank.Current_Wealth || 0)}</span></div>
@@ -3052,7 +3589,7 @@
               <div class="stat-box"><span class="cell-label">Exobiology Profit</span><span class="cell-value">${formatCreditsShort(exo.Organic_Data_Profits || 0)}</span></div>
               <div class="stat-box"><span class="cell-label">Trade &amp; Mining Profit</span><span class="cell-value">${formatCreditsShort(trdMinCr)}</span></div>
               <div class="stat-box"><span class="cell-label">Max Dist From Start</span><span class="cell-value">${Math.round(Number(exp.Greatest_Distance_From_Start || 0)).toLocaleString()} ly</span></div>
-            </div>`;
+            </div>${crimeStripHtml}`;
         }
         const html = `
           <div class="stat-mini-grid">
@@ -3610,11 +4147,16 @@
             ['Controlling Faction', info.controlling_faction || '—'],
             ['Powerplay', powerTxt],
           ];
-          setHtmlIfChanged(metaEl, metaPairs.map(([k, v]) => `
+          setHtmlIfChanged(metaEl, metaPairs.map(([k, v]) => {
+            const valHtml = (k === 'Security' && isCriminalOrUnpolicedSecurity(v))
+              ? `<span class="sys-mini-tag sec-warn">⚠ ${esc(v)}</span>`
+              : esc(v);
+            return `
             <div>
               <span class="cell-label">${esc(k)}</span>
-              <div style="font-size:0.78rem;font-weight:600;color:var(--text-main);">${esc(v)}</div>
-            </div>`).join(''));
+              <div style="font-size:0.78rem;font-weight:600;color:var(--text-main);">${valHtml}</div>
+            </div>`;
+          }).join(''));
         }
 
         const q = sysSearchText.trim().toLowerCase();
@@ -3763,9 +4305,62 @@
         const plotter = (t && t.plotter) || {};
         const pTele = plotter.telemetry || {};
         const activeType = plotter.active_route_type || null;
-        const route = activeType && plotter.routes ? plotter.routes[activeType] : null;
+        const routes = plotter.routes || {};
+        const userRoute = (t && t.user_nav_route && Array.isArray(t.user_nav_route.hops) && t.user_nav_route.hops.length)
+          ? t.user_nav_route
+          : null;
+        const hasCarrierRoute = Boolean(routes.carrier && Array.isArray(routes.carrier.hops) && routes.carrier.hops.length);
+        const showCarrier = Boolean((t && t.has_carrier_poi) || hasCarrierRoute);
+        const carrierPill = document.getElementById('btnBridgeRouteCarrier');
+        if (carrierPill) carrierPill.classList.toggle('hidden', !showCarrier);
+        if (!showCarrier && selectedBridgeRouteType === 'carrier') {
+          selectedBridgeRouteType = 'neutron';
+        }
+
+        const routeOrder = [];
+        if (activeType) routeOrder.push(activeType);
+        ['neutron', 'cargo', 'xeno', 'carrier', 'riches', 'shadow'].forEach((rt) => {
+          if (!routeOrder.includes(rt)) routeOrder.push(rt);
+        });
+        let matchedSpanshType = null;
+        if (userRoute) {
+          for (const rt of routeOrder) {
+            const cand = routes[rt];
+            if (cand && Array.isArray(cand.hops) && cand.hops.length) {
+              const candCurIdx = resolveRouteCurrentIndex(cand);
+              const m = matchUserRouteToSpansh(cand, candCurIdx, userRoute, false);
+              if (m && !m.isDetour) {
+                matchedSpanshType = rt;
+                break;
+              }
+            }
+          }
+        }
+        const firstLoadedSpansh = routeOrder.find((rt) => routes[rt] && Array.isArray(routes[rt].hops) && routes[rt].hops.length) || null;
+        const isUserNestedInSpansh = Boolean(matchedSpanshType);
+        const userPill = document.getElementById('btnBridgeRouteUser');
+        const showUserPill = Boolean(userRoute && !isUserNestedInSpansh);
+        if (userPill) userPill.classList.toggle('hidden', !showUserPill);
+
+        if (selectedBridgeRouteType === 'user' && !showUserPill && firstLoadedSpansh) {
+          selectedBridgeRouteType = matchedSpanshType || firstLoadedSpansh;
+        } else if (!bridgeRouteUserPicked) {
+          if (activeType && routes[activeType] && Array.isArray(routes[activeType].hops) && routes[activeType].hops.length) {
+            selectedBridgeRouteType = activeType;
+          } else if (showUserPill) {
+            selectedBridgeRouteType = 'user';
+          } else if (firstLoadedSpansh) {
+            selectedBridgeRouteType = firstLoadedSpansh;
+          }
+        }
+        document.querySelectorAll('[data-bridge-route]').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-bridge-route') === selectedBridgeRouteType);
+        });
+
+        const viewType = selectedBridgeRouteType;
+        const route = viewType === 'user' ? userRoute : (routes[viewType] || null);
         const hops = route && Array.isArray(route.hops) ? route.hops : [];
-        const curIdx = Number((route && route.current_hop_index) || 0);
+        const curIdx = resolveRouteCurrentIndex(route);
         const curHop = (curIdx >= 0 && curIdx < hops.length) ? hops[curIdx] : null;
 
         const locEl = document.getElementById('routeLocValue');
@@ -3783,64 +4378,102 @@
         if (locEl) locEl.textContent = `${sysName}${dockedTxt}`;
         if (shipSubEl) {
           const pad = pTele.ship_pad_size || t.ship_pad_size || '—';
-          const rng = typeof (pTele.max_jump_range ?? t.max_jump_range) === 'number'
-            ? `${Number(pTele.max_jump_range ?? t.max_jump_range).toFixed(1)} ly`
-            : '—';
+          const rawCur = pTele.current_jump_range ?? t.current_jump_range;
+          const rawMax = pTele.max_jump_range ?? t.max_jump_range;
+          const curJr = typeof rawCur === 'number' && rawCur > 0 ? rawCur : 0;
+          const maxJr = typeof rawMax === 'number' && rawMax > 0 ? rawMax : 0;
+          let rngTxt = '—';
+          if (curJr > 0 && maxJr > 0 && Math.abs(maxJr - curJr) >= 0.05) {
+            rngTxt = `Jump ${curJr.toFixed(2)} ly (Max ${maxJr.toFixed(1)})`;
+          } else if (curJr > 0) {
+            rngTxt = `Jump ${curJr.toFixed(2)} ly`;
+          } else if (maxJr > 0) {
+            rngTxt = `Max Jump ${maxJr.toFixed(1)} ly`;
+          }
           const ship = pTele.ship_name || t.ship_name || pTele.ship_type || t.ship_type || 'Ship';
-          shipSubEl.textContent = `${ship} • Pad ${pad} • Max Jump ${rng}`;
+          shipSubEl.textContent = `${ship} • Pad ${pad} • ${rngTxt}`;
         }
 
         const modeInfo = {
+          user: { badge: '🧭 IN-GAME', title: '🧭 USER ROUTE — In-Game Galaxy Map Course' },
           neutron: { badge: '⚡ NEUTRON', title: '⚡ NEUTRON SUPERHIGHWAY — Long-range FSD supercharge routing' },
           cargo: { badge: '📦 CARGO', title: '📦 CARGO VECTOR — Trade Route Planner' },
           xeno: { badge: '🧬 XENO', title: '🧬 XENO-SURVEY — Exobiology Plotter' },
           carrier: { badge: '🛸 CARRIER', title: '🛸 FLEET CARRIER ROUTER — Tritium & Refuel Planner' },
-          riches: { badge: '💎 RICHES', title: '💎 ROAD TO RICHES — High-Value Exploration Route' }
+          riches: { badge: '💎 CARTOGRAPHY', title: '💎 CARTOGRAPHY RUN — High-Value Planet Mapping' },
+          shadow: { badge: '🕶️ SHADOW', title: '🕶️ SHADOW RUN — Hybrid Smuggling & Backhaul Circuit' }
         };
 
         /* === ROUTE PLOTTER FORM === */
         syncPlotFormFields(t);
         /* === END ROUTE PLOTTER FORM === */
 
-        if (!activeType || !route || !hops.length) {
-          if (modeBadgeEl) modeBadgeEl.textContent = 'NONE';
+        if (!route || !hops.length) {
+          if (modeBadgeEl) modeBadgeEl.textContent = viewType === 'user' ? 'IN-GAME' : 'NONE';
           if (targetEl) targetEl.textContent = '—';
-          if (titleEl) titleEl.textContent = 'Active Route Plotter';
-          if (metaEl) metaEl.textContent = 'No active route loaded';
+          if (titleEl) titleEl.textContent = (modeInfo[viewType] && modeInfo[viewType].title) || 'Active Route Plotter';
+          if (metaEl) metaEl.textContent = 'No route loaded';
           if (bannerEl) {
-            bannerEl.textContent = 'No active route plotted. Ask Soleneth ("Plot a neutron route to Colonia", "Plot a 5-hop cargo trade route", or "Plot an exobiology survey route") or use the Settings Route Plotter.';
+            bannerEl.textContent = viewType === 'user'
+              ? 'No in-game route plotted in Galaxy Map.'
+              : 'No route plotted in this mode. Use Plan Route above or ask Soleneth.';
           }
           setHtmlIfChanged(theadEl, '');
-          setHtmlIfChanged(tbodyEl, '<tr><td colspan="5" class="empty-msg">No active route plotted yet.</td></tr>');
+          setHtmlIfChanged(tbodyEl, '<tr><td colspan="5" class="empty-msg">No route plotted yet.</td></tr>');
+          renderBookmarksSection();
           return;
         }
 
-        const info = modeInfo[activeType] || { badge: activeType.toUpperCase(), title: `${activeType.toUpperCase()} ROUTE` };
+        const info = modeInfo[viewType] || { badge: viewType.toUpperCase(), title: `${viewType.toUpperCase()} ROUTE` };
+        const matchInfo = viewType !== 'user' ? matchUserRouteToSpansh(route, curIdx, userRoute, false) : null;
         if (modeBadgeEl) modeBadgeEl.textContent = info.badge;
         if (targetEl) {
-          const nextLabel = curHop
+          let nextLabel = curHop
             ? `${curHop.system || ''}${curHop.station ? ` → ${curHop.station}` : (curHop.body ? ` • ${curHop.body}` : '')}`
             : 'Completed';
+          if (
+            curHop &&
+            matchInfo &&
+            !matchInfo.isDetour &&
+            matchInfo.matchedAbsIdx === curIdx &&
+            matchInfo.nextImmediateHop &&
+            String(matchInfo.nextImmediateHop.system || '').toLowerCase() !== String(curHop.system || '').toLowerCase()
+          ) {
+            nextLabel = `${curHop.system || ''} (via ${matchInfo.nextImmediateHop.system})`;
+          }
           targetEl.textContent = nextLabel;
         }
         if (titleEl) titleEl.textContent = info.title;
-        const remCount = Math.max(0, hops.length - curIdx);
-        if (metaEl) metaEl.textContent = `${remCount} of ${hops.length} hops remaining`;
+        let routeStats = computeRouteJumpStats(route, curIdx);
+        if (matchInfo) {
+          routeStats = adjustJumpStatsWithUserRoute(routeStats, route, curIdx, matchInfo);
+        }
+        if (metaEl) {
+          metaEl.textContent = routeStats.isMultiJump
+            ? `${routeStats.remJumps} / ${routeStats.totalJumps} jumps (${routeStats.remWaypoints} waypoints remaining)`
+            : `${routeStats.remJumps} of ${routeStats.totalJumps} jumps remaining`;
+        }
 
         if (bannerEl) {
-          if (activeType === 'neutron') {
+          if (viewType === 'user') {
             const remLy = route.remaining_ly != null ? `${Math.round(Number(route.remaining_ly)).toLocaleString()} LY remaining` : '';
             bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Destination'} (${route.total_jumps || hops.length} jumps${remLy ? ` • ${remLy}` : ''})`;
-          } else if (activeType === 'cargo') {
+          } else if (viewType === 'neutron') {
+            const remLy = route.remaining_ly != null ? `${Math.round(Number(route.remaining_ly)).toLocaleString()} LY remaining` : '';
+            bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Destination'} (${route.total_jumps || hops.length} jumps${remLy ? ` • ${remLy}` : ''})`;
+          } else if (viewType === 'cargo') {
             const estP = route.est_total_profit != null ? `Est. Total Profit: ${Number(route.est_total_profit).toLocaleString()} Cr` : 'Trade Loop';
             bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Destination'} • ${estP}`;
-          } else if (activeType === 'carrier') {
+          } else if (viewType === 'carrier') {
             const trit = Number(route.total_tritium_used || 0).toLocaleString();
             const rstops = Number(route.restock_stops || 0);
             bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Destination'} • Tritium Used: ${trit} t • Refuel Stops: ${rstops}`;
-          } else if (activeType === 'riches') {
+          } else if (viewType === 'riches') {
             const estR = formatCreditsShort(route.est_total_value || 0);
             bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Loop'} • Est. Scan/Map Value: ${estR}`;
+          } else if (viewType === 'shadow') {
+            const estS = route.est_total_profit_label ? `Est. Total Profit: ${route.est_total_profit_label}` : `${hops.length} Stops`;
+            bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Circuit'} • ${estS}`;
           } else {
             const estV = route.est_survey_value != null ? `Est. Survey Value: ${Number(route.est_survey_value).toLocaleString()} Cr` : 'Exobiology Survey';
             bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Destination'} • ${estV}`;
@@ -3848,42 +4481,49 @@
         }
 
         if (theadEl) {
-          if (activeType === 'neutron') {
+          if (viewType === 'user') {
+            setHtmlIfChanged(theadEl, '<tr><th>Status</th><th>System Name</th><th>Star Class</th><th>Jump Dist (LY)</th><th>Remaining (LY)</th></tr>');
+          } else if (viewType === 'neutron') {
             setHtmlIfChanged(theadEl, '<tr><th>Status</th><th>System Name</th><th>Star Type</th><th>Jump Dist (LY)</th><th>Remaining (LY)</th></tr>');
-          } else if (activeType === 'cargo') {
+          } else if (viewType === 'cargo') {
             setHtmlIfChanged(theadEl, '<tr><th>Status</th><th>System</th><th>Station / Settlement</th><th>Buy Manifest</th><th>Est. Profit</th></tr>');
-          } else if (activeType === 'carrier') {
+          } else if (viewType === 'carrier') {
             setHtmlIfChanged(theadEl, '<tr><th>Status</th><th>System</th><th>Jump Dist (LY)</th><th>Tritium / Refuel</th><th>Tank Remaining</th></tr>');
-          } else if (activeType === 'riches') {
+          } else if (viewType === 'riches') {
             setHtmlIfChanged(theadEl, '<tr><th>Status</th><th>System</th><th>Dist (LY)</th><th>Target Bodies</th><th>Est. Value</th></tr>');
+          } else if (viewType === 'shadow') {
+            setHtmlIfChanged(theadEl, '<tr><th>Status</th><th>System &amp; Station</th><th>Buy / Sell Action</th><th>Leg Type &amp; Risk</th><th>Est. Profit</th></tr>');
           } else {
             setHtmlIfChanged(theadEl, '<tr><th>Status</th><th>System</th><th>Planet / Body</th><th>Target Exobiology &amp; Est. Payout</th><th>Samples</th></tr>');
           }
         }
 
         if (tbodyEl) {
-          const tbodyHtml = hops.map((h, idx) => {
+          const rowsParts = [];
+          if (matchInfo && matchInfo.isDetour && viewType === activeType && matchInfo.subHops.length) {
+            rowsParts.push(`<tr class="plotter-row-current"><td>🧭 DETOUR</td><td colspan="2"><strong>In-Game Course → ${esc(matchInfo.destSystem || '')}</strong></td><td>${matchInfo.remUserJumps}j</td><td></td></tr>`);
+            rowsParts.push(renderBridgeSubRows(matchInfo.subHops, viewType));
+          }
+          hops.forEach((h, idx) => {
             const isPast = idx < curIdx || h.status === 'completed' || h.status === 'passed';
-            const isCur = idx === curIdx || h.status === 'current';
+            const isCur = !isPast && (idx === curIdx || h.status === 'current');
             const rowCls = isPast ? 'plotter-row-passed' : (isCur ? 'plotter-row-current' : '');
             const statusTag = isPast ? '✓ DONE' : (isCur ? '▶ CURRENT' : `#${idx + 1}`);
             const sysCell = `${esc(h.system || '')} <button type="button" class="plotter-copy-btn" data-copy-sys="${esc(h.system || '')}" title="Copy system name">Copy</button>`;
 
-            if (activeType === 'neutron') {
+            if (viewType === 'user' || viewType === 'neutron') {
               const starClass = String(h.star_class || '').trim();
               const starType = String(h.star_type || '').trim().toLowerCase();
               const isNeutron = Boolean(h.is_neutron) || starType === 'neutron' || starClass.toLowerCase().includes('neutron');
-              const isFuel = !isNeutron && Boolean(starClass) && ['K', 'G', 'B', 'F', 'O', 'A', 'M'].includes(starClass.charAt(0).toUpperCase());
+              const isFuel = !isNeutron && (Boolean(h.scoopable) || (Boolean(starClass) && ['K', 'G', 'B', 'F', 'O', 'A', 'M'].includes(starClass.charAt(0).toUpperCase())));
               const starLabel = starClass || (isNeutron ? 'Neutron' : (starType && starType !== 'other' ? starType : 'Unknown'));
               const badge = isNeutron
                 ? `<span class="sys-mini-tag" style="color:var(--cyan);">⚡ ${esc(starLabel)}</span>`
                 : (isFuel ? `<span class="sys-mini-tag bio">⛽ ${esc(starLabel)}</span>` : `<span>${esc(starLabel)}</span>`);
               const jDist = h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)}` : '—';
               const rDist = h.remaining_ly != null ? `${Number(h.remaining_ly).toFixed(1)}` : '—';
-              return `<tr class="${rowCls}"><td>${statusTag}</td><td>${sysCell}</td><td>${badge}</td><td>${jDist}</td><td>${rDist}</td></tr>`;
-            }
-
-            if (activeType === 'cargo') {
+              rowsParts.push(`<tr class="${rowCls}"><td>${statusTag}</td><td>${sysCell}</td><td>${badge}</td><td>${jDist}</td><td>${rDist}</td></tr>`);
+            } else if (viewType === 'cargo') {
               const facBadge = h.facility_type === 'settlement' ? '🏭' : '🛰️';
               const stnType = h.station_type_label || (h.facility_type === 'settlement' ? 'Settlement' : 'Starport');
               const padTxt = h.pad_size || 'M';
@@ -3893,38 +4533,56 @@
                 ? '<strong>SELL ALL (Final Destination)</strong>'
                 : esc(h.buy_manifest_text || '—');
               const profCell = Number(h.est_profit || 0) > 0 ? `${Number(h.est_profit).toLocaleString()} Cr` : '—';
-              return `<tr class="${rowCls}"><td>${statusTag}</td><td>${sysCell}</td><td>${stCell}</td><td>${manCell}</td><td>${profCell}</td></tr>`;
-            }
-
-            if (activeType === 'carrier') {
+              rowsParts.push(`<tr class="${rowCls}"><td>${statusTag}</td><td>${sysCell}</td><td>${stCell}</td><td>${manCell}</td><td>${profCell}</td></tr>`);
+            } else if (viewType === 'carrier') {
               const jDist = h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)}` : '—';
               const fuelUsed = `${Number(h.fuel_used || 0).toLocaleString()} t`;
               const refuelTag = h.restock_tritium ? ' <span class="sys-mini-tag bio">⛽ REFUEL</span>' : '';
               const icyTag = h.has_icy_ring ? ' <span class="sys-mini-tag">🧊 ICY</span>' : '';
               const tankTxt = h.fuel_in_tank != null ? `${Number(h.fuel_in_tank).toLocaleString()} t` : '—';
-              return `<tr class="${rowCls}"><td>${statusTag}</td><td>${sysCell}</td><td>${jDist}</td><td>${fuelUsed}${refuelTag}${icyTag}</td><td>${tankTxt}</td></tr>`;
-            }
-
-            if (activeType === 'riches') {
+              rowsParts.push(`<tr class="${rowCls}"><td>${statusTag}</td><td>${sysCell}</td><td>${jDist}</td><td>${fuelUsed}${refuelTag}${icyTag}</td><td>${tankTxt}</td></tr>`);
+            } else if (viewType === 'riches') {
               const jDist = h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)}` : '—';
               const bList = Array.isArray(h.bodies) ? h.bodies : [];
               const bTxt = bList.length
                 ? bList.map((b) => `${esc(b.short_name || b.name || '')} (${esc(b.subtype || '')}, ${formatCreditsShort(b.value || 0)})`).join('; ')
                 : 'Transit hop';
               const valTxt = Number(h.est_system_value || 0) > 0 ? formatCreditsShort(h.est_system_value) : '—';
-              return `<tr class="${rowCls}"><td>${statusTag}</td><td>${sysCell}</td><td>${jDist}</td><td>${bTxt}</td><td>${valTxt}</td></tr>`;
+              rowsParts.push(`<tr class="${rowCls}"><td>${statusTag}</td><td>${sysCell}</td><td>${jDist}</td><td>${bTxt}</td><td>${valTxt}</td></tr>`);
+            } else if (viewType === 'shadow') {
+              const padTxt = h.pad_size || 'M';
+              const distTxt = h.distance_ls != null ? ` · ${Math.round(Number(h.distance_ls)).toLocaleString()} Ls` : '';
+              const sysStnCell = `<div>${sysCell}</div><div style="font-size:0.68rem;color:var(--text-dim);">🛰️ <strong>${esc(h.station || '—')}</strong> · Pad ${esc(padTxt)}${esc(distTxt)}</div>`;
+              const hints = [h.sell_hint, h.buy_hint].filter(Boolean).map(esc).join('<br>');
+              const destTxt = h.destination_system
+                ? `<div style="font-size:0.68rem;color:var(--text-dim);">→ ${esc(h.destination_system)}${h.destination_station ? ` (${esc(h.destination_station)})` : ''}</div>`
+                : '';
+              const actionCell = `${hints || '—'}${destTxt}`;
+              const legBadge = h.is_final_destination
+                ? '<span class="pir-tier-pill pir-risk-low">🏁 FINAL SELL</span>'
+                : (h.leg_type === 'illegal'
+                  ? '<span class="pir-tier-pill pir-risk-high">🔴 SMUGGLE</span>'
+                  : '<span class="pir-tier-pill pir-risk-low">🟢 LEGAL BACKHAUL</span>');
+              const secTxt = h.drop_security || h.risk_level || '';
+              const riskCell = `${legBadge}${secTxt ? `<div style="font-size:0.66rem;color:var(--text-dim);margin-top:2px;">${esc(secTxt)}</div>` : ''}`;
+              const profCell = esc(h.est_profit_label || '—');
+              rowsParts.push(`<tr class="${rowCls}"><td>${statusTag}</td><td>${sysStnCell}</td><td>${actionCell}</td><td>${riskCell}</td><td>${profCell}</td></tr>`);
+            } else {
+              const ffBadge = h.first_footfall_bonus ? '<span class="sys-mini-tag bio">★ 5x FF</span> ' : '';
+              const bodyCell = `${ffBadge}${esc(h.body || '—')}`;
+              const targets = Array.isArray(h.targets) ? h.targets : [];
+              const tgtCell = targets.length
+                ? targets.map((tg) => `${esc(tg.species || '')} (${tg.value != null ? `${(Number(tg.value) / 1e6).toFixed(1)}M` : '—'})`).join(', ')
+                : '—';
+              const smpCell = `${Number(h.samples_done || 0)} / ${Number(h.samples_required || 3)}`;
+              rowsParts.push(`<tr class="${rowCls}"><td>${statusTag}</td><td>${sysCell}</td><td>${bodyCell}</td><td>${tgtCell}</td><td>${smpCell}</td></tr>`);
             }
 
-            const ffBadge = h.first_footfall_bonus ? '<span class="sys-mini-tag bio">★ 5x FF</span> ' : '';
-            const bodyCell = `${ffBadge}${esc(h.body || '—')}`;
-            const targets = Array.isArray(h.targets) ? h.targets : [];
-            const tgtCell = targets.length
-              ? targets.map((tg) => `${esc(tg.species || '')} (${tg.value != null ? `${(Number(tg.value) / 1e6).toFixed(1)}M` : '—'})`).join(', ')
-              : '—';
-            const smpCell = `${Number(h.samples_done || 0)} / ${Number(h.samples_required || 3)}`;
-            return `<tr class="${rowCls}"><td>${statusTag}</td><td>${sysCell}</td><td>${bodyCell}</td><td>${tgtCell}</td><td>${smpCell}</td></tr>`;
-          }).join('');
-          setHtmlIfChanged(tbodyEl, tbodyHtml);
+            if (matchInfo && !matchInfo.isDetour && matchInfo.matchedAbsIdx === idx && matchInfo.subHops.length) {
+              rowsParts.push(renderBridgeSubRows(matchInfo.subHops, viewType));
+            }
+          });
+          setHtmlIfChanged(tbodyEl, rowsParts.join(''));
         }
         renderBookmarksSection();
       }
@@ -4197,7 +4855,7 @@
             { module: 'Mine Launcher', mod: 'High Capacity / Rapid Fire / Lightweight', maxGrade: 5 },
             { module: 'Sensors', mod: 'Lightweight / Long Range / Wide Angle', maxGrade: 5 },
             { module: 'Detailed Surface Scanner', mod: 'Expanded Probe Radius', maxGrade: 5 },
-            { module: 'Kill Warrant / Manifest / Wake Scanners', mod: 'Fast / Long Range / Wide Angle', maxGrade: 5 },
+            { module: 'Manifest / Wake Scanners', mod: 'Fast / Long Range / Wide Angle', maxGrade: 5 },
             { module: 'Missile Rack & Torpedo Pylon', mod: 'High Capacity / Lightweight', maxGrade: 3 }
           ]
         },
@@ -5231,6 +5889,17 @@
 
         const bgsSysEl = document.getElementById('bgsSystemName');
         if (bgsSysEl) bgsSysEl.textContent = bgs.star_system || t.star_system || '—';
+        const bgsSecBadge = document.getElementById('bgsSecurityBadge');
+        if (bgsSecBadge) {
+          const bgsSec = (t && (t.system_security || (t.system_intel && t.system_intel.system_info && t.system_intel.system_info.security))) || '';
+          if (isCriminalOrUnpolicedSecurity(bgsSec)) {
+            bgsSecBadge.textContent = `⚠ ${bgsSec}`;
+            bgsSecBadge.classList.remove('hidden');
+          } else {
+            bgsSecBadge.textContent = '';
+            bgsSecBadge.classList.add('hidden');
+          }
+        }
 
         const tickPill = document.getElementById('bgsTickPill');
         if (tickPill) {
@@ -5320,7 +5989,357 @@
         else if (activeTab === 'construction') renderConstructionTab(t);
         else if (activeTab === 'bgs_pp') renderBgsPowerplayTab(t);
         else if (activeTab === 'career') renderCareerTab(t);
+        else if (activeTab === 'piracy') renderPiracyTab(t);
       }
+
+      /* === PIRACY TAB === */
+      let piracyOverviewRequested = false;
+      let piracyOverviewCache = null;
+      let piracyTierFilter = 'all';
+      let piracyCrimSecFilter = 'all';
+      let piracyPlannedCorridors = [];
+      let piracyPlannedShadowRun = null;
+      let piracyActiveRun = null;
+
+      function requestPiracyOverview() {
+        piracyOverviewRequested = true;
+        postAction('extension_action', { ext_action: 'piracy_get_overview', data: {} });
+      }
+
+      function updatePiracyRefBadge(refSys) {
+        const clean = String(refSys || '').trim();
+        if (!clean || clean === 'Unknown') return;
+        const b1 = document.getElementById('piracyRefSysBadge');
+        if (b1) b1.textContent = `Ref: ${clean}`;
+        const b2 = document.getElementById('piracyFindersRefPill');
+        if (b2) b2.textContent = `Ref: ${clean}`;
+      }
+
+      function renderPiracyActiveRun(runState) {
+        if (runState !== undefined) piracyActiveRun = runState || null;
+        const bar = document.getElementById('piracyActiveRunBar');
+        if (!bar) return;
+        const run = piracyActiveRun;
+        if (!run || !run.active) {
+          bar.classList.add('hidden');
+          setHtmlIfChanged(bar, '');
+          return;
+        }
+        bar.classList.remove('hidden');
+        const leg = run.current_leg || null;
+        const runTitle = run.run_type === 'shadow_run' ? 'Shadow Run' : 'Smuggling Run';
+        const isDone = Boolean(run.completed || !leg);
+        const hopNum = leg ? Number(leg.hop_index || 1) : Number(run.total_hops || 1);
+        const stopNum = leg ? Number(leg.stop_index || 1) : Number(run.total_stops || 1);
+        const targetSys = leg ? String(leg.system || '') : '';
+        const actionHtml = isDone
+          ? `<strong>Circuit Complete (${Number(run.total_hops || 0)} Hops)</strong> <span style="color:var(--text-dim);">— Continue (+5 Hops) or Clear.</span>`
+          : `<span class="pir-tier-pill ${leg.action === 'buy' ? 'pir-tier-high' : 'pir-verified-badge'}">${esc(String(leg.action || '').toUpperCase())}</span>
+             <strong>${esc(leg.station || '')} • ${esc(leg.system || '')}</strong>
+             <span style="font-size:0.72rem;color:var(--text-dim);">(${esc(leg.cargo_hint || '')}${leg.drop_security ? ` • ${esc(leg.drop_security)}` : ''})</span>`;
+
+        setHtmlIfChanged(bar, `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="pir-tier-pill pir-tier-high">${esc(runTitle)}</span>
+              <span class="sys-source-pill">Hop ${hopNum}/${Number(run.total_hops || 1)} • Leg ${stopNum}/${Number(run.total_stops || 1)}</span>
+              ${run.total_est_profit_label ? `<span style="font-size:0.71rem;color:var(--tone-emerald-text);font-weight:700;">${esc(run.total_est_profit_label)}</span>` : ''}
+            </span>
+            <span style="display:inline-flex;gap:5px;flex-wrap:wrap;">
+              ${targetSys ? `<button type="button" class="plotter-btn" data-pir-copy="${esc(targetSys)}">Copy System</button>` : ''}
+              ${!isDone ? `<button type="button" class="plotter-btn" id="btnPirActiveNext">Next</button>` : ''}
+              <button type="button" class="plotter-btn amber" id="btnPirActiveContinue">Continue (+5 Hops)</button>
+              <button type="button" class="plotter-btn danger" id="btnPirActiveClear">Clear</button>
+            </span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.76rem;">
+            ${actionHtml}
+          </div>
+        `);
+      }
+
+      function renderPiracyCatalog(tierFilter) {
+        const body = document.getElementById('piracyCatalogBody');
+        if (!body) return;
+        const cat = Array.isArray(piracyOverviewCache && piracyOverviewCache.catalog) ? piracyOverviewCache.catalog : [];
+        const tf = String(tierFilter || piracyTierFilter || 'all').toLowerCase();
+        const rows = cat.filter((c) => tf === 'all' || String(c.return_tier || '').toLowerCase() === tf);
+        if (!rows.length) {
+          setHtmlIfChanged(body, '<div class="empty-msg">Click Refresh Underworld to load contraband reference.</div>');
+          return;
+        }
+        setHtmlIfChanged(body, rows.map((c) => {
+          const tier = String(c.return_tier || 'low').toLowerCase();
+          return `
+            <div class="pir-row" style="margin-bottom:5px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <strong>${esc(c.name || '')} <span style="font-weight:400;color:var(--text-dim);font-size:0.68rem;">(${esc(c.category || '')})</span></strong>
+                <span class="pir-tier-pill pir-tier-${esc(tier)}">${esc(tier)}</span>
+              </div>
+              <div style="font-size:0.7rem;color:var(--text-dim);">${esc(c.notes || '')}</div>
+            </div>`;
+        }).join(''));
+      }
+
+      function renderPiracyTab(t) {
+        if (t && t.active_smuggling_run) {
+          renderPiracyActiveRun(t.active_smuggling_run);
+        }
+        const ov = piracyOverviewCache;
+        if (!ov) {
+          if (!piracyOverviewRequested) requestPiracyOverview();
+          return;
+        }
+        if (ov.active_smuggling_run !== undefined && !(t && t.active_smuggling_run)) {
+          renderPiracyActiveRun(ov.active_smuggling_run);
+        }
+        const ctx = ov.context || {};
+        const cb = ov.contraband || {};
+        updatePiracyRefBadge(ctx.system_name || '');
+        const shipStrip = document.getElementById('piracyShipStrip');
+        if (shipStrip) {
+          shipStrip.textContent = `PAD ${ctx.min_pad || 'M'} • ${Number(ctx.jump_range_ly || 0).toFixed(1)} LY • ${Number(ctx.cargo_count || 0)}/${Number(ctx.cargo_capacity || 0)}t`;
+        }
+        const padSel = document.getElementById('inpPirPad');
+        if (padSel && !padSel.dataset.userEdited && ctx.min_pad) padSel.value = ctx.min_pad;
+        const rngInp = document.getElementById('inpPirRange');
+        if (rngInp && !rngInp.dataset.userEdited && ctx.jump_range_ly > 0) rngInp.value = Number(ctx.jump_range_ly).toFixed(1);
+
+        const holdEl = document.getElementById('piracyHoldBody');
+        if (holdEl) {
+          const held = Array.isArray(cb.hold_flagged) ? cb.hold_flagged : [];
+          if (!held.length) {
+            setHtmlIfChanged(holdEl, `<div class="empty-msg">No stolen or contraband cargo flagged in hold (${Number(cb.total_hold_tons || 0)}t aboard).</div>`);
+          } else {
+            setHtmlIfChanged(holdEl, held.map((h) => `
+              <div class="pir-row" style="margin-bottom:5px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <strong>${esc(h.name)} × ${h.count}t ${h.is_stolen ? '<span style="color:var(--tone-crimson-text);">(STOLEN)</span>' : ''}</strong>
+                  <span class="pir-tier-pill pir-tier-${esc(h.return_tier || 'medium')}">${esc(h.return_tier || 'medium')}</span>
+                </div>
+                <div style="font-size:0.69rem;color:var(--text-dim);">${esc(h.category || '')}</div>
+              </div>`).join(''));
+          }
+        }
+
+        const mktEl = document.getElementById('piracyMarketBody');
+        if (mktEl) {
+          const soldHere = Array.isArray(cb.contraband_sold_here) ? cb.contraband_sold_here : [];
+          const meta = cb.market_meta || {};
+          if (!soldHere.length) {
+            setHtmlIfChanged(mktEl, `<div class="empty-msg">No IllegalElsewhere stock in active Market.json (${esc(meta.station_name || 'Not Docked')}).</div>`);
+          } else {
+            setHtmlIfChanged(mktEl, soldHere.map((m) => `
+              <div class="pir-row" style="margin-bottom:5px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <strong>${esc(m.name)}</strong>
+                  <span class="pir-tier-pill pir-tier-${esc(m.return_tier || 'low')}">${esc(m.return_tier || 'low')}</span>
+                </div>
+                <div style="font-size:0.69rem;color:var(--text-dim);">Buy ${Number(m.buy_price || 0).toLocaleString()} Cr (Mean ${Number(m.mean_price || 0).toLocaleString()} Cr) • Stock ${Number(m.stock || 0).toLocaleString()}t</div>
+              </div>`).join(''));
+          }
+        }
+
+        const lp = ov.local_places || {};
+        const cleanerEl = document.getElementById('piracyCleanerBody');
+        if (cleanerEl && !cleanerEl.dataset.spanshLoaded && Array.isArray(lp.record_cleaners) && lp.record_cleaners.length) {
+          renderPiracyFinderResult('cleaners', { stations: lp.record_cleaners }, false);
+        }
+        renderPiracyCatalog(piracyTierFilter);
+      }
+
+      const _piracyBusyTimers = {};
+      function setPiracyButtonBusy(btnId, busy, busyLabel) {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        if (_piracyBusyTimers[btnId]) {
+          clearTimeout(_piracyBusyTimers[btnId]);
+          delete _piracyBusyTimers[btnId];
+        }
+        if (busy) {
+          if (!btn.dataset.origText) btn.dataset.origText = btn.textContent;
+          btn.disabled = true;
+          if (busyLabel) btn.textContent = busyLabel;
+          _piracyBusyTimers[btnId] = setTimeout(() => {
+            btn.disabled = false;
+            if (btn.dataset.origText) btn.textContent = btn.dataset.origText;
+            delete _piracyBusyTimers[btnId];
+          }, 15000);
+        } else {
+          btn.disabled = false;
+          if (btn.dataset.origText) btn.textContent = btn.dataset.origText;
+        }
+      }
+
+      function renderPiracyAlertBanner(res) {
+        if (!res) return '';
+        if (res.error) {
+          return `<div class="empty-msg" style="color:var(--tone-crimson-text);margin-bottom:6px;">${esc(res.error)}</div>`;
+        }
+        if (res.warning) {
+          return `<div class="empty-msg" style="color:var(--tone-amber-text);margin-bottom:6px;">${esc(res.warning)}</div>`;
+        }
+        if (res.ok === false && res.message) {
+          return `<div class="empty-msg" style="color:var(--tone-crimson-text);margin-bottom:6px;">${esc(res.message)}</div>`;
+        }
+        return '';
+      }
+
+      function renderPiracyCorridorsResult(res) {
+        setPiracyButtonBusy('btnPirPlanCorridors', false);
+        const body = document.getElementById('piracyCorridorBody');
+        if (!body) return;
+        if (res && res.reference_system) updatePiracyRefBadge(res.reference_system);
+        const banner = renderPiracyAlertBanner(res);
+        const rows = Array.isArray(res && res.corridors) ? res.corridors : [];
+        piracyPlannedCorridors = rows;
+        if (!rows.length) {
+          body.innerHTML = banner || `<div class="empty-msg">${esc((res && res.message) || 'No 2-leg corridors found in range.')}</div>`;
+          return;
+        }
+        body.innerHTML = banner + rows.map((c, idx) => {
+          const rc = c.recommended_cargo || {};
+          const cargoLine = rc.name
+            ? `Buy ${rc.name} • ${Number(rc.buy_price || 0).toLocaleString()} Cr${rc.stock ? ` • Stock ${Number(rc.stock).toLocaleString()}t` : ''} • ${c.prohibited_confirmed ? 'Prohibited Confirmed' : 'Verify prohibition'}`
+            : 'Verify market stock & prohibition';
+          const riskCls = c.risk_level === 'high' ? 'pir-risk-high' : (c.risk_level === 'low' ? 'pir-risk-low' : 'pir-risk-medium');
+          const secShort = c.drop_security || 'Unknown';
+          return `
+            <div class="pir-row" style="margin-bottom:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>${esc(c.source_system)} (${esc(c.source_station)}) → ${esc(c.drop_system)} (${esc(c.drop_station)})</strong>
+                <span style="display:inline-flex;gap:5px;flex-wrap:wrap;">
+                  <span class="pir-tier-pill ${riskCls}">${esc(secShort)} • ${esc(c.drop_station_type || 'Station')}</span>
+                  ${c.verified_45 ? '<span class="pir-verified-badge">4.5 Verified</span>' : '<span class="sys-source-pill">Pre-4.5</span>'}
+                  <span class="sys-source-pill">${c.total_jumps} jump(s) • ${c.total_ly} LY</span>
+                </span>
+              </div>
+              <div style="font-size:0.72rem;color:var(--tone-amber-text);">${esc(cargoLine)}</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:0.7rem;color:var(--text-dim);">
+                  <strong style="color:var(--tone-emerald-text);">${esc(c.est_profit_label || '')}</strong> •
+                  Drop Pad ${esc(c.drop_pad || 'M')} • ${c.drop_distance_ls !== null && c.drop_distance_ls !== undefined ? `${c.drop_distance_ls} ls` : '—'}
+                </span>
+                <span style="display:inline-flex;gap:6px;">
+                  <button type="button" class="plotter-btn" data-pir-copy="${esc(c.source_system)}">Copy Source</button>
+                  <button type="button" class="plotter-btn" data-pir-copy="${esc(c.drop_system)}">Copy Drop</button>
+                  <button type="button" class="plotter-btn amber" data-pir-plot="${esc(c.source_system)}">Plot Source</button>
+                  <button type="button" class="plotter-btn amber" data-pir-plot="${esc(c.drop_system)}">Plot Drop</button>
+                </span>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      function renderPiracyShadowResult(res) {
+        setPiracyButtonBusy('btnPirPlanShadow', false);
+        const sumEl = document.getElementById('piracyShadowSummary');
+        const body = document.getElementById('piracyShadowBody');
+        const startBtn = document.getElementById('btnPirStartShadow');
+        if (!sumEl || !body) return;
+        if (res && res.reference_system) updatePiracyRefBadge(res.reference_system);
+        const hops = Array.isArray(res && res.hops) ? res.hops : [];
+        if (!res || !res.success || res.ok === false || !hops.length) {
+          piracyPlannedShadowRun = null;
+          if (startBtn) startBtn.classList.add('hidden');
+          sumEl.innerHTML = `<span style="color:var(--tone-crimson-text);">${esc((res && (res.error || res.warning || res.message)) || 'Unable to plan Shadow Run.')}</span>`;
+          body.innerHTML = '';
+          return;
+        }
+        piracyPlannedShadowRun = res;
+        if (startBtn) startBtn.classList.remove('hidden');
+        const warnLine = res.warning ? `<div style="font-size:0.7rem;color:var(--tone-amber-text);margin-top:4px;">${esc(res.warning)}</div>` : '';
+        sumEl.innerHTML = `
+          <strong>${Number(res.total_hops || hops.length)} Hops (${Number(res.total_stops || hops.length * 2)} Stops)</strong> •
+          ${Number(res.total_ly || 0).toFixed(1)} LY Total •
+          <strong style="color:var(--tone-emerald-text);">${esc(res.total_est_profit_label || '')}</strong>${warnLine}`;
+        body.innerHTML = hops.map((h, idx) => {
+          const rc = h.recommended_cargo || {};
+          const riskCls = h.risk_level === 'high' ? 'pir-risk-high' : (h.risk_level === 'low' ? 'pir-risk-low' : 'pir-risk-medium');
+          const nextH = hops[idx + 1] || null;
+          const bh = h.legal_backhaul && h.legal_backhaul.name ? h.legal_backhaul : null;
+          const bhRow = (bh && nextH)
+            ? `<div style="font-size:0.69rem;color:var(--tone-emerald-text);margin-top:2px;">↳ Legal Backhaul: Buy ${esc(bh.name)} → ${esc(nextH.source_system)} (${esc(nextH.source_station)}) • ${esc(bh.est_profit_label || '')}</div>`
+            : '';
+          return `
+            <div class="pir-row" style="margin-bottom:5px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong>Hop ${Number(h.hop_index || 1)}: ${esc(h.source_system)} (${esc(h.source_station)}) → ${esc(h.drop_system)} (${esc(h.drop_station)})</strong>
+                <span style="display:inline-flex;gap:4px;flex-wrap:wrap;">
+                  <span class="pir-tier-pill ${riskCls}">${esc(h.drop_security || 'Lawful')} • ${esc(h.risk_level || 'medium')} risk</span>
+                  <span class="sys-source-pill">${h.leg_ly} LY</span>
+                </span>
+              </div>
+              <div style="font-size:0.7rem;color:var(--text-dim);">
+                Buy ${esc(rc.name || 'Contraband')} (${h.prohibited_confirmed ? 'Prohibited Confirmed' : 'Verify prohibition'}) •
+                <span style="color:var(--tone-emerald-text);">${esc(h.est_profit_label || '')}</span>
+              </div>
+              ${bhRow}
+            </div>`;
+        }).join('');
+      }
+
+      function renderPiracyFinderResult(mode, res, markSpansh) {
+        setPiracyButtonBusy(
+          mode === 'criminal_systems' ? 'btnPirFindCrimSys' : (mode === 'black_markets' ? 'btnPirFindBlackMarkets' : 'btnPirFindCleaners'),
+          false
+        );
+        if (res && res.reference_system) updatePiracyRefBadge(res.reference_system);
+        const banner = renderPiracyAlertBanner(res);
+        if (mode === 'criminal_systems') {
+          const body = document.getElementById('piracyCrimSysBody');
+          if (!body) return;
+          const list = Array.isArray(res && res.systems) ? res.systems : [];
+          if (!list.length) {
+            body.innerHTML = banner || '<div class="empty-msg">No Criminal systems found in radius.</div>';
+            return;
+          }
+          body.innerHTML = banner + list.map((s) => `
+            <div class="pir-row" style="margin-bottom:5px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>${esc(s.name)}</strong>
+                <span style="display:inline-flex;gap:5px;">
+                  <span class="${s.security_tier === 'high' ? 'pir-pfb-badge' : 'sys-source-pill'}">${esc(s.security)}</span>
+                  <button type="button" class="plotter-btn" data-pir-copy="${esc(s.name)}">Copy</button>
+                  <button type="button" class="plotter-btn amber" data-pir-plot="${esc(s.name)}">Plot Course</button>
+                </span>
+              </div>
+              <div style="font-size:0.7rem;color:var(--text-dim);">${s.distance_ly !== null && s.distance_ly !== undefined ? `${s.distance_ly} LY • ` : ''}${esc(s.enforcer_risk || '')}</div>
+            </div>`).join('');
+          return;
+        }
+        const body = document.getElementById(mode === 'black_markets' ? 'piracyBlackMktBody' : 'piracyCleanerBody');
+        if (!body) return;
+        if (markSpansh) body.dataset.spanshLoaded = '1';
+        const stns = Array.isArray(res && res.stations) ? res.stations : [];
+        if (!stns.length) {
+          body.innerHTML = banner || '<div class="empty-msg">No matching stations found.</div>';
+          return;
+        }
+        body.innerHTML = banner + stns.map((st) => {
+          const statusBadge = mode === 'cleaners'
+            ? `<span class="pir-tier-pill ${st.cleaner_status === 'candidate' ? 'pir-candidate-badge' : 'pir-confirmed-badge'}">${esc(st.cleaner_status_label || (st.cleaner_status === 'candidate' ? 'Candidate Cleaner' : 'Confirmed Cleaner'))}</span>`
+            : '';
+          const pfbBadge = st.clears_pfb
+            ? `<span class="pir-pfb-badge" title="High Criminal systems clear Pilots' Federation Bounties (PFBs)">High Criminal — Clears Pilots' Fed Bounties (PFBs)</span>`
+            : '';
+          return `
+            <div class="pir-row" style="margin-bottom:5px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>${esc(st.name)} • ${esc(st.system)} <span style="font-weight:400;color:var(--text-dim);font-size:0.68rem;">(${esc(st.type || 'Station')})</span></strong>
+                <span style="display:inline-flex;gap:5px;flex-wrap:wrap;">
+                  ${statusBadge}
+                  ${pfbBadge}
+                  ${st.verified_45 ? '<span class="pir-verified-badge">4.5 Verified</span>' : '<span class="sys-source-pill">Pre-4.5</span>'}
+                  <button type="button" class="plotter-btn" data-pir-copy="${esc(st.system)}">Copy</button>
+                  <button type="button" class="plotter-btn amber" data-pir-plot="${esc(st.system)}">Plot Course</button>
+                </span>
+              </div>
+              <div style="font-size:0.7rem;color:var(--text-dim);">${st.distance_ly !== null && st.distance_ly !== undefined ? `${st.distance_ly} LY` : 'Local Cache'} • ${st.distance_ls !== null && st.distance_ls !== undefined ? `${st.distance_ls} ls` : '—'} • Pad ${esc(st.max_pad || 'M')} • ${esc(st.security_badge || st.system_security || st.source || '')}</div>
+            </div>`;
+        }).join('');
+      }
+      /* === END PIRACY TAB === */
 
       function applyPanelTheme(rawTheme) {
         const clean = String(rawTheme || '').trim().toLowerCase();
@@ -5422,6 +6441,28 @@
         setToggleButtonState('btnHardpoints', hpOut, 'Retract Hardpoints', 'Deploy Hardpoints', 'retract hardpoints', 'deploy hardpoints');
         setToggleButtonState('btnFlightAssist', faOff, 'Flight Assist: OFF', 'Flight Assist');
         setToggleButtonState('btnSilent', silentOn, 'Silent Running', 'Silent Running');
+        const setCapBtnState = (btnId, pillId, capVal) => {
+          const b = document.getElementById(btnId);
+          const p = document.getElementById(pillId);
+          if (!b || !p) return;
+          if (typeof capVal !== 'boolean') {
+            b.classList.remove('is-unfitted', 'is-fitted');
+            p.textContent = '—';
+            return;
+          }
+          b.classList.toggle('is-unfitted', !capVal);
+          b.classList.toggle('is-fitted', capVal);
+          p.textContent = capVal ? 'FITTED' : 'NO MOD';
+        };
+        const neutCap = (typeof t.has_scan_neutraliser === 'boolean' || typeof t.has_manifest_scan_neutraliser === 'boolean')
+          ? Boolean(t.has_scan_neutraliser || t.has_manifest_scan_neutraliser)
+          : null;
+        setCapBtnState('btnBlockScan', 'pillBlockScan', neutCap);
+        setCapBtnState('btnSmugHeatsink', 'pillSmugHeatsink', typeof t.has_heatsink === 'boolean' ? t.has_heatsink : null);
+        setCapBtnState('btnHeatsink', 'pillHeatsink', typeof t.has_heatsink === 'boolean' ? t.has_heatsink : null);
+        setCapBtnState('btnShieldCell', 'pillShieldCell', typeof t.has_shield_cell === 'boolean' ? t.has_shield_cell : null);
+        setCapBtnState('btnChaff', 'pillChaff', typeof t.has_chaff === 'boolean' ? t.has_chaff : null);
+        setCapBtnState('btnDeployFighter', 'pillDeployFighter', typeof t.has_fighter_bay === 'boolean' ? t.has_fighter_bay : null);
 
         document.getElementById('valRouteDest').textContent = t.route_destination || t.destination_name || t.next_star_system || '—';
         document.getElementById('valRouteJumps').textContent = t.route_jumps !== undefined && t.route_jumps !== null ? String(t.route_jumps) : '—';
@@ -5430,9 +6471,11 @@
         document.getElementById('valCargo').textContent = (cCount !== null && cCap !== null)
           ? `${cCount} / ${cCap} t`
           : (cCount !== null ? `${cCount} t` : '—');
-        document.getElementById('valJumpRange').textContent = typeof t.max_jump_range === 'number'
-          ? `${t.max_jump_range.toFixed(1)} ly`
-          : '—';
+        const curJrVal = typeof t.current_jump_range === 'number' && t.current_jump_range > 0 ? t.current_jump_range : 0;
+        const maxJrVal = typeof t.max_jump_range === 'number' && t.max_jump_range > 0 ? t.max_jump_range : 0;
+        document.getElementById('valJumpRange').textContent = curJrVal > 0 && maxJrVal > 0 && Math.abs(maxJrVal - curJrVal) >= 0.05
+          ? `${curJrVal.toFixed(2)} ly (Max ${maxJrVal.toFixed(1)})`
+          : (curJrVal > 0 ? `${curJrVal.toFixed(2)} ly` : (maxJrVal > 0 ? `${maxJrVal.toFixed(1)} ly` : '—'));
 
         const unsold = t.unsold_data || {};
         const unsoldTotal = Number(unsold.unsold_total_cr ?? ((Number(unsold.unsold_exobio_cr || 0)) + (Number(unsold.unsold_carto_cr || 0))));
@@ -5461,7 +6504,144 @@
         if (chkAuto) chkAuto.checked = Boolean(autoSwitchEnabled);
 
         evaluateAutoTabSwitch(t, f);
+        if ('active_smuggling_run' in t) {
+          renderPiracyActiveRun(t.active_smuggling_run);
+        }
         renderActiveSecondaryTab();
+      }
+
+      function computeRouteJumpStats(route, curIdx) {
+        const hops = (route && Array.isArray(route.hops)) ? route.hops : [];
+        if (!hops.length) {
+          return { remJumps: 0, totalJumps: 0, remWaypoints: 0, totalWaypoints: 0, isMultiJump: false };
+        }
+        const first = hops[0] || {};
+        const hasOriginRow = Number(first.jumps_to_next) === 0
+          || (Number(first.distance_ly || 0) === 0 && (first.status === 'completed' || first.status === 'passed'));
+        const totalWaypoints = hasOriginRow ? Math.max(0, hops.length - 1) : hops.length;
+        const effIdx = curIdx >= 0 ? Math.max(curIdx, hasOriginRow ? 1 : 0) : hops.length;
+        const remWaypoints = curIdx >= 0 ? Math.max(0, hops.length - effIdx) : 0;
+        const isMultiJump = hops.some((h) => h && Number(h.jumps_to_next || 0) > 0);
+        if (isMultiJump) {
+          const sumJumps = hops.reduce((acc, h) => acc + Math.max(0, Number((h && h.jumps_to_next) || 0)), 0);
+          const totalJumps = Math.max(sumJumps, Number((route && route.total_jumps) || 0));
+          const remJumps = curIdx >= 0
+            ? hops.slice(Math.max(0, curIdx)).reduce((acc, h) => acc + Math.max(0, Number((h && h.jumps_to_next) || 0)), 0)
+            : 0;
+          return { remJumps, totalJumps, remWaypoints, totalWaypoints, isMultiJump: true };
+        }
+        const totalJumps = Math.max(totalWaypoints, Number((route && route.total_jumps) || 0) || totalWaypoints);
+        const remJumps = remWaypoints;
+        return { remJumps, totalJumps, remWaypoints, totalWaypoints, isMultiJump: false };
+      }
+
+      function matchUserRouteToSpansh(route, curIdx, userRoute, remainingOnly = false) {
+        if (!userRoute || !Array.isArray(userRoute.hops) || !userRoute.hops.length) return null;
+        const userHops = userRoute.hops;
+        const userCurIdx = Math.max(0, Number(userRoute.current_hop_index || 0));
+        const remUserJumps = Math.max(0, userHops.length - userCurIdx);
+        if (remUserJumps <= 0) return null;
+        const userDest = String(userRoute.destination_system || (userHops[userHops.length - 1] && userHops[userHops.length - 1].system) || '').trim();
+        const userDestLow = userDest.toLowerCase();
+        const routeHops = (route && Array.isArray(route.hops)) ? route.hops : [];
+        let matchedAbsIdx = -1;
+        const startSearch = Math.max(0, curIdx);
+        for (let i = startSearch; i < routeHops.length; i++) {
+          const h = routeHops[i];
+          if (String((h && h.system) || '').trim().toLowerCase() === userDestLow && userDestLow) {
+            matchedAbsIdx = i;
+            break;
+          }
+        }
+        if (matchedAbsIdx >= 0) {
+          let subHops = [];
+          for (let i = 0; i < userHops.length; i++) {
+            const uh = userHops[i];
+            if (i === userHops.length - 1 && String((uh && uh.system) || '').trim().toLowerCase() === userDestLow) {
+              continue;
+            }
+            const status = i < userCurIdx ? 'completed' : (i === userCurIdx ? 'current' : 'pending');
+            subHops.push({ hop: uh, idx: i, status });
+          }
+          if (remainingOnly) {
+            subHops = subHops.filter((item) => item.idx >= userCurIdx);
+          }
+          return {
+            matchedAbsIdx,
+            subHops,
+            remUserJumps,
+            totalUserJumps: userHops.length,
+            nextImmediateHop: userHops[userCurIdx] || null,
+            isDetour: false,
+            destSystem: userDest,
+          };
+        }
+        let detourHops = userHops.map((uh, i) => ({
+          hop: uh,
+          idx: i,
+          status: i < userCurIdx ? 'completed' : (i === userCurIdx ? 'current' : 'pending'),
+        }));
+        if (remainingOnly) {
+          detourHops = detourHops.filter((item) => item.idx >= userCurIdx);
+        }
+        return {
+          matchedAbsIdx: -1,
+          subHops: detourHops,
+          remUserJumps,
+          totalUserJumps: userHops.length,
+          nextImmediateHop: userHops[userCurIdx] || null,
+          isDetour: true,
+          destSystem: userDest,
+        };
+      }
+
+      function adjustJumpStatsWithUserRoute(stats, route, curIdx, matchInfo) {
+        if (!matchInfo || matchInfo.isDetour || matchInfo.matchedAbsIdx !== curIdx || !route || !Array.isArray(route.hops)) {
+          return stats;
+        }
+        const hop = route.hops[curIdx];
+        const estLeg = Math.max(1, Number((hop && hop.jumps_to_next) || 1));
+        const delta = matchInfo.totalUserJumps - estLeg;
+        const remJumps = Math.max(0, stats.remJumps - estLeg + matchInfo.remUserJumps);
+        const totalJumps = Math.max(remJumps, stats.totalJumps + delta);
+        return { ...stats, remJumps, totalJumps };
+      }
+
+      function renderBridgeSubRows(subHops, viewType) {
+        if (!subHops || !subHops.length) return '';
+        return subHops.map((item) => {
+          const uh = item.hop || {};
+          const subCls = item.status === 'completed' ? 'plotter-row-passed' : (item.status === 'current' ? 'plotter-row-current' : '');
+          const subStatus = item.status === 'completed' ? '↳ ✓' : (item.status === 'current' ? '↳ ▶' : `↳`);
+          const sc = String(uh.star_class || '').trim();
+          const isFuel = Boolean(uh.scoopable) || (Boolean(sc) && ['K', 'G', 'B', 'F', 'O', 'A', 'M'].includes(sc.charAt(0).toUpperCase()));
+          const starBadge = sc
+            ? `<span class="sys-mini-tag ${isFuel ? 'bio' : ''}">${isFuel ? '⛽ ' : ''}${esc(sc)}</span>`
+            : `<span style="color:var(--text-dim);">—</span>`;
+          const jDist = uh.distance_ly != null ? `${Number(uh.distance_ly).toFixed(1)} ly` : '—';
+          const rDist = uh.remaining_ly != null ? `${Number(uh.remaining_ly).toFixed(1)} ly` : '—';
+          const sysHtml = `<div class="plotter-sub-indent"><span>${esc(uh.system || '')}</span><button type="button" class="plotter-copy-btn" data-copy-sys="${esc(uh.system || '')}" title="Copy system name">Copy</button></div>`;
+          if (viewType === 'carrier' || viewType === 'riches') {
+            return `<tr class="plotter-sub-row ${subCls}"><td>${subStatus}</td><td>${sysHtml}</td><td>${jDist}</td><td>${starBadge}</td><td>${rDist}</td></tr>`;
+          }
+          if (viewType === 'cargo' || viewType === 'xeno') {
+            return `<tr class="plotter-sub-row ${subCls}"><td>${subStatus}</td><td>${sysHtml}</td><td>${starBadge}</td><td>${jDist}</td><td>${rDist}</td></tr>`;
+          }
+          return `<tr class="plotter-sub-row ${subCls}"><td>${subStatus}</td><td>${sysHtml}</td><td>${starBadge}</td><td>${uh.distance_ly != null ? Number(uh.distance_ly).toFixed(1) : '—'}</td><td>${uh.remaining_ly != null ? Number(uh.remaining_ly).toFixed(1) : '—'}</td></tr>`;
+        }).join('');
+      }
+
+      function resolveRouteCurrentIndex(route) {
+        if (!route || !Array.isArray(route.hops) || !route.hops.length) return -1;
+        const hops = route.hops;
+        const curByStatus = hops.findIndex((h) => h && h.status === 'current');
+        if (curByStatus >= 0) return curByStatus;
+        const hasAnyStatus = hops.some((h) => h && typeof h.status === 'string');
+        if (hasAnyStatus) {
+          const firstPending = hops.findIndex((h) => h && h.status !== 'completed' && h.status !== 'passed');
+          return firstPending >= 0 ? firstPending : hops.length;
+        }
+        return Math.max(0, Number(route.current_hop_index || 0));
       }
 
       function hasActivePlotterRoute(t) {
@@ -5469,7 +6649,8 @@
         if (!pl || !pl.active_route_type || !pl.routes) return false;
         const rt = pl.routes[pl.active_route_type];
         if (!rt || !Array.isArray(rt.hops) || !rt.hops.length) return false;
-        return Number(rt.current_hop_index || 0) < rt.hops.length;
+        const idx = resolveRouteCurrentIndex(rt);
+        return idx >= 0 && idx < rt.hops.length;
       }
 
       function hasActiveConstructionWork(t) {
@@ -5594,20 +6775,38 @@
               msgEl.classList.remove('hidden');
             }
           } else if (extAct === 'plot_spansh_route' || extAct === 'clear_active_route') {
+            document.querySelectorAll('#bridgeInlinePlotBar [data-inline-plot-btn]').forEach((b) => {
+              b.disabled = false;
+              if (b.dataset.origText) b.textContent = b.dataset.origText;
+            });
             const stEl = document.getElementById('plotFormStatus');
             if (stEl) {
-              stEl.textContent = res.success
-                ? (extAct === 'clear_active_route' ? 'Route cleared.' : `Plotted ${res.total_hops || 0} hops (${res.next_hop || 'ready'}).`)
-                : (res.error || 'Route plotting failed.');
+              const ok = Boolean(res.success);
+              if (ok) {
+                if (extAct === 'clear_active_route') stEl.textContent = 'Route cleared.';
+                else if (res.route_type === 'shadow') stEl.textContent = 'Shadow Run planned & active.';
+                else stEl.textContent = `Plotted ${res.total_hops || 0} hops (${res.next_hop || 'ready'}).`;
+              } else {
+                stEl.textContent = res.error || 'Route plotting failed.';
+              }
             }
-            if (res.plotter && latestStateMsg && latestStateMsg.telemetry) {
+            if (res.active_smuggling_run !== undefined) {
+              renderPiracyActiveRun(res.active_smuggling_run);
+            }
+            if (res.plotter) {
+              if (!latestStateMsg) latestStateMsg = { telemetry: {} };
+              if (!latestStateMsg.telemetry) latestStateMsg.telemetry = {};
               latestStateMsg.telemetry.plotter = res.plotter;
+              if (res.success && res.route_type) {
+                selectedBridgeRouteType = res.route_type;
+                bridgeRouteUserPicked = true;
+              }
               if (activeTab === 'route') renderRouteTab(latestStateMsg.telemetry);
             }
           } else if (extAct === 'clear_massacre_stack') {
             if (res.ed_massacre_stacks && latestStateMsg && latestStateMsg.telemetry) {
               latestStateMsg.telemetry.ed_massacre_stacks = res.ed_massacre_stacks;
-              renderBridgeTab(latestStateMsg);
+              applyState(latestStateMsg);
               if (activeTab === 'career') renderCareerTab(latestStateMsg.telemetry);
             }
           } else if (extAct === 'preview_ship_build_import' || extAct === 'commit_ship_build_import') {
@@ -5647,36 +6846,207 @@
               }
               if (activeTab === 'materials') renderMaterialsTab(latestStateMsg.telemetry);
             }
+          } else if (extAct === 'piracy_get_overview' && res.success) {
+            piracyOverviewCache = res;
+            renderPiracyTab((latestStateMsg && latestStateMsg.telemetry) || {});
+          } else if (extAct === 'piracy_plan_smuggling_corridor') {
+            renderPiracyCorridorsResult(res);
+          } else if (extAct === 'piracy_plan_shadow_run') {
+            renderPiracyShadowResult(res);
+          } else if (extAct === 'piracy_start_run' || extAct === 'piracy_advance_run' || extAct === 'piracy_continue_shadow_run' || extAct === 'piracy_clear_run') {
+            if ('active_smuggling_run' in res) {
+              renderPiracyActiveRun(res.active_smuggling_run);
+            }
+            if (res.plotter) {
+              if (!latestStateMsg) latestStateMsg = { telemetry: {} };
+              if (!latestStateMsg.telemetry) latestStateMsg.telemetry = {};
+              latestStateMsg.telemetry.plotter = res.plotter;
+              if (extAct === 'piracy_start_run' && res.plotter.active_route_type === 'shadow') {
+                selectedBridgeRouteType = 'shadow';
+                bridgeRouteUserPicked = true;
+              }
+              if (activeTab === 'route') renderBridgeRoute(latestStateMsg.telemetry);
+            }
+          } else if ((extAct === 'set_cargo_route_mode' || extAct === 'set_plotter_prefs' || extAct === 'set_cargo_facility_filter' || extAct === 'set_xeno_high_payout') && res.plotter) {
+            if (!latestStateMsg) latestStateMsg = { telemetry: {} };
+            if (!latestStateMsg.telemetry) latestStateMsg.telemetry = {};
+            latestStateMsg.telemetry.plotter = res.plotter;
+            syncPlotFormFields(latestStateMsg.telemetry);
+            if (activeTab === 'route') renderRouteTab(latestStateMsg.telemetry);
+          } else if (extAct === 'piracy_find_record_cleaners') {
+            renderPiracyFinderResult('cleaners', res, true);
+          } else if (extAct === 'piracy_find_black_markets') {
+            renderPiracyFinderResult('black_markets', res, true);
+          } else if (extAct === 'piracy_find_criminal_systems') {
+            renderPiracyFinderResult('criminal_systems', res, true);
           }
         }
       });
 
       /* === SURFACE NAV & ROUTE PLOTTER LISTENERS === */
       function syncPlotFormFields(t) {
-        const modeSel = document.getElementById('plotFormMode');
-        const mode = modeSel ? modeSel.value : 'neutron';
-        const pill = document.getElementById('plotFormModePill');
-        if (pill) pill.textContent = String(mode).toUpperCase();
-        document.querySelectorAll('#routePlotFormDetails [data-plot-modes]').forEach((el) => {
-          const modes = String(el.getAttribute('data-plot-modes') || '').split(',');
-          el.classList.toggle('hidden', !modes.includes(mode));
-        });
-        const srcEl = document.getElementById('plotFormSource');
-        if (srcEl && !plotFormDirty.has('source') && t && t.star_system && t.star_system !== 'Unknown') {
-          srcEl.value = t.star_system;
+        const mode = selectedBridgeRouteType || 'user';
+        const bar = document.getElementById('bridgeInlinePlotBar');
+        if (bar) {
+          bar.classList.toggle('hidden', mode === 'user');
+          bar.querySelectorAll('[data-inline-plot-mode]').forEach((sec) => {
+            sec.classList.toggle('hidden', sec.getAttribute('data-inline-plot-mode') !== mode);
+          });
         }
-        const jrEl = document.getElementById('plotFormJumpRange');
-        if (jrEl && !plotFormDirty.has('jump_range') && t && typeof t.max_jump_range === 'number' && t.max_jump_range > 0) {
-          jrEl.value = Number(t.max_jump_range).toFixed(1);
+        const sysVal = (t && t.star_system && t.star_system !== 'Unknown') ? t.star_system : '';
+        const carrierSysVal = String(
+          (t && t.carrier_poi && t.carrier_poi.system)
+          || (t && t.ed_carrier && t.ed_carrier.current_system)
+          || (t && t.plotter && t.plotter.telemetry && t.plotter.telemetry.carrier_poi_system)
+          || ''
+        ).trim();
+        if (sysVal) {
+          [
+            ['plotFormSource', 'source'],
+            ['plotFormCargoSource', 'cargo_source'],
+            ['plotFormXenoSource', 'xeno_source'],
+            ['plotFormRichesSource', 'riches_source'],
+          ].forEach(([elId, dKey]) => {
+            const el = document.getElementById(elId);
+            if (el && !plotFormDirty.has(dKey) && document.activeElement !== el) {
+              el.value = sysVal;
+            }
+          });
+        }
+        const cSrcEl = document.getElementById('plotFormCarrierSource');
+        if (cSrcEl) {
+          cSrcEl.placeholder = carrierSysVal ? `Carrier POI: ${carrierSysVal}` : 'Current system';
+          if (!plotFormDirty.has('carrier_source') && document.activeElement !== cSrcEl) {
+            cSrcEl.value = carrierSysVal || sysVal || '';
+          }
+        }
+        const cDestEl = document.getElementById('plotFormCarrierDest');
+        if (cDestEl) {
+          cDestEl.placeholder = 'Target system or POI (e.g. current ship, Colonia)';
+        }
+        const poiDl = document.getElementById('edPoiDatalist');
+        if (poiDl) {
+          const pois = (t && Array.isArray(t.known_pois) && t.known_pois.length)
+            ? t.known_pois
+            : ((t && t.plotter && t.plotter.telemetry && Array.isArray(t.plotter.telemetry.known_pois)) ? t.plotter.telemetry.known_pois : []);
+          const opts = [];
+          const seenOpt = new Set();
+          if (sysVal) {
+            seenOpt.add(sysVal.toLowerCase());
+            opts.push(`<option value="${esc(sysVal)}">Current Ship System</option>`);
+          }
+          if (carrierSysVal && !seenOpt.has(carrierSysVal.toLowerCase())) {
+            seenOpt.add(carrierSysVal.toLowerCase());
+            const cLbl = (t && t.carrier_poi && t.carrier_poi.name) ? `${t.carrier_poi.name} (Carrier POI)` : 'Fleet Carrier POI';
+            opts.push(`<option value="${esc(carrierSysVal)}">${esc(cLbl)}</option>`);
+          }
+          pois.forEach((p) => {
+            if (!p || !p.system) return;
+            const psys = String(p.system).trim();
+            if (!psys || seenOpt.has(psys.toLowerCase())) return;
+            seenOpt.add(psys.toLowerCase());
+            const lbl = p.name ? `${p.name} (${psys})` : psys;
+            opts.push(`<option value="${esc(psys)}">${esc(lbl)}</option>`);
+          });
+          poiDl.innerHTML = opts.join('');
+        }
+        if (t) {
+          const maxJr = Number(t.max_jump_range || 0);
+          const curJr = Number(t.current_jump_range || 0);
+          const ladenJr = Number(t.laden_jump_range || 0);
+          const defJr = curJr || maxJr;
+          const cargoJr = ladenJr || curJr || maxJr;
+          [
+            ['plotFormJumpRange', 'jump_range', defJr],
+            ['plotFormCargoJumpRange', 'cargo_jump_range', cargoJr],
+            ['plotFormXenoJumpRange', 'xeno_jump_range', defJr],
+            ['plotFormRichesJumpRange', 'riches_jump_range', defJr],
+          ].forEach(([elId, dKey, jrVal]) => {
+            const el = document.getElementById(elId);
+            if (el && !plotFormDirty.has(dKey) && document.activeElement !== el && jrVal > 0) {
+              el.value = jrVal.toFixed(2);
+            }
+          });
         }
         const capEl = document.getElementById('plotFormCargoCap');
-        if (capEl && !plotFormDirty.has('cargo_cap') && t && typeof t.cargo_capacity === 'number' && t.cargo_capacity > 0) {
+        if (capEl && !plotFormDirty.has('cargo_cap') && document.activeElement !== capEl && t && typeof t.cargo_capacity === 'number' && t.cargo_capacity > 0) {
           capEl.value = String(t.cargo_capacity);
         }
         const fcEl = document.getElementById('plotFormCarrierFuel');
-        if (fcEl && !plotFormDirty.has('carrier_fuel') && t && t.ed_carrier && typeof t.ed_carrier.fuel_level === 'number') {
+        if (fcEl && !plotFormDirty.has('carrier_fuel') && document.activeElement !== fcEl && t && t.ed_carrier && typeof t.ed_carrier.fuel_level === 'number') {
           fcEl.value = String(t.ed_carrier.fuel_level);
         }
+        const ui = (t && t.plotter && t.plotter.ui_state) || {};
+        const cargoMode = ui.cargo_route_mode || 'multi_hop';
+        document.querySelectorAll('#plotFormCargoModeToggle [data-cargo-mode]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-cargo-mode') === cargoMode);
+        });
+        const cargoHopsField = document.getElementById('plotFormCargoHopsField');
+        if (cargoHopsField) cargoHopsField.classList.toggle('hidden', cargoMode === 'loop');
+        const cargoHopsVal = Math.max(1, Math.min(20, Number(ui.cargo_max_hops || 10) || 10));
+        const mhEl = document.getElementById('plotFormMaxHops');
+        if (mhEl && !plotFormDirty.has('max_hops') && document.activeElement !== mhEl) {
+          mhEl.value = cargoMode === 'loop' ? '2' : String(cargoHopsVal);
+        }
+        document.querySelectorAll('#bridgeInlinePlotBar [data-cargo-hops]').forEach((b) => {
+          b.classList.toggle('active', Number(b.getAttribute('data-cargo-hops')) === cargoHopsVal);
+        });
+        const facFilter = ui.cargo_facility_filter || 'ports_and_settlements';
+        document.querySelectorAll('#plotFormCargoFacilityToggle [data-cargo-filter]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-cargo-filter') === facFilter);
+        });
+        const xenoHpChk = document.getElementById('chkPlotFormXenoHighPayout');
+        if (xenoHpChk && ui.xeno_high_payout_only !== undefined) {
+          xenoHpChk.checked = Boolean(ui.xeno_high_payout_only);
+        }
+        const xenoRadEl = document.getElementById('plotFormXenoRadius');
+        if (xenoRadEl && !plotFormDirty.has('xeno_radius') && document.activeElement !== xenoRadEl && ui.xeno_radius != null) {
+          xenoRadEl.value = String(ui.xeno_radius);
+        }
+        const rStops = Math.max(1, Math.min(100, Number(ui.riches_stops || 25) || 25));
+        const rStopsEl = document.getElementById('plotFormRichesStops');
+        if (rStopsEl && !plotFormDirty.has('riches_stops') && document.activeElement !== rStopsEl) {
+          rStopsEl.value = String(rStops);
+        }
+        document.querySelectorAll('#bridgeInlinePlotBar [data-riches-stops]').forEach((b) => {
+          b.classList.toggle('active', Number(b.getAttribute('data-riches-stops')) === rStops);
+        });
+        const rRadEl = document.getElementById('plotFormRadius');
+        if (rRadEl && !plotFormDirty.has('riches_radius') && document.activeElement !== rRadEl && ui.riches_radius != null) {
+          rRadEl.value = String(ui.riches_radius);
+        }
+        const rMinEl = document.getElementById('plotFormMinVal');
+        if (rMinEl && !plotFormDirty.has('riches_min_value') && document.activeElement !== rMinEl && ui.riches_min_value != null) {
+          rMinEl.value = String(ui.riches_min_value);
+        }
+        const shHops = Math.max(2, Math.min(20, Number(ui.shadow_hops || 5) || 5));
+        const shLeg = Math.max(10, Math.min(180, Number(ui.shadow_max_leg_ly || 45) || 45));
+        const shHopsEl = document.getElementById('plotFormShadowHops');
+        if (shHopsEl && !plotFormDirty.has('shadow_hops') && document.activeElement !== shHopsEl) {
+          shHopsEl.value = String(shHops);
+        }
+        document.querySelectorAll('#plotFormShadowHopsPills [data-bridge-shadow-hops]').forEach((b) => {
+          b.classList.toggle('active', Number(b.getAttribute('data-bridge-shadow-hops')) === shHops);
+        });
+        const shLegEl = document.getElementById('plotFormShadowMaxLeg');
+        if (shLegEl && !plotFormDirty.has('shadow_max_leg_ly') && document.activeElement !== shLegEl) {
+          shLegEl.value = String(shLeg);
+        }
+        const pirHopsEl = document.getElementById('inpPirShadowHops');
+        if (pirHopsEl && document.activeElement !== pirHopsEl) {
+          pirHopsEl.value = String(shHops);
+          document.querySelectorAll('#piracyShadowControls [data-pir-shadow-hops]').forEach((b) => {
+            b.classList.toggle('active', Number(b.getAttribute('data-pir-shadow-hops')) === shHops);
+          });
+        }
+        const pirLegEl = document.getElementById('inpPirShadowLegLy');
+        if (pirLegEl && document.activeElement !== pirLegEl) {
+          pirLegEl.value = String(shLeg);
+        }
+      }
+
+      function pushPlotterPrefs(prefs) {
+        postAction('extension_action', { ext_action: 'set_plotter_prefs', data: prefs });
       }
 
       document.getElementById('surfaceNavDetails')?.addEventListener('toggle', (e) => {
@@ -5697,44 +7067,188 @@
         postAction('extension_action', { ext_action: 'clear_surface_waypoint', data: {} });
       });
 
-      document.getElementById('plotFormMode')?.addEventListener('change', () => {
-        syncPlotFormFields((latestStateMsg && latestStateMsg.telemetry) || {});
-      });
       [
         ['plotFormSource', 'source'],
+        ['plotFormCargoSource', 'cargo_source'],
+        ['plotFormXenoSource', 'xeno_source'],
+        ['plotFormCarrierSource', 'carrier_source'],
+        ['plotFormCarrierDest', 'carrier_dest'],
+        ['plotFormRichesSource', 'riches_source'],
         ['plotFormJumpRange', 'jump_range'],
+        ['plotFormCargoJumpRange', 'cargo_jump_range'],
+        ['plotFormXenoJumpRange', 'xeno_jump_range'],
+        ['plotFormRichesJumpRange', 'riches_jump_range'],
         ['plotFormCargoCap', 'cargo_cap'],
+        ['plotFormMaxHops', 'max_hops'],
+        ['plotFormXenoRadius', 'xeno_radius'],
         ['plotFormCarrierFuel', 'carrier_fuel'],
+        ['plotFormRichesStops', 'riches_stops'],
+        ['plotFormRadius', 'riches_radius'],
+        ['plotFormMinVal', 'riches_min_value'],
+        ['plotFormShadowHops', 'shadow_hops'],
+        ['plotFormShadowMaxLeg', 'shadow_max_leg_ly'],
       ].forEach(([elId, key]) => {
         document.getElementById(elId)?.addEventListener('input', () => plotFormDirty.add(key));
       });
 
-      document.getElementById('btnPlotFormSubmit')?.addEventListener('click', () => {
-        const mode = document.getElementById('plotFormMode')?.value || 'neutron';
-        const stEl = document.getElementById('plotFormStatus');
-        if (stEl) stEl.textContent = 'Plotting via Spansh...';
-        postAction('extension_action', {
-          ext_action: 'plot_spansh_route',
-          data: {
-            route_type: mode,
-            source: document.getElementById('plotFormSource')?.value || '',
-            destination: document.getElementById('plotFormDest')?.value || '',
-            jump_range: document.getElementById('plotFormJumpRange')?.value || null,
-            cargo_capacity: document.getElementById('plotFormCargoCap')?.value || null,
-            max_hops: document.getElementById('plotFormMaxHops')?.value || 5,
-            tritium_fuel: document.getElementById('plotFormCarrierFuel')?.value || 1000,
-            capacity_used: document.getElementById('plotFormCarrierCapUsed')?.value || 1000,
-            radius: document.getElementById('plotFormRadius')?.value || 25,
-            min_value: document.getElementById('plotFormMinVal')?.value || 500000,
-          },
+      document.querySelectorAll('#plotFormCargoModeToggle [data-cargo-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cmode = btn.getAttribute('data-cargo-mode') || 'multi_hop';
+          document.querySelectorAll('#plotFormCargoModeToggle [data-cargo-mode]').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+          });
+          const hopsField = document.getElementById('plotFormCargoHopsField');
+          if (hopsField) hopsField.classList.toggle('hidden', cmode === 'loop');
+          pushPlotterPrefs({ cargo_route_mode: cmode });
         });
       });
 
-      document.getElementById('btnPlotFormClear')?.addEventListener('click', () => {
-        const mode = document.getElementById('plotFormMode')?.value || '';
-        postAction('extension_action', {
-          ext_action: 'clear_active_route',
-          data: { route_type: mode },
+      document.querySelectorAll('#bridgeInlinePlotBar [data-cargo-hops]').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const val = Math.max(1, Math.min(20, Number(pill.getAttribute('data-cargo-hops') || 10) || 10));
+          const inp = document.getElementById('plotFormMaxHops');
+          if (inp) inp.value = String(val);
+          plotFormDirty.delete('max_hops');
+          document.querySelectorAll('#bridgeInlinePlotBar [data-cargo-hops]').forEach((b) => {
+            b.classList.toggle('active', b === pill);
+          });
+          pushPlotterPrefs({ cargo_max_hops: val });
+        });
+      });
+
+      document.getElementById('plotFormMaxHops')?.addEventListener('change', (ev) => {
+        const val = Math.max(1, Math.min(20, parseInt(ev.target.value || '10', 10) || 10));
+        ev.target.value = String(val);
+        document.querySelectorAll('#bridgeInlinePlotBar [data-cargo-hops]').forEach((b) => {
+          b.classList.toggle('active', Number(b.getAttribute('data-cargo-hops')) === val);
+        });
+        pushPlotterPrefs({ cargo_max_hops: val });
+      });
+
+      document.querySelectorAll('#plotFormCargoFacilityToggle [data-cargo-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ff = btn.getAttribute('data-cargo-filter') || 'ports_and_settlements';
+          document.querySelectorAll('#plotFormCargoFacilityToggle [data-cargo-filter]').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+          });
+          pushPlotterPrefs({ cargo_facility_filter: ff });
+        });
+      });
+
+      document.getElementById('chkPlotFormXenoHighPayout')?.addEventListener('change', (ev) => {
+        pushPlotterPrefs({ xeno_high_payout_only: Boolean(ev.target && ev.target.checked) });
+      });
+      document.getElementById('plotFormXenoRadius')?.addEventListener('change', (ev) => {
+        const val = Math.max(5, Math.min(250, parseInt(ev.target.value || '50', 10) || 50));
+        pushPlotterPrefs({ xeno_radius: val });
+      });
+
+      document.querySelectorAll('#bridgeInlinePlotBar [data-riches-stops]').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const val = Math.max(1, Math.min(100, Number(pill.getAttribute('data-riches-stops') || 25) || 25));
+          const inp = document.getElementById('plotFormRichesStops');
+          if (inp) inp.value = String(val);
+          plotFormDirty.delete('riches_stops');
+          document.querySelectorAll('#bridgeInlinePlotBar [data-riches-stops]').forEach((b) => {
+            b.classList.toggle('active', b === pill);
+          });
+          pushPlotterPrefs({ riches_stops: val });
+        });
+      });
+
+      document.getElementById('plotFormRichesStops')?.addEventListener('change', (ev) => {
+        const val = Math.max(1, Math.min(100, parseInt(ev.target.value || '25', 10) || 25));
+        ev.target.value = String(val);
+        document.querySelectorAll('#bridgeInlinePlotBar [data-riches-stops]').forEach((b) => {
+          b.classList.toggle('active', Number(b.getAttribute('data-riches-stops')) === val);
+        });
+        pushPlotterPrefs({ riches_stops: val });
+      });
+
+      document.querySelectorAll('#plotFormShadowHopsPills [data-bridge-shadow-hops]').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const val = Math.max(2, Math.min(20, Number(pill.getAttribute('data-bridge-shadow-hops') || 5) || 5));
+          const inp = document.getElementById('plotFormShadowHops');
+          if (inp) inp.value = String(val);
+          plotFormDirty.delete('shadow_hops');
+          document.querySelectorAll('#plotFormShadowHopsPills [data-bridge-shadow-hops]').forEach((b) => {
+            b.classList.toggle('active', b === pill);
+          });
+          pushPlotterPrefs({ shadow_hops: val });
+        });
+      });
+      document.getElementById('plotFormShadowHops')?.addEventListener('change', (ev) => {
+        const val = Math.max(2, Math.min(20, parseInt(ev.target.value || '5', 10) || 5));
+        ev.target.value = String(val);
+        pushPlotterPrefs({ shadow_hops: val });
+      });
+      document.getElementById('plotFormShadowMaxLeg')?.addEventListener('change', (ev) => {
+        const val = Math.max(10, Math.min(180, parseInt(ev.target.value || '45', 10) || 45));
+        ev.target.value = String(val);
+        pushPlotterPrefs({ shadow_max_leg_ly: val });
+      });
+
+      document.querySelectorAll('#bridgeInlinePlotBar [data-inline-plot-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-inline-plot-btn') || selectedBridgeRouteType || 'neutron';
+          if (!btn.dataset.origText) btn.dataset.origText = btn.textContent;
+          if (btn._plotTimeoutId) clearTimeout(btn._plotTimeoutId);
+          btn.disabled = true;
+          btn.textContent = 'Planning...';
+          const stEl = document.getElementById('plotFormStatus');
+          if (stEl) stEl.textContent = 'Planning via Spansh...';
+          btn._plotTimeoutId = setTimeout(() => {
+            if (btn.disabled) {
+              btn.disabled = false;
+              if (btn.dataset.origText) btn.textContent = btn.dataset.origText;
+              if (stEl && stEl.textContent === 'Planning via Spansh...') {
+                stEl.textContent = 'Request timed out — please retry.';
+              }
+            }
+          }, 35000);
+
+          const payload = { route_type: mode };
+          if (mode === 'neutron') {
+            payload.source = document.getElementById('plotFormSource')?.value || '';
+            payload.destination = document.getElementById('plotFormDest')?.value || '';
+            payload.jump_range = document.getElementById('plotFormJumpRange')?.value || null;
+            payload.efficiency = document.getElementById('plotFormEfficiency')?.value || 60;
+          } else if (mode === 'cargo') {
+            const activeCargoBtn = document.querySelector('#plotFormCargoModeToggle [data-cargo-mode].active');
+            const cargoRouteMode = (activeCargoBtn && activeCargoBtn.getAttribute('data-cargo-mode')) || 'multi_hop';
+            const activeFacBtn = document.querySelector('#plotFormCargoFacilityToggle [data-cargo-filter].active');
+            const facFilter = (activeFacBtn && activeFacBtn.getAttribute('data-cargo-filter')) || 'ports_and_settlements';
+            payload.source = document.getElementById('plotFormCargoSource')?.value || '';
+            payload.cargo_capacity = document.getElementById('plotFormCargoCap')?.value || null;
+            payload.jump_range = document.getElementById('plotFormCargoJumpRange')?.value || null;
+            payload.cargo_route_mode = cargoRouteMode;
+            payload.allow_loop = cargoRouteMode === 'loop';
+            payload.facility_filter = facFilter;
+            payload.max_hops = cargoRouteMode === 'loop' ? 2 : (Number(document.getElementById('plotFormMaxHops')?.value || 10) || 10);
+          } else if (mode === 'xeno') {
+            payload.source = document.getElementById('plotFormXenoSource')?.value || '';
+            payload.destination = document.getElementById('plotFormXenoDest')?.value || '';
+            payload.radius = document.getElementById('plotFormXenoRadius')?.value || 50;
+            payload.jump_range = document.getElementById('plotFormXenoJumpRange')?.value || null;
+            payload.high_payout_only = Boolean(document.getElementById('chkPlotFormXenoHighPayout')?.checked);
+          } else if (mode === 'carrier') {
+            payload.source = document.getElementById('plotFormCarrierSource')?.value || '';
+            payload.destination = document.getElementById('plotFormCarrierDest')?.value || '';
+            payload.tritium_fuel = document.getElementById('plotFormCarrierFuel')?.value || 1000;
+            payload.capacity_used = document.getElementById('plotFormCarrierCapUsed')?.value || 1000;
+          } else if (mode === 'riches') {
+            payload.source = document.getElementById('plotFormRichesSource')?.value || '';
+            payload.destination = document.getElementById('plotFormRichesDest')?.value || '';
+            payload.radius = document.getElementById('plotFormRadius')?.value || 25;
+            const rawStops = parseInt(document.getElementById('plotFormRichesStops')?.value || '25', 10);
+            payload.max_results = Math.max(1, Math.min(100, Number.isFinite(rawStops) ? rawStops : 25));
+            payload.min_value = document.getElementById('plotFormMinVal')?.value || 500000;
+            payload.jump_range = document.getElementById('plotFormRichesJumpRange')?.value || null;
+          } else if (mode === 'shadow') {
+            payload.hops = Math.max(2, Math.min(20, parseInt(document.getElementById('plotFormShadowHops')?.value || '5', 10) || 5));
+            payload.max_leg_ly = Math.max(10, Math.min(180, Number(document.getElementById('plotFormShadowMaxLeg')?.value || 45) || 45));
+          }
+          postAction('extension_action', { ext_action: 'plot_spansh_route', data: payload });
         });
       });
       /* === END SURFACE NAV & ROUTE PLOTTER LISTENERS === */
@@ -5880,15 +7394,35 @@
         });
       }
 
+      document.querySelectorAll('[data-bridge-route]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          bridgeRouteUserPicked = true;
+          selectedBridgeRouteType = btn.getAttribute('data-bridge-route') || 'user';
+          renderRouteTab((latestStateMsg && latestStateMsg.telemetry) || {});
+        });
+      });
+
       const btnRouteCopyNext = document.getElementById('btnRouteCopyNext');
       if (btnRouteCopyNext) {
         btnRouteCopyNext.addEventListener('click', () => {
-          const plotter = (latestStateMsg && latestStateMsg.telemetry && latestStateMsg.telemetry.plotter) || {};
-          const activeType = plotter.active_route_type;
-          const route = activeType && plotter.routes ? plotter.routes[activeType] : null;
-          const hops = route && Array.isArray(route.hops) ? route.hops : [];
-          const curHop = hops[Number((route && route.current_hop_index) || 0)];
-          postAction('copy_next_system', { route_type: activeType || '', system_name: (curHop && curHop.system) || '' });
+          const tele = (latestStateMsg && latestStateMsg.telemetry) || {};
+          const plotter = tele.plotter || {};
+          let copySys = '';
+          let copyType = selectedBridgeRouteType;
+          if (copyType === 'user') {
+            const ur = tele.user_nav_route;
+            const uhops = ur && Array.isArray(ur.hops) ? ur.hops : [];
+            const uidx = resolveRouteCurrentIndex(ur);
+            const uc = (uidx >= 0 && uidx < uhops.length) ? uhops[uidx] : null;
+            copySys = (uc && uc.system) || '';
+          } else {
+            const route = plotter.routes ? plotter.routes[copyType] : null;
+            const hops = route && Array.isArray(route.hops) ? route.hops : [];
+            const cidx = resolveRouteCurrentIndex(route);
+            const curHop = (cidx >= 0 && cidx < hops.length) ? hops[cidx] : null;
+            copySys = (curHop && curHop.system) || '';
+          }
+          postAction('copy_next_system', { route_type: copyType || '', system_name: copySys });
           btnRouteCopyNext.textContent = 'Copied!';
           setTimeout(() => { btnRouteCopyNext.textContent = 'Copy Next Hop'; }, 900);
         });
@@ -6120,15 +7654,225 @@
         renderMaterialsTab((latestStateMsg && latestStateMsg.telemetry) || {});
       });
 
+      let _blockScanHoldTimer = null;
       document.querySelectorAll('.deck-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const phrase = btn.dataset.phrase || '';
           if (!phrase) return;
-          btn.style.opacity = '0.65';
-          setTimeout(() => { btn.style.opacity = ''; }, 180);
+          if (btn.id === 'btnBlockScan' || phrase === 'block scan') {
+            const lbl = btn.querySelector('.deck-btn-label');
+            if (_blockScanHoldTimer) clearTimeout(_blockScanHoldTimer);
+            btn.classList.add('is-holding');
+            if (lbl) lbl.textContent = 'Blocking (3s)...';
+            _blockScanHoldTimer = setTimeout(() => {
+              btn.classList.remove('is-holding');
+              if (lbl) lbl.textContent = 'Block Scan';
+              _blockScanHoldTimer = null;
+            }, 3000);
+          } else {
+            btn.style.opacity = '0.65';
+            setTimeout(() => { btn.style.opacity = ''; }, 180);
+          }
           window.parent.postMessage({ type: 'soleneth:trigger_bind', phrase: phrase }, '*');
         });
       });
+
+      /* === CONTROLS REWORK === */
+      const PANEL_CTRL_STORAGE_KEY = 'ed_panel_ctrl_sections_v1';
+      (function initPanelCtrlAccordions() {
+        let saved = {};
+        try {
+          const raw = localStorage.getItem(PANEL_CTRL_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          if (parsed && typeof parsed === 'object') saved = parsed;
+        } catch (_) {}
+        document.querySelectorAll('.ctrl-acc-section[data-ctrl-sec]').forEach((wrap) => {
+          const sec = wrap.getAttribute('data-ctrl-sec') || '';
+          const collapsed = Boolean(saved[sec]);
+          wrap.classList.toggle('is-collapsed', collapsed);
+          const chev = wrap.querySelector('.ctrl-acc-chevron');
+          if (chev) chev.textContent = collapsed ? '▸' : '▾';
+        });
+        document.querySelectorAll('.ctrl-acc-header[data-panel-ctrl-sec]').forEach((hdr) => {
+          hdr.addEventListener('click', () => {
+            const sec = hdr.getAttribute('data-panel-ctrl-sec') || '';
+            const wrap = hdr.closest('.ctrl-acc-section');
+            if (!sec || !wrap) return;
+            const nextCollapsed = !wrap.classList.contains('is-collapsed');
+            wrap.classList.toggle('is-collapsed', nextCollapsed);
+            const chev = hdr.querySelector('.ctrl-acc-chevron');
+            if (chev) chev.textContent = nextCollapsed ? '▸' : '▾';
+            try {
+              const raw = localStorage.getItem(PANEL_CTRL_STORAGE_KEY);
+              const cur = (raw ? JSON.parse(raw) : {}) || {};
+              cur[sec] = nextCollapsed;
+              localStorage.setItem(PANEL_CTRL_STORAGE_KEY, JSON.stringify(cur));
+            } catch (_) {}
+          });
+        });
+      })();
+      /* === END CONTROLS REWORK === */
+
+      /* === PIRACY TAB === */
+      document.getElementById('btnPiracyRefresh')?.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        requestPiracyOverview();
+      });
+      document.getElementById('inpPirPad')?.addEventListener('change', (ev) => {
+        if (ev.target) ev.target.dataset.userEdited = '1';
+      });
+      document.getElementById('inpPirRange')?.addEventListener('change', (ev) => {
+        if (ev.target) ev.target.dataset.userEdited = '1';
+      });
+      document.getElementById('btnPirPlanCorridors')?.addEventListener('click', () => {
+        setPiracyButtonBusy('btnPirPlanCorridors', true, 'Planning...');
+        const body = document.getElementById('piracyCorridorBody');
+        if (body) body.innerHTML = '<div class="empty-msg">Planning corridors via Spansh…</div>';
+        postAction('extension_action', {
+          ext_action: 'piracy_plan_smuggling_corridor',
+          data: {
+            max_source_ly: Number(document.getElementById('inpPirSrcRad')?.value || 40),
+            max_drop_ly: Number(document.getElementById('inpPirDropRad')?.value || 45),
+            jump_range_ly: Number(document.getElementById('inpPirRange')?.value || 50),
+            min_pad: String(document.getElementById('inpPirPad')?.value || 'M'),
+          },
+        });
+      });
+      document.getElementById('btnPirFindCleaners')?.addEventListener('click', () => {
+        setPiracyButtonBusy('btnPirFindCleaners', true, 'Searching...');
+        const body = document.getElementById('piracyCleanerBody');
+        if (body) body.innerHTML = '<div class="empty-msg">Searching Spansh for Record Cleaners…</div>';
+        postAction('extension_action', {
+          ext_action: 'piracy_find_record_cleaners',
+          data: {
+            high_criminal_only: Boolean(document.getElementById('chkPirHighCrimOnly')?.checked),
+            min_pad: String(document.getElementById('inpPirPad')?.value || 'M'),
+          },
+        });
+      });
+      document.getElementById('btnPirFindBlackMarkets')?.addEventListener('click', () => {
+        setPiracyButtonBusy('btnPirFindBlackMarkets', true, 'Searching...');
+        const body = document.getElementById('piracyBlackMktBody');
+        if (body) body.innerHTML = '<div class="empty-msg">Searching Spansh for Lawful Black Markets…</div>';
+        postAction('extension_action', {
+          ext_action: 'piracy_find_black_markets',
+          data: {
+            verified_only: Boolean(document.getElementById('chkPirVerifiedOnly')?.checked),
+            min_pad: String(document.getElementById('inpPirPad')?.value || 'M'),
+          },
+        });
+      });
+      document.getElementById('piracyCrimSecFilters')?.addEventListener('click', (ev) => {
+        const pill = ev.target && ev.target.closest ? ev.target.closest('[data-pir-sec]') : null;
+        if (!pill) return;
+        piracyCrimSecFilter = pill.getAttribute('data-pir-sec') || 'all';
+        document.querySelectorAll('#piracyCrimSecFilters [data-pir-sec]').forEach((b) => {
+          b.classList.toggle('active', b === pill);
+        });
+      });
+      document.getElementById('btnPirFindCrimSys')?.addEventListener('click', () => {
+        setPiracyButtonBusy('btnPirFindCrimSys', true, 'Searching...');
+        const body = document.getElementById('piracyCrimSysBody');
+        if (body) body.innerHTML = '<div class="empty-msg">Searching Spansh for Criminal Systems…</div>';
+        postAction('extension_action', {
+          ext_action: 'piracy_find_criminal_systems',
+          data: { security_filter: piracyCrimSecFilter },
+        });
+      });
+      document.getElementById('piracyCatalogFilters')?.addEventListener('click', (ev) => {
+        const pill = ev.target && ev.target.closest ? ev.target.closest('[data-pir-tier]') : null;
+        if (!pill) return;
+        piracyTierFilter = pill.getAttribute('data-pir-tier') || 'all';
+        document.querySelectorAll('#piracyCatalogFilters [data-pir-tier]').forEach((b) => {
+          b.classList.toggle('active', b === pill);
+        });
+        renderPiracyCatalog(piracyTierFilter);
+      });
+      document.getElementById('piracyShadowControls')?.addEventListener('click', (ev) => {
+        const pill = ev.target && ev.target.closest ? ev.target.closest('[data-pir-shadow-hops]') : null;
+        if (!pill) return;
+        const val = Math.max(2, Math.min(20, Number(pill.getAttribute('data-pir-shadow-hops') || 5) || 5));
+        const inp = document.getElementById('inpPirShadowHops');
+        if (inp) inp.value = String(val);
+        document.querySelectorAll('#piracyShadowControls [data-pir-shadow-hops]').forEach((b) => {
+          b.classList.toggle('active', b === pill);
+        });
+      });
+      document.getElementById('inpPirShadowHops')?.addEventListener('input', (ev) => {
+        const val = Number(ev.target && ev.target.value);
+        document.querySelectorAll('#piracyShadowControls [data-pir-shadow-hops]').forEach((b) => {
+          b.classList.toggle('active', Number(b.getAttribute('data-pir-shadow-hops')) === val);
+        });
+      });
+      document.getElementById('btnPirPlanShadow')?.addEventListener('click', () => {
+        setPiracyButtonBusy('btnPirPlanShadow', true, 'Planning...');
+        const sumEl = document.getElementById('piracyShadowSummary');
+        const body = document.getElementById('piracyShadowBody');
+        if (sumEl) sumEl.textContent = 'Planning Shadow Run via Spansh…';
+        if (body) body.innerHTML = '';
+        const hops = Math.max(2, Math.min(20, parseInt(document.getElementById('inpPirShadowHops')?.value || '5', 10) || 5));
+        const maxLeg = Number(document.getElementById('inpPirShadowLegLy')?.value || 45);
+        postAction('extension_action', {
+          ext_action: 'piracy_plan_shadow_run',
+          data: {
+            hops: hops,
+            max_leg_ly: maxLeg,
+            jump_range_ly: Number(document.getElementById('inpPirRange')?.value || 50),
+            min_pad: String(document.getElementById('inpPirPad')?.value || 'M'),
+          },
+        });
+      });
+      document.getElementById('btnPirStartShadow')?.addEventListener('click', () => {
+        if (!piracyPlannedShadowRun) return;
+        postAction('extension_action', {
+          ext_action: 'piracy_start_run',
+          data: { run: piracyPlannedShadowRun },
+        });
+      });
+      document.getElementById('pane-piracy')?.addEventListener('click', (ev) => {
+        const tgt = ev.target;
+        if (tgt && tgt.closest && tgt.closest('#btnPirActiveNext')) {
+          postAction('extension_action', { ext_action: 'piracy_advance_run', data: { delta: 1 } });
+          return;
+        }
+        if (tgt && tgt.closest && tgt.closest('#btnPirActiveContinue')) {
+          postAction('extension_action', { ext_action: 'piracy_continue_shadow_run', data: { extra_hops: 5 } });
+          return;
+        }
+        if (tgt && tgt.closest && tgt.closest('#btnPirActiveClear')) {
+          postAction('extension_action', { ext_action: 'piracy_clear_run', data: {} });
+          return;
+        }
+        const startCorrBtn = tgt && tgt.closest ? tgt.closest('[data-pir-start-corridor]') : null;
+        if (startCorrBtn) {
+          const idx = Number(startCorrBtn.getAttribute('data-pir-start-corridor'));
+          const corr = Number.isFinite(idx) ? piracyPlannedCorridors[idx] : null;
+          if (corr) {
+            postAction('extension_action', { ext_action: 'piracy_start_run', data: { run: corr } });
+          }
+          return;
+        }
+        const plotBtn = tgt && tgt.closest ? tgt.closest('[data-pir-plot]') : null;
+        if (plotBtn) {
+          const sysName = plotBtn.getAttribute('data-pir-plot') || '';
+          if (!sysName) return;
+          postAction('extension_action', { ext_action: 'piracy_plot_course', data: { system: sysName } });
+          const prev = plotBtn.textContent;
+          plotBtn.textContent = 'Plotting...';
+          setTimeout(() => { plotBtn.textContent = prev; }, 2200);
+          return;
+        }
+        const btn = tgt && tgt.closest ? tgt.closest('[data-pir-copy]') : null;
+        if (!btn) return;
+        const sysName = btn.getAttribute('data-pir-copy') || '';
+        if (!sysName) return;
+        postAction('extension_action', { ext_action: 'piracy_copy_system', data: { system: sysName } });
+        const prev = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = prev; }, 1200);
+      });
+      /* === END PIRACY TAB === */
 
       /* === MASSACRE STACK TRACKER === */
       document.getElementById('bridgeMassacrePill')?.addEventListener('click', () => {

@@ -58,6 +58,14 @@ DISALLOWED_EDDN_FIELDS: Set[str] = {
     "Passengers",
     "Taxi",
     "Multicrew",
+    "Notoriety",
+    "CriminalTier",
+    "GlobalBounty",
+    "GlobalFine",
+    "LocalUnconfirmedFactionBounty",
+    "LocalUnconfirmedFactionFine",
+    "LocalUnconfirmedPowerBounty",
+    "LocalUnconfirmedPowerFine",
 }
 
 DELAYED_EXOBIO_EVENTS: Set[str] = {"Scan", "FSSBodySignals", "ScanOrganic"}
@@ -445,6 +453,36 @@ class EddnUploaderWorker:
                     with self._lock:
                         self._last_error = f"EDDN HTTP {status_code}"
                     logger.warning("EDDN upload returned HTTP %s", status_code)
+            except urllib.error.HTTPError as http_err:
+                body_snip = ""
+                try:
+                    raw_body = http_err.read()
+                    if isinstance(raw_body, bytes):
+                        body_snip = raw_body.decode("utf-8", errors="replace")
+                    elif raw_body is not None:
+                        body_snip = str(raw_body)
+                    body_snip = " ".join(body_snip.split())[:300]
+                except Exception:
+                    body_snip = ""
+                ev_label = (
+                    ((item.get("message") or {}).get("event") if isinstance(item, dict) else None)
+                    or (item.get("$schemaRef") if isinstance(item, dict) else None)
+                    or "payload"
+                )
+                reason_txt = body_snip or str(getattr(http_err, "reason", "") or "").strip()
+                err_summary = (
+                    f"EDDN HTTP {http_err.code} ({ev_label}): {reason_txt}"
+                    if reason_txt
+                    else f"EDDN HTTP {http_err.code} ({ev_label})"
+                )
+                with self._lock:
+                    self._last_error = err_summary
+                logger.warning(
+                    "[EDDN] HTTP %s rejection for %s: %s",
+                    http_err.code,
+                    ev_label,
+                    reason_txt or "no details",
+                )
             except Exception as exc:
                 with self._lock:
                     self._last_error = str(exc)

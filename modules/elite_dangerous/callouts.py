@@ -541,6 +541,7 @@ class EliteCalloutsEngine:
         self._announced_hostile_systems: Set[str] = set()
         self._announced_conflict_systems: Set[str] = set()
         self._announced_massacre_stacks: Set[str] = set()
+        self._announced_target_bounties: Set[str] = set()
         self._pending_merits_total: int = 0
         self._pending_merits_power: str = ""
         self._pending_merits_game_id: str = ""
@@ -989,11 +990,13 @@ class EliteCalloutsEngine:
         if ev_low in ("leavebody", "fsdjump", "carrierjump", "died"):
             with self._lock:
                 self._active_sample = None
-                if ev_low in ("fsdjump", "carrierjump"):
-                    self._last_coords["latitude"] = None
-                    self._last_coords["longitude"] = None
-                    self._announced_high_g_bodies.clear()
-                    self._announced_anomaly_bodies.clear()
+                if ev_low in ("fsdjump", "carrierjump", "died"):
+                    if ev_low in ("fsdjump", "carrierjump"):
+                        self._last_coords["latitude"] = None
+                        self._last_coords["longitude"] = None
+                        self._announced_high_g_bodies.clear()
+                        self._announced_anomaly_bodies.clear()
+                    self._announced_target_bounties.clear()
             if ev_low == "fsdjump" and self._is_toggle_enabled(game_id, "bgs_powerplay"):
                 emitted.extend(self._handle_bgs_powerplay_jump(game_id, ev))
             return emitted
@@ -1048,6 +1051,13 @@ class EliteCalloutsEngine:
                 out = self._handle_prospected_asteroid(game_id, ev)
                 if out:
                     emitted.append(out)
+            return emitted
+
+        # 4. Target Global & Unconfirmed Bounty Scan (4.5.0.0 Law & Disorder)
+        if ev_low in ("shiptargeted", "shiptargetted"):
+            out = self._handle_ship_targeted(game_id, ev)
+            if out:
+                emitted.append(out)
             return emitted
 
         return emitted
@@ -1704,6 +1714,76 @@ class EliteCalloutsEngine:
     def clear_massacre_callout_dedup(self) -> None:
         with self._lock:
             self._announced_massacre_stacks.clear()
+
+    def _handle_ship_targeted(self, game_id: str, ev: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """
+        Parses 4.5.0.0 `ShipTargeted` global & unconfirmed bounty fields (`GlobalBounty`,
+        `LocalUnconfirmedFactionBounty`, `LocalUnconfirmedPowerBounty`) and emits one
+        deduplicated Tactical Officer callout per target.
+        """
+        if not bool(ev.get("TargetLocked")):
+            return None
+        try:
+            scan_stage = int(ev.get("ScanStage") or 0)
+        except (TypeError, ValueError):
+            scan_stage = 0
+        if scan_stage < 2:
+            return None
+
+        def _parse_int_credit(raw: Any) -> int:
+            try:
+                return max(0, int(float(raw or 0)))
+            except (TypeError, ValueError):
+                return 0
+
+        global_bounty = _parse_int_credit(ev.get("GlobalBounty"))
+        local_ucb = _parse_int_credit(ev.get("LocalUnconfirmedFactionBounty"))
+        local_power_ucb = _parse_int_credit(ev.get("LocalUnconfirmedPowerBounty"))
+        _global_fine = _parse_int_credit(ev.get("GlobalFine"))
+        _local_ufine = _parse_int_credit(ev.get("LocalUnconfirmedFactionFine"))
+        _local_power_ufine = _parse_int_credit(ev.get("LocalUnconfirmedPowerFine"))
+        legal_status = str(ev.get("LegalStatus") or "").strip()
+
+        if global_bounty <= 0 and local_ucb <= 0 and local_power_ucb <= 0:
+            return None
+
+        pilot = str(ev.get("PilotName_Localised") or ev.get("PilotName") or "").strip()
+        ship = str(ev.get("Ship_Localised") or ev.get("Ship") or "").strip()
+        faction = str(ev.get("Faction") or "").strip()
+        target_key = "|".join([_normalize_key(pilot), _normalize_key(ship), _normalize_key(faction)])
+        if target_key == "||":
+            target_key = f"bounty:{global_bounty}:{local_ucb}:{local_power_ucb}"
+
+        with self._lock:
+            if target_key in self._announced_target_bounties:
+                return None
+            if len(self._announced_target_bounties) >= 128:
+                self._announced_target_bounties.clear()
+            self._announced_target_bounties.add(target_key)
+
+        parts: List[str] = []
+        if global_bounty > 0:
+            parts.append(f"{format_credits(global_bounty)} global bounty")
+        if local_ucb > 0:
+            parts.append(f"{format_credits(local_ucb)} unconfirmed local bounty")
+        if local_power_ucb > 0:
+            parts.append(f"{format_credits(local_power_ucb)} unconfirmed power bounty")
+
+        if len(parts) == 1:
+            msg = f"Target scanned — {parts[0]}."
+        elif len(parts) == 2:
+            msg = f"Target scanned — {parts[0]}, plus {parts[1]}."
+        else:
+            msg = f"Target scanned — {parts[0]}, {parts[1]}, plus {parts[2]}."
+
+        return self._emit_callout(
+            game_id=game_id,
+            category="target_bounty",
+            preferred_roles=("tactical", "combat"),
+            text=msg,
+            dedup_key=f"target_bounty:{target_key}",
+            topic_hint=f"tactical target bounty scan {pilot} {ship} {legal_status}".strip(),
+        )
 
     def emit_massacre_stack_ready(
         self,

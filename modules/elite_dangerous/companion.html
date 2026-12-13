@@ -261,12 +261,12 @@
       color: var(--tone-emerald-text);
     }
 
-    /* Controls Grid — scales cleanly to phone viewport without vertical scroll */
+    /* === CONTROLS REWORK === */
+    /* Controls Grid — collapsible sections with persistent state */
     #pane-controls:not(.hidden) {
       flex: 1 1 auto;
-      min-height: 100%;
-      justify-content: space-between;
-      gap: 6px;
+      justify-content: flex-start;
+      gap: 8px;
     }
 
     .chitchat-card {
@@ -277,22 +277,130 @@
     .ctrl-section {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
     }
 
-    .ctrl-section.rows-2 { flex: 2 1 0; }
-    .ctrl-section.rows-3 { flex: 3 1 0; }
+    .ctrl-section.is-collapsed .ctrl-grid {
+      display: none;
+    }
 
-    .ctrl-sec-title {
-      font-size: 0.68rem;
+    .ctrl-sec-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid rgba(245, 158, 11, 0.24);
+      padding: 2px 0 4px 0;
+      cursor: pointer;
+      font-size: 0.7rem;
       font-weight: 800;
       letter-spacing: 0.09em;
       text-transform: uppercase;
       color: var(--amber);
-      border-bottom: 1px solid rgba(245, 158, 11, 0.22);
-      padding-bottom: 2px;
       flex-shrink: 0;
     }
+
+    .ctrl-sec-chevron {
+      font-size: 0.72rem;
+      color: var(--dim);
+    }
+
+    .ctrl-btn.is-unfitted {
+      opacity: 0.56;
+      border-style: dashed;
+    }
+    /* === END CONTROLS REWORK === */
+
+    /* === PIRACY TAB === */
+    .pir-tier-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .pir-tier-high { background: rgba(245, 158, 11, 0.22); border: 1px solid rgba(245, 158, 11, 0.6); color: var(--tone-amber-text); }
+    .pir-tier-medium { background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.5); color: var(--tone-cyan-text); }
+    .pir-tier-low { background: rgba(148, 163, 184, 0.14); border: 1px solid rgba(148, 163, 184, 0.35); color: var(--dim); }
+    .pir-verified-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.6rem;
+      font-weight: 800;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      color: var(--tone-emerald-text);
+    }
+    .pir-pfb-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.6rem;
+      font-weight: 800;
+      background: rgba(244, 63, 94, 0.18);
+      border: 1px solid rgba(251, 113, 133, 0.55);
+      color: var(--tone-crimson-text);
+    }
+    .pir-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--inset);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .pir-filter-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .pir-pill-btn {
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: var(--inset);
+      color: var(--dim);
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pir-pill-btn.active {
+      border-color: rgba(245, 158, 11, 0.72);
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--tone-amber-text);
+    }
+    .pir-active-run-bar {
+      padding: 10px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), var(--card));
+      border: 1px solid rgba(245, 158, 11, 0.58);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .pir-risk-high { background: rgba(244, 63, 94, 0.18); border: 1px solid rgba(251, 113, 133, 0.55); color: var(--tone-crimson-text); }
+    .pir-risk-medium { background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(245, 158, 11, 0.55); color: var(--tone-amber-text); }
+    .pir-risk-low { background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.55); color: var(--tone-emerald-text); }
+    .pir-confirmed-badge { background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.55); color: var(--tone-emerald-text); }
+    .pir-candidate-badge { background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.52); color: var(--tone-amber-text); }
+    .ctrl-btn.is-holding {
+      border-color: rgba(56, 189, 248, 0.92);
+      background: rgba(14, 165, 233, 0.28);
+      color: var(--tone-cyan-bright);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+    }
+    /* === END PIRACY TAB === */
 
     .ctrl-grid {
       flex: 1 1 auto;
@@ -519,6 +627,53 @@
       color: var(--tone-crimson-text);
     }
 
+    /* Chatter Settings */
+    .chatter-freq-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .chatter-pill-btn {
+      padding: 8px 4px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: var(--inset);
+      color: var(--dim);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .chatter-pill-btn.active {
+      border-color: rgba(56, 189, 248, 0.8);
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--tone-cyan-bright);
+    }
+    .chatter-sub-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin: 8px 0 6px 0;
+    }
+    .chatter-toggle-chip {
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: var(--inset);
+      color: var(--dim);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chatter-toggle-chip.active {
+      border-color: rgba(52, 211, 153, 0.72);
+      background: rgba(16, 185, 129, 0.18);
+      color: var(--tone-emerald-text);
+    }
+
     /* Cargo */
     .inv-controls {
       display: flex;
@@ -636,6 +791,32 @@
     }
     .hop-row.passed {
       opacity: 0.46;
+    }
+    .hop-sub-list {
+      margin: -2px 0 4px 12px;
+      padding-left: 8px;
+      border-left: 2px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .hop-sub-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 0.77rem;
+    }
+    .hop-sub-row.current {
+      border-color: rgba(56, 189, 248, 0.7);
+      background: rgba(56, 189, 248, 0.14);
+    }
+    .hop-sub-row.passed {
+      opacity: 0.42;
     }
 
     /* Collapsible Auto-Renumbering Construction Accordion */
@@ -758,6 +939,7 @@
     }
     .sys-mini-tag.bio { border-color: rgba(52, 211, 153, 0.45); color: var(--tone-emerald-text); background: rgba(52, 211, 153, 0.12); }
     .sys-mini-tag.geo { border-color: rgba(245, 158, 11, 0.45); color: var(--amber-bright); background: rgba(245, 158, 11, 0.12); }
+    .sys-mini-tag.sec-warn { border-color: rgba(244, 63, 94, 0.55); color: var(--tone-crimson-text, #fda4af); background: rgba(244, 63, 94, 0.16); }
     .sys-inline-detail {
       margin-top: -2px;
       margin-bottom: 4px;
@@ -1219,7 +1401,9 @@
       <button type="button" class="subtab-btn" data-subtab="construction">🏗️ Construction</button>
       <button type="button" class="subtab-btn" data-subtab="shopping">🛒 Cart</button>
       <button type="button" class="subtab-btn" data-subtab="bgs_pp">⚔️ BGS / PP</button>
+      <button type="button" class="subtab-btn" data-subtab="piracy">🏴‍☠️ Piracy</button>
       <button type="button" class="subtab-btn" data-subtab="career">🏅 Career</button>
+      <button type="button" class="subtab-btn" data-subtab="chatter">🎙️ Chatter</button>
     </nav>
   </header>
 
@@ -1327,74 +1511,187 @@
 
     <section id="pane-route" class="deck-pane hidden">
       <div class="route-pills" role="tablist">
-        <button type="button" class="route-pill active" data-route="neutron">Neutron</button>
+        <button type="button" class="route-pill active" id="btnPhoneRouteUser" data-route="user">In-Game</button>
+        <button type="button" class="route-pill" data-route="neutron">Neutron</button>
         <button type="button" class="route-pill" data-route="cargo">Cargo Vector</button>
         <button type="button" class="route-pill" data-route="xeno">Xeno-Survey</button>
-        <button type="button" class="route-pill" data-route="carrier">Carrier</button>
-        <button type="button" class="route-pill" data-route="riches">Riches</button>
+        <button type="button" class="route-pill hidden" id="btnPhoneRouteCarrier" data-route="carrier">Carrier</button>
+        <button type="button" class="route-pill" data-route="riches">Cartography</button>
+        <button type="button" class="route-pill" id="btnPhoneRouteShadow" data-route="shadow">Shadow</button>
       </div>
       <!-- === ROUTE PLOTTER FORM === -->
-      <details id="phoneRoutePlotFormDetails" class="card phone-accordion">
-        <summary>
-          <span>🛰️ Plot Spansh Route</span>
-          <span style="font-size:0.68rem;color:var(--dim);">Expand</span>
-        </summary>
-        <div class="phone-acc-body">
-          <div class="plot-form-grid">
-            <label class="plot-field full">
-              <span>Mode</span>
-              <select id="phonePlotModeSelect" class="plot-input">
-                <option value="neutron">Neutron Highway</option>
-                <option value="cargo">Cargo Vector</option>
-                <option value="xeno">Xeno-Survey (Exobiology)</option>
-                <option value="carrier">Fleet Carrier</option>
-                <option value="riches">Road to Riches</option>
-              </select>
-            </label>
-            <label class="plot-field">
-              <span>Source System</span>
-              <input type="text" id="phonePlotSourceInput" class="plot-input" placeholder="Current system" />
-            </label>
-            <label class="plot-field" data-plot-modes="neutron,xeno,carrier,riches">
-              <span>Destination</span>
-              <input type="text" id="phonePlotDestInput" class="plot-input" placeholder="Target (or blank for loop)" />
-            </label>
-            <label class="plot-field" data-plot-modes="neutron,cargo,xeno,riches">
-              <span>Jump Range (LY)</span>
-              <input type="number" step="0.1" id="phonePlotJumpInput" class="plot-input" placeholder="Ship LY" />
-            </label>
-            <label class="plot-field" data-plot-modes="cargo,xeno,riches">
-              <span>Radius / Max Ls</span>
-              <input type="number" step="1" id="phonePlotRadiusInput" class="plot-input" placeholder="50" />
-            </label>
-            <label class="plot-field" data-plot-modes="cargo,xeno,riches">
-              <span>Max Hops / Results</span>
-              <input type="number" step="1" id="phonePlotMaxHopsInput" class="plot-input" placeholder="30" />
-            </label>
-            <label class="plot-field" data-plot-modes="cargo">
-              <span>Cargo Capacity (t)</span>
-              <input type="number" step="1" id="phonePlotCargoInput" class="plot-input" placeholder="Ship cargo" />
-            </label>
-            <label class="plot-field" data-plot-modes="neutron,riches">
-              <span id="phonePlotExtraLabel">Efficiency (%)</span>
-              <input type="number" step="1" id="phonePlotExtraInput" class="plot-input" placeholder="60" />
-            </label>
-            <label class="plot-field hidden" data-plot-modes="carrier">
-              <span>Tritium Fuel (t)</span>
-              <input type="number" step="1" id="phonePlotTritiumInput" class="plot-input" placeholder="1000" />
-            </label>
-            <label class="plot-field hidden" data-plot-modes="carrier">
-              <span>Carrier Used Cap (t)</span>
-              <input type="number" step="1" id="phonePlotCapUsedInput" class="plot-input" placeholder="1000" />
-            </label>
+      <div id="phoneInlinePlotCard" class="card hidden" style="margin-bottom:8px;">
+        <datalist id="phoneEdPoiDatalist"></datalist>
+        <div class="plot-form-grid" data-phone-plot-mode="neutron">
+          <label class="plot-field">
+            <span>Source System</span>
+            <input type="text" id="phonePlotSourceInput" class="plot-input" placeholder="Current system" />
+          </label>
+          <label class="plot-field">
+            <span>Destination</span>
+            <input type="text" id="phonePlotDestInput" class="plot-input" list="phoneEdPoiDatalist" placeholder="e.g. Colonia or POI" />
+          </label>
+          <label class="plot-field">
+            <span>Jump Range (LY)</span>
+            <input type="number" step="0.1" id="phonePlotJumpInput" class="plot-input" placeholder="Ship LY" />
+          </label>
+          <label class="plot-field">
+            <span>Efficiency (%)</span>
+            <input type="number" step="1" min="10" max="100" id="phonePlotExtraInput" class="plot-input" value="60" placeholder="60" />
+          </label>
+          <div class="plot-field full" style="display:flex;justify-content:flex-end;">
+            <button type="button" class="btn-action primary" data-phone-inline-plot="neutron">Plan Route</button>
           </div>
-          <div class="route-actions">
-            <button type="button" class="btn-action primary" id="btnPhonePlotRoute">🚀 Plot Route</button>
-            <button type="button" class="btn-action" id="btnPhoneClearRoute">Clear Route</button>
+        </div>
+
+        <div class="plot-form-grid hidden" data-phone-plot-mode="cargo">
+          <div class="plot-field full" id="phoneCargoModeRow">
+            <span>Cargo Route Mode</span>
+            <div id="phonePlotCargoModeToggle" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+              <button type="button" class="pir-pill-btn" data-phone-cargo-mode="loop">A ↔ B Loop (Trade Route)</button>
+              <button type="button" class="pir-pill-btn active" data-phone-cargo-mode="multi_hop">Multi-Hop Trade Route</button>
+            </div>
           </div>
+          <div class="plot-field full" id="phoneCargoHopsRow">
+            <span>Hops (1–20)</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px;">
+              <input type="number" step="1" min="1" max="20" id="phonePlotCargoHopsInput" class="plot-input" value="10" style="width:68px;" />
+              <button type="button" class="pir-pill-btn" data-phone-cargo-hops="5">5</button>
+              <button type="button" class="pir-pill-btn active" data-phone-cargo-hops="10">10</button>
+              <button type="button" class="pir-pill-btn" data-phone-cargo-hops="15">15</button>
+              <button type="button" class="pir-pill-btn" data-phone-cargo-hops="20">20</button>
+            </div>
+          </div>
+          <div class="plot-field full">
+            <span>Facility Filter</span>
+            <div id="phonePlotCargoFacilityToggle" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+              <button type="button" class="pir-pill-btn" data-phone-cargo-filter="ports_only">Ports Only</button>
+              <button type="button" class="pir-pill-btn active" data-phone-cargo-filter="ports_and_settlements">Ports &amp; Settlements</button>
+              <button type="button" class="pir-pill-btn" data-phone-cargo-filter="settlements_only">Settlements Only</button>
+            </div>
+          </div>
+          <label class="plot-field">
+            <span>Source System</span>
+            <input type="text" id="phonePlotCargoSourceInput" class="plot-input" placeholder="Current system" />
+          </label>
+          <label class="plot-field">
+            <span>Jump Range (LY)</span>
+            <input type="number" step="0.1" id="phonePlotCargoJumpInput" class="plot-input" placeholder="Ship LY" />
+          </label>
+          <label class="plot-field">
+            <span>Cargo Capacity (t)</span>
+            <input type="number" step="1" id="phonePlotCargoInput" class="plot-input" placeholder="Ship cargo" />
+          </label>
+          <div class="plot-field" style="display:flex;align-items:flex-end;justify-content:flex-end;">
+            <button type="button" class="btn-action primary" data-phone-inline-plot="cargo">Plan Route</button>
+          </div>
+        </div>
+
+        <div class="plot-form-grid hidden" data-phone-plot-mode="xeno">
+          <label class="plot-field">
+            <span>Source System</span>
+            <input type="text" id="phonePlotXenoSourceInput" class="plot-input" placeholder="Current system" />
+          </label>
+          <label class="plot-field">
+            <span>Destination (optional)</span>
+            <input type="text" id="phonePlotXenoDestInput" class="plot-input" placeholder="Blank for loop" />
+          </label>
+          <label class="plot-field">
+            <span>Search Radius (LY)</span>
+            <input type="number" step="1" min="5" max="250" id="phonePlotXenoRadiusInput" class="plot-input" value="50" />
+          </label>
+          <label class="plot-field">
+            <span>Jump Range (LY)</span>
+            <input type="number" step="0.1" id="phonePlotXenoJumpInput" class="plot-input" placeholder="Ship LY" />
+          </label>
+          <label class="plot-field full" style="display:flex;flex-direction:row;align-items:center;gap:6px;">
+            <input type="checkbox" id="chkPhonePlotXenoHighPayout" checked />
+            <span>High Payout Only (&ge; 7M Cr)</span>
+          </label>
+          <div class="plot-field full" style="display:flex;justify-content:flex-end;">
+            <button type="button" class="btn-action primary" data-phone-inline-plot="xeno">Plan Route</button>
+          </div>
+        </div>
+
+        <div class="plot-form-grid hidden" data-phone-plot-mode="carrier">
+          <label class="plot-field">
+            <span>Source System</span>
+            <input type="text" id="phonePlotCarrierSourceInput" class="plot-input" placeholder="Current system" />
+          </label>
+          <label class="plot-field">
+            <span>Destination</span>
+            <input type="text" id="phonePlotCarrierDestInput" class="plot-input" list="phoneEdPoiDatalist" placeholder="Target system or POI (e.g. current ship, Colonia)" />
+          </label>
+          <label class="plot-field">
+            <span>Tritium Fuel (t)</span>
+            <input type="number" step="1" id="phonePlotTritiumInput" class="plot-input" placeholder="1000" />
+          </label>
+          <label class="plot-field">
+            <span>Carrier Used Cap (t)</span>
+            <input type="number" step="1" id="phonePlotCapUsedInput" class="plot-input" placeholder="1000" />
+          </label>
+          <div class="plot-field full" style="display:flex;justify-content:flex-end;">
+            <button type="button" class="btn-action primary" data-phone-inline-plot="carrier">Plan Route</button>
+          </div>
+        </div>
+
+        <div class="plot-form-grid hidden" data-phone-plot-mode="riches">
+          <label class="plot-field">
+            <span>Source System</span>
+            <input type="text" id="phonePlotRichesSourceInput" class="plot-input" placeholder="Current system" />
+          </label>
+          <label class="plot-field">
+            <span>Destination (optional)</span>
+            <input type="text" id="phonePlotRichesDestInput" class="plot-input" placeholder="Blank for loop" />
+          </label>
+          <label class="plot-field">
+            <span>Search Radius (LY)</span>
+            <input type="number" step="1" min="5" max="250" id="phonePlotRadiusInput" class="plot-input" value="25" />
+          </label>
+          <label class="plot-field">
+            <span>Min Body Value (Cr)</span>
+            <input type="number" step="50000" min="0" id="phonePlotRichesMinValInput" class="plot-input" value="500000" />
+          </label>
+          <div class="plot-field full" id="phoneRichesPresetsRow">
+            <span>Stops (1–100)</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px;">
+              <input type="number" step="1" min="1" max="100" id="phonePlotMaxHopsInput" class="plot-input" value="25" style="width:68px;" />
+              <button type="button" class="pir-pill-btn" data-phone-riches-stops="10">10</button>
+              <button type="button" class="pir-pill-btn active" data-phone-riches-stops="25">25</button>
+              <button type="button" class="pir-pill-btn" data-phone-riches-stops="50">50</button>
+              <button type="button" class="pir-pill-btn" data-phone-riches-stops="100">100</button>
+            </div>
+          </div>
+          <div class="plot-field full" style="display:flex;justify-content:flex-end;">
+            <button type="button" class="btn-action primary" data-phone-inline-plot="riches">Plan Cartography Run</button>
+          </div>
+        </div>
+
+        <div class="plot-form-grid hidden" data-phone-plot-mode="shadow">
+          <div class="plot-field full">
+            <span>Shadow Hops (2–20)</span>
+            <div id="phonePlotShadowHopsRow" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px;">
+              <input type="number" step="1" min="2" max="20" id="phonePlotShadowHopsInput" class="plot-input" value="5" style="width:68px;" />
+              <button type="button" class="pir-pill-btn" data-phone-shadow-hops="3">3</button>
+              <button type="button" class="pir-pill-btn active" data-phone-shadow-hops="5">5</button>
+              <button type="button" class="pir-pill-btn" data-phone-shadow-hops="10">10</button>
+              <button type="button" class="pir-pill-btn" data-phone-shadow-hops="20">20</button>
+            </div>
+          </div>
+          <label class="plot-field">
+            <span>Max Leg (LY)</span>
+            <input type="number" step="1" min="15" max="120" id="phonePlotShadowLegInput" class="plot-input" value="45" />
+          </label>
+          <div class="plot-field" style="display:flex;align-items:flex-end;justify-content:flex-end;">
+            <button type="button" class="btn-action primary" data-phone-inline-plot="shadow">Plan &amp; Start Shadow Run</button>
+          </div>
+        </div>
+
+        <div class="route-actions" style="margin-top:8px;justify-content:space-between;align-items:center;">
+          <button type="button" class="btn-action" id="btnPhoneClearRoute">Clear Mode Route</button>
           <div id="phonePlotFormStatus" class="hidden" style="font-size:0.72rem;color:var(--cyan);"></div>
         </div>
-      </details>
+      </div>
       <!-- === END ROUTE PLOTTER FORM === -->
       <div id="routeNextCard" class="card"></div>
       <div id="routeSummary" style="font-size:0.76rem;color:var(--dim);padding:0 2px;"></div>
@@ -1481,7 +1778,10 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
             <span class="card-title" style="margin:0;">System BGS &amp; Conflicts</span>
-            <div id="phoneBgsSysName" style="font-size:0.72rem;color:var(--dim);">—</div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span id="phoneBgsSysName" style="font-size:0.72rem;color:var(--dim);">—</span>
+              <span id="phoneBgsSecurityBadge" class="sys-mini-tag sec-warn hidden"></span>
+            </div>
           </div>
           <span id="phoneBgsTickPill" class="sys-mini-tag">BGS Tick: 14:00 UTC</span>
         </div>
@@ -1549,6 +1849,143 @@
       </div>
     </section>
     <!-- === END CAREER TAB === -->
+
+    <!-- === PIRACY TAB === -->
+    <section id="pane-piracy" class="deck-pane hidden">
+      <div id="phonePiracyActiveRunBar" class="pir-active-run-bar hidden"></div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="card-title" style="margin:0;">🏴‍☠️ Live Hold &amp; Contraband</span>
+            <span id="phonePiracyRefBadge" class="sys-mini-tag">Ref: —</span>
+          </span>
+          <button type="button" id="btnPhonePiracyRefresh" class="btn-sm">Refresh</button>
+        </div>
+        <div id="phonePiracySummaryBody" class="item-list">
+          <div class="empty-state">Tap Refresh or switch here when docked/loaded…</div>
+        </div>
+      </div>
+
+      <details id="phonePiracyCorridorDetails" class="card phone-accordion" open>
+        <summary>
+          <span>🗺️ Smuggling Run (A → B)</span>
+          <span id="phonePiracyCorridorPill" class="sys-mini-tag">PROFIT + RISK</span>
+        </summary>
+        <div class="phone-acc-body">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <input type="number" id="inpPhonePirSrcRad" class="sys-input" value="40" min="5" max="200" style="width:72px;" title="Source Radius LY" />
+            <input type="number" id="inpPhonePirDropRad" class="sys-input" value="45" min="5" max="200" style="width:72px;" title="Drop Radius LY" />
+            <button type="button" id="btnPhonePlanCorridor" class="btn-sm">Plan Corridors</button>
+          </div>
+          <div id="phonePiracyCorridorBody" class="item-list">
+            <div class="empty-state">Plan 2-leg Criminal Market → Lawful Black Market runs with contraband &amp; profit estimates.</div>
+          </div>
+        </div>
+      </details>
+
+      <details id="phonePiracyShadowDetails" class="card phone-accordion" open>
+        <summary>
+          <span>🕶️ Shadow Run (Multi-Hop)</span>
+          <span id="phonePiracyShadowPill" class="sys-mini-tag">CIRCUIT</span>
+        </summary>
+        <div class="phone-acc-body">
+          <div class="pir-filter-row" id="phonePiracyShadowHopsRow">
+            <button type="button" class="pir-pill-btn" data-phone-shadow-hops="3">3</button>
+            <button type="button" class="pir-pill-btn active" data-phone-shadow-hops="5">5</button>
+            <button type="button" class="pir-pill-btn" data-phone-shadow-hops="10">10</button>
+            <button type="button" class="pir-pill-btn" data-phone-shadow-hops="20">20</button>
+            <input type="number" id="inpPhoneShadowHops" class="sys-input" value="5" min="2" max="20" style="width:54px;" title="Hops (2–20)" />
+            <input type="number" id="inpPhoneShadowLegLy" class="sys-input" value="45" min="10" max="180" style="width:58px;" title="Max Leg LY" />
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button type="button" id="btnPhonePlanShadow" class="btn-sm">Plan Shadow Run</button>
+            <button type="button" id="btnPhoneStartShadow" class="btn-sm hidden">Start Shadow Run</button>
+          </div>
+          <div id="phonePiracyShadowSummary" style="font-size:0.72rem;color:var(--dim);">Plan a non-repeating Buy→Sell smuggling chain.</div>
+          <div id="phonePiracyShadowBody" class="item-list"></div>
+        </div>
+      </details>
+
+      <details id="phonePiracyFindersDetails" class="card phone-accordion" open>
+        <summary>
+          <span>🔎 Underworld Finders</span>
+          <span id="phonePiracyFinderPill" class="sys-mini-tag">Ref: —</span>
+        </summary>
+        <div class="phone-acc-body">
+          <div class="pir-filter-row" id="phonePiracyFinderTabs">
+            <button type="button" class="pir-pill-btn active" data-pir-finder="cleaners">Record Cleaners</button>
+            <button type="button" class="pir-pill-btn" data-pir-finder="black_markets">Black Markets</button>
+            <button type="button" class="pir-pill-btn" data-pir-finder="criminal_systems">Criminal Systems</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
+            <label style="font-size:0.7rem;display:inline-flex;align-items:center;gap:4px;" title="High Criminal clears Pilots' Federation Bounties (PFBs)">
+              <input type="checkbox" id="chkPhonePirHighCrimOnly" />
+              <span>High Criminal Only (Pilots' Fed Bounties (PFBs))</span>
+            </label>
+            <label style="font-size:0.7rem;display:inline-flex;align-items:center;gap:4px;">
+              <input type="checkbox" id="chkPhonePirVerifiedOnly" />
+              <span>4.5 Verified Only</span>
+            </label>
+            <button type="button" id="btnPhonePirRunFinder" class="btn-sm">Search</button>
+          </div>
+          <div id="phonePiracyFinderBody" class="item-list">
+            <div class="empty-state">Tap Search to query Spansh + local history.db.</div>
+          </div>
+        </div>
+      </details>
+
+      <details id="phonePiracyCatalogDetails" class="card phone-accordion">
+        <summary>
+          <span>📦 Contraband Reference</span>
+          <span class="sys-mini-tag">CATALOG</span>
+        </summary>
+        <div class="phone-acc-body">
+          <div class="pir-filter-row" id="phonePiracyCatFilters">
+            <button type="button" class="pir-pill-btn active" data-pir-tier="all">All</button>
+            <button type="button" class="pir-pill-btn" data-pir-tier="high">High</button>
+            <button type="button" class="pir-pill-btn" data-pir-tier="medium">Medium</button>
+            <button type="button" class="pir-pill-btn" data-pir-tier="low">Low</button>
+          </div>
+          <div id="phonePiracyCatalogBody" class="item-list"></div>
+        </div>
+      </details>
+    </section>
+    <!-- === END PIRACY TAB === -->
+
+    <!-- === CHATTER TAB === -->
+    <section id="pane-chatter" class="deck-pane hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <span class="card-title" style="margin:0;">Crew Chit-Chat</span>
+          <span id="phoneChatterStatusPill" class="sys-mini-tag">SYNCING</span>
+        </div>
+        <div id="phoneChatterCcBody">
+          <div class="empty-state">Loading voice &amp; chatter controls…</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Ambient Radio Chatter</div>
+        <div id="phoneChatterRadioBody">
+          <div class="empty-state">Loading ambient radio controls…</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+          <span class="card-title" style="margin:0;">Module Callouts</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-sm" id="btnPhoneCalloutsAllOn" style="border-color:rgba(52,211,153,0.5);color:var(--tone-emerald-text);">All On</button>
+            <button type="button" class="btn-sm" id="btnPhoneCalloutsAllOff" style="border-color:rgba(248,113,113,0.45);color:var(--tone-crimson-text);">All Off</button>
+          </div>
+        </div>
+        <div id="phoneChatterCalloutsBody">
+          <div class="empty-state">Loading module callout toggles…</div>
+        </div>
+      </div>
+    </section>
+    <!-- === END CHATTER TAB === -->
   </main>
 
   <script>
@@ -1565,7 +2002,7 @@
         federation_dropship_mkii: 'Federal Assault Ship', federation_gunship: 'Federal Gunship',
         ferdelance: 'Fer-de-Lance', hauler: 'Hauler', independant_trader: 'Keelback',
         krait_light: 'Krait Phantom', krait_mkii: 'Krait Mark II', lakonminer: 'Type-11 Prospector',
-        mamba: 'Mamba', mandalay: 'Mandalay', mediumtransport01: 'Lynx Highliner',
+        mamba: 'Mamba', mandalay: 'Mandalay', mediumsmuggler01: 'Copperhead', medsmuggler1: 'Copperhead', mediumtransport01: 'Lynx Highliner',
         orca: 'Orca', panther_clipper: 'Panther Clipper',
         pantherlx: 'Panther Clipper', panthermkii: 'Panther Clipper', python: 'Python',
         python_nx: 'Python Mark II', sidewinder: 'Sidewinder', smallcombat01_nx: 'Kestrel Mark II',
@@ -1614,12 +2051,26 @@
         massacre: 'career',
         reputation: 'career',
         ranks: 'career',
-        codex: 'career'
+        codex: 'career',
+        piracy: 'piracy',
+        smuggling: 'piracy',
+        underworld: 'piracy',
+        contraband: 'piracy',
+        'black market': 'piracy',
+        'black markets': 'piracy',
+        'record cleaner': 'piracy',
+        'record cleaners': 'piracy',
+        criminal: 'piracy',
+        chatter: 'chatter',
+        radio: 'chatter',
+        callouts: 'chatter',
+        chitchat: 'chatter',
+        voice: 'chatter'
       };
 
       const deckState = {
         activeTab: 'controls',
-        selectedRouteType: 'neutron',
+        selectedRouteType: 'user',
         cargoSearch: '',
         cargoSortByCount: true,
         storedModSearch: '',
@@ -1635,6 +2086,8 @@
         historyStatsRequested: false,
         bookmarksCache: [],
         bookmarksLoaded: false,
+        chatterSettings: null,
+        chatterRequested: false,
         bmFolder: 'all',
         bmSearch: '',
         autoSwitchEnabled: false,
@@ -1676,6 +2129,10 @@
           .replace(/'/g, '&#39;');
       }
 
+      function isCriminalOrUnpolicedSecurity(sec) {
+        return /criminal|unpoliced/i.test(String(sec || ''));
+      }
+
       function formatShipType(rawType, displayType) {
         if (displayType && String(displayType).trim()) {
           const disp = String(displayType).trim();
@@ -1697,7 +2154,19 @@
         } catch (_) {}
       }
 
-      const SUBTAB_ORDER = ['controls', 'ship', 'cargo', 'system', 'route', 'construction', 'shopping', 'bgs_pp', 'career'];
+      const SUBTAB_ORDER = ['controls', 'ship', 'cargo', 'system', 'route', 'construction', 'shopping', 'bgs_pp', 'piracy', 'career', 'chatter'];
+
+      function requestPhonePiracyOverview() {
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        deckState.piracyOverviewRequested = true;
+        sendAction('extension_action', { game_id: gid, ext_action: 'piracy_get_overview', data: {} });
+      }
+
+      function requestPhoneChatterSettings() {
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        deckState.chatterRequested = true;
+        sendAction('get_chatter_settings', { game_id: gid });
+      }
 
       function switchSubTab(rawTab, opts) {
         if (opts && opts.manual) {
@@ -1728,6 +2197,12 @@
         if (key === 'route' && !deckState.bookmarksLoaded) {
           requestPhoneBookmarks();
         }
+        if (key === 'chatter' && !deckState.chatterRequested) {
+          requestPhoneChatterSettings();
+        }
+        if (key === 'piracy' && !deckState.piracyOverviewRequested) {
+          requestPhonePiracyOverview();
+        }
         renderActiveTab();
       }
 
@@ -1747,16 +2222,47 @@
         }
       }
 
+      /* === CONTROLS REWORK === */
+      const PHONE_CTRL_STORAGE_KEY = 'ed_companion_ctrl_sections_v1';
+      function getPhoneCollapsedCtrlSections() {
+        try {
+          const raw = localStorage.getItem(PHONE_CTRL_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return (parsed && typeof parsed === 'object') ? parsed : {};
+        } catch (_) {
+          return {};
+        }
+      }
+      function setPhoneCollapsedCtrlSection(secName, isCollapsed) {
+        try {
+          const map = getPhoneCollapsedCtrlSections();
+          map[secName] = Boolean(isCollapsed);
+          localStorage.setItem(PHONE_CTRL_STORAGE_KEY, JSON.stringify(map));
+        } catch (_) {}
+      }
+
       function renderControls() {
         const pane = document.getElementById('pane-controls');
         if (!pane) return;
         const tabData = deckState.latestMsg.tab_data || {};
         const d = tabData.controls || {};
-        const f = deckState.latestMsg.flags || (deckState.latestMsg.telemetry || {}).state_flags || {};
+        const t = deckState.latestMsg.telemetry || {};
+        const f = deckState.latestMsg.flags || t.state_flags || {};
         const cc = d.chitchat && typeof d.chitchat === 'object' ? d.chitchat : { frequency: 'off', paused: true };
         const isPaused = Boolean(cc.paused || String(cc.frequency || 'off').toLowerCase() === 'off');
         const freqLabel = isPaused ? 'MUTED' : String(cc.frequency || 'occasional').toUpperCase();
         const gid = d.game_id || deckState.latestMsg.game_id || 'elite_dangerous';
+        const capFlagMap = {
+          block_scan: (typeof t.has_scan_neutraliser === 'boolean' || typeof t.has_manifest_scan_neutraliser === 'boolean')
+            ? Boolean(t.has_scan_neutraliser || t.has_manifest_scan_neutraliser)
+            : null,
+          smuggling_heatsink: typeof t.has_heatsink === 'boolean' ? t.has_heatsink : null,
+          heatsink: typeof t.has_heatsink === 'boolean' ? t.has_heatsink : null,
+          shield_cell: typeof t.has_shield_cell === 'boolean' ? t.has_shield_cell : null,
+          chaff: typeof t.has_chaff === 'boolean' ? t.has_chaff : null,
+          deploy_fighter: typeof t.has_fighter_bay === 'boolean' ? t.has_fighter_bay : null,
+        };
+        const collapsedMap = getPhoneCollapsedCtrlSections();
 
         const controls = Array.isArray(d.controls) ? d.controls : [];
         const sectionOrder = [];
@@ -1772,31 +2278,44 @@
 
         const sectionsHtml = sectionOrder.map((sec) => {
           const secItems = grouped.get(sec) || [];
-          const rowCls = Math.ceil(secItems.length / 2) <= 2 ? 'rows-2' : 'rows-3';
+          const isCollapsed = Boolean(collapsedMap[sec]);
           const btns = secItems.map((c) => {
             const flagKey = c.state_flag || '';
             const active = Boolean(c.active) || (flagKey ? Boolean(f[flagKey]) : false);
             const label = active && c.active_label ? c.active_label : (c.label || c.id);
             const phrase = active && c.active_phrase ? c.active_phrase : (c.phrase || '');
-            const pillHtml = flagKey
-              ? `<span class="state-pill ${active ? 'on' : 'off'}">${active ? '● ON' : '○ OFF'}</span>`
-              : '';
+            const cid = String(c.id || '');
+            const isNeutraliserBtn = cid === 'block_scan' || String(phrase || '').toLowerCase() === 'block scan';
+            const isHoldingNeutraliser = isNeutraliserBtn && deckState.blockScanHoldUntil && Date.now() < deckState.blockScanHoldUntil;
+            const dispLabel = isHoldingNeutraliser ? 'Blocking (3s)...' : label;
+            const capVal = (cid in capFlagMap) ? capFlagMap[cid] : (c.capability_flag && typeof t[c.capability_flag] === 'boolean' ? t[c.capability_flag] : null);
+            const unfitted = capVal === false;
+            let pillHtml = '';
+            if (flagKey) {
+              pillHtml = `<span class="state-pill ${active ? 'on' : 'off'}">${active ? '● ON' : '○ OFF'}</span>`;
+            } else if (typeof capVal === 'boolean') {
+              pillHtml = `<span class="state-pill ${capVal ? 'on' : 'off'}">${capVal ? 'FITTED' : 'NO MOD'}</span>`;
+            }
             return `
               <button
                 type="button"
-                class="ctrl-btn ${c.warn ? 'warn' : ''} ${active ? 'active-toggle' : ''}"
+                class="ctrl-btn ${c.warn ? 'warn' : ''} ${active ? 'active-toggle' : ''} ${unfitted ? 'is-unfitted' : ''} ${isHoldingNeutraliser ? 'is-holding' : ''}"
                 data-phrase="${esc(phrase)}"
+                data-ctrl-id="${esc(c.id || '')}"
               >
                 <span class="ctrl-btn-main">
                   <span class="ctrl-icon">${esc(c.icon || '⚡')}</span>
-                  <span class="ctrl-label">${esc(label)}</span>
+                  <span class="ctrl-label">${esc(dispLabel)}</span>
                 </span>
                 ${pillHtml}
               </button>`;
           }).join('');
           return `
-            <div class="ctrl-section ${rowCls}">
-              <div class="ctrl-sec-title">${esc(sec)}</div>
+            <div class="ctrl-section ${isCollapsed ? 'is-collapsed' : ''}" data-ctrl-sec="${esc(sec)}">
+              <button type="button" class="ctrl-sec-header" data-toggle-sec="${esc(sec)}">
+                <span>${esc(sec)}</span>
+                <span class="ctrl-sec-chevron">${isCollapsed ? '▸' : '▾'}</span>
+              </button>
               <div class="ctrl-grid">${btns}</div>
             </div>`;
         }).join('');
@@ -1821,16 +2340,44 @@
             sendAction('toggle_chitchat', { paused: !isPaused, game_id: gid });
           });
         }
+        pane.querySelectorAll('.ctrl-sec-header').forEach((hdr) => {
+          hdr.addEventListener('click', () => {
+            const sec = hdr.getAttribute('data-toggle-sec') || '';
+            const wrap = hdr.closest('.ctrl-section');
+            if (!sec || !wrap) return;
+            const nextCollapsed = !wrap.classList.contains('is-collapsed');
+            wrap.classList.toggle('is-collapsed', nextCollapsed);
+            const chev = hdr.querySelector('.ctrl-sec-chevron');
+            if (chev) chev.textContent = nextCollapsed ? '▸' : '▾';
+            setPhoneCollapsedCtrlSection(sec, nextCollapsed);
+          });
+        });
+        let _phoneBlockScanTimer = null;
         pane.querySelectorAll('.ctrl-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             const phrase = btn.getAttribute('data-phrase');
             if (!phrase) return;
-            btn.classList.add('is-firing');
-            setTimeout(() => btn.classList.remove('is-firing'), 240);
+            const ctrlId = btn.getAttribute('data-ctrl-id') || '';
+            if (ctrlId === 'block_scan' || String(phrase).toLowerCase() === 'block scan') {
+              deckState.blockScanHoldUntil = Date.now() + 3000;
+              btn.classList.add('is-holding');
+              const lblEl = btn.querySelector('.ctrl-label');
+              if (lblEl) lblEl.textContent = 'Blocking (3s)...';
+              if (_phoneBlockScanTimer) clearTimeout(_phoneBlockScanTimer);
+              _phoneBlockScanTimer = setTimeout(() => {
+                deckState.blockScanHoldUntil = 0;
+                btn.classList.remove('is-holding');
+                renderControls();
+              }, 3050);
+            } else {
+              btn.classList.add('is-firing');
+              setTimeout(() => btn.classList.remove('is-firing'), 240);
+            }
             sendAction('trigger_bind', { phrase, game_id: gid });
           });
         });
       }
+      /* === END CONTROLS REWORK === */
 
       function renderPipCols(pips) {
         const arr = Array.isArray(pips) ? pips : [2, 2, 2];
@@ -1906,6 +2453,31 @@
         if (hasCodex) {
           const c = s.frontier_codex || {};
           const trdMin = Number((c.Trading && c.Trading.Market_Profits) || 0) + Number((c.Mining && c.Mining.Mining_Profits) || 0);
+          const crime = c.Crime || {};
+          const pfbTotal = Number(crime.pfb_total || 0);
+          const payoffTotal = Number(crime.Payoff_shipscan_Total || 0)
+            + Number(crime.Payoff_contact_Total || 0)
+            + Number(crime.Payoff_underworld_Total || 0);
+          const clearedBounties = Number(crime.Total_Cleared_Unclaimed_Bounties || 0);
+          const piracyDemands = Number(crime.Piracy_Demands_Total || 0);
+          const hasCrimeStats = (
+            pfbTotal > 0
+            || payoffTotal > 0
+            || clearedBounties > 0
+            || piracyDemands > 0
+            || Number(crime.pfb_received || 0) > 0
+            || Number(crime.Total_Cleared_Unclaimed_Crimes || 0) > 0
+          );
+          const crimeGrid = hasCrimeStats ? `
+            <div style="margin-top:6px;border-top:1px solid rgba(148,163,184,0.14);padding-top:6px;">
+              <div style="font-size:0.66rem;font-weight:700;color:var(--dim);letter-spacing:0.04em;text-transform:uppercase;margin-bottom:4px;">Crime &amp; Smuggling</div>
+              <div class="kv-grid">
+                <div class="kv-box"><div class="kv-k">Pilots' Fed Bounties</div><div class="kv-v">${formatCreditsShort(pfbTotal)}</div></div>
+                <div class="kv-box"><div class="kv-k">Total Payoffs</div><div class="kv-v">${formatCreditsShort(payoffTotal)}</div></div>
+                <div class="kv-box"><div class="kv-k">Cleared Bounties</div><div class="kv-v">${clearedBounties.toLocaleString()}</div></div>
+                <div class="kv-box"><div class="kv-k">Piracy Demands</div><div class="kv-v">${piracyDemands.toLocaleString()}</div></div>
+              </div>
+            </div>` : '';
           codexGrid = `
             <div class="kv-grid" style="margin-top:6px;">
               <div class="kv-box"><div class="kv-k">Wealth</div><div class="kv-v" style="color:var(--tone-emerald-text);">${formatCreditsShort((c.Bank_Account && c.Bank_Account.Current_Wealth) || 0)}</div></div>
@@ -1913,7 +2485,7 @@
               <div class="kv-box"><div class="kv-k">Exobio Profit</div><div class="kv-v">${formatCreditsShort((c.Exobiology && c.Exobiology.Organic_Data_Profits) || 0)}</div></div>
               <div class="kv-box"><div class="kv-k">Trade/Min Profit</div><div class="kv-v">${formatCreditsShort(trdMin)}</div></div>
               <div class="kv-box"><div class="kv-k">Max Dist Start</div><div class="kv-v">${Math.round(Number((c.Exploration && c.Exploration.Greatest_Distance_From_Start) || 0)).toLocaleString()} ly</div></div>
-            </div>`;
+            </div>${crimeGrid}`;
         }
         setHtmlIfChanged(body, `
           <div class="kv-grid">
@@ -2203,8 +2775,53 @@
         syncPhonePlotFormFields(t);
         const plotter = tabData.plotter || {};
         const routes = plotter.routes || {};
-        if (plotter.active_route_type && !deckState.routeUserPicked && routes[plotter.active_route_type]) {
-          deckState.selectedRouteType = plotter.active_route_type;
+        const userRoute = (t && t.user_nav_route && Array.isArray(t.user_nav_route.hops) && t.user_nav_route.hops.length)
+          ? t.user_nav_route
+          : null;
+        const hasCarrierRoute = Boolean(routes.carrier && Array.isArray(routes.carrier.hops) && routes.carrier.hops.length);
+        const showCarrier = Boolean((t && t.has_carrier_poi) || hasCarrierRoute);
+        const carrierPill = document.getElementById('btnPhoneRouteCarrier');
+        if (carrierPill) carrierPill.classList.toggle('hidden', !showCarrier);
+        if (!showCarrier && deckState.selectedRouteType === 'carrier') {
+          deckState.selectedRouteType = 'neutron';
+        }
+
+        const activeType = plotter.active_route_type || null;
+        const routeOrder = [];
+        if (activeType) routeOrder.push(activeType);
+        ['neutron', 'cargo', 'xeno', 'carrier', 'riches', 'shadow'].forEach((rt) => {
+          if (!routeOrder.includes(rt)) routeOrder.push(rt);
+        });
+        let matchedSpanshType = null;
+        if (userRoute) {
+          for (const rt of routeOrder) {
+            const cand = routes[rt];
+            if (cand && Array.isArray(cand.hops) && cand.hops.length) {
+              const candCurIdx = resolveRouteCurrentIndex(cand);
+              const m = matchUserRouteToSpansh(cand, candCurIdx, userRoute, false);
+              if (m && !m.isDetour) {
+                matchedSpanshType = rt;
+                break;
+              }
+            }
+          }
+        }
+        const firstLoadedSpansh = routeOrder.find((rt) => routes[rt] && Array.isArray(routes[rt].hops) && routes[rt].hops.length) || null;
+        const isUserNestedInSpansh = Boolean(matchedSpanshType);
+        const userPill = document.getElementById('btnPhoneRouteUser');
+        const showUserPill = Boolean(userRoute && !isUserNestedInSpansh);
+        if (userPill) userPill.classList.toggle('hidden', !showUserPill);
+
+        if (deckState.selectedRouteType === 'user' && !showUserPill && firstLoadedSpansh) {
+          deckState.selectedRouteType = matchedSpanshType || firstLoadedSpansh;
+        } else if (!deckState.routeUserPicked) {
+          if (activeType && routes[activeType] && Array.isArray(routes[activeType].hops) && routes[activeType].hops.length) {
+            deckState.selectedRouteType = activeType;
+          } else if (showUserPill) {
+            deckState.selectedRouteType = 'user';
+          } else if (firstLoadedSpansh) {
+            deckState.selectedRouteType = firstLoadedSpansh;
+          }
         }
         document.querySelectorAll('.route-pill').forEach((btn) => {
           btn.classList.toggle('active', btn.getAttribute('data-route') === deckState.selectedRouteType);
@@ -2212,26 +2829,41 @@
         const nextCard = document.getElementById('routeNextCard');
         const sumEl = document.getElementById('routeSummary');
         const hopsEl = document.getElementById('routeHops');
-        const route = routes[deckState.selectedRouteType];
+        const isUserMode = deckState.selectedRouteType === 'user';
+        syncPhonePlotFormFields(t);
+        const route = isUserMode ? userRoute : routes[deckState.selectedRouteType];
         if (!route || !Array.isArray(route.hops) || route.hops.length === 0) {
-          if (nextCard) nextCard.innerHTML = '<div class="empty-state">No plotted route in this mode.</div>';
+          if (nextCard) {
+            nextCard.innerHTML = `<div class="empty-state">${isUserMode ? 'No in-game route plotted in Galaxy Map.' : 'No plotted route in this mode. Use Plan Route above or ask Soleneth.'}</div>`;
+          }
           if (sumEl) sumEl.textContent = '';
           if (hopsEl) hopsEl.innerHTML = '';
           renderPhoneBookmarks();
           return;
         }
         const hops = route.hops;
-        const curIdx = Number(route.current_hop_index || 0);
-        const nextHop = hops[curIdx] || null;
-        const remHops = Math.max(0, hops.length - curIdx);
-        const isActive = plotter.active_route_type === deckState.selectedRouteType;
+        const curIdx = resolveRouteCurrentIndex(route);
+        const matchInfo = !isUserMode ? matchUserRouteToSpansh(route, curIdx, userRoute, false) : null;
+        let routeStats = computeRouteJumpStats(route, curIdx);
+        if (matchInfo) {
+          routeStats = adjustJumpStatsWithUserRoute(routeStats, route, curIdx, matchInfo);
+        }
+        const nextHop = (curIdx >= 0 && curIdx < hops.length) ? hops[curIdx] : null;
+        const remHops = routeStats.remJumps;
+        const isActive = !isUserMode && plotter.active_route_type === deckState.selectedRouteType;
         let sumExtra = '';
-        if (deckState.selectedRouteType === 'carrier' && route.total_tritium_used != null) {
+        if (isUserMode && route.remaining_ly != null) {
+          sumExtra = ` • ${Math.round(Number(route.remaining_ly)).toLocaleString()} ly`;
+        } else if (deckState.selectedRouteType === 'carrier' && route.total_tritium_used != null) {
           sumExtra = ` • ${Number(route.total_tritium_used).toLocaleString()}t Tritium`;
         } else if (deckState.selectedRouteType === 'riches' && route.est_total_value != null) {
           sumExtra = ` • ~${Math.round(Number(route.est_total_value) / 1e6)}M Cr`;
+        } else if (deckState.selectedRouteType === 'shadow' && route.est_total_profit_label) {
+          sumExtra = ` • ${route.est_total_profit_label}`;
+        } else if (routeStats.isMultiJump) {
+          sumExtra = ` • ${routeStats.remWaypoints} waypoints`;
         }
-        if (sumEl) sumEl.textContent = `${remHops} / ${hops.length} hops remaining${sumExtra}`;
+        if (sumEl) sumEl.textContent = `${routeStats.remJumps} / ${routeStats.totalJumps} jumps remaining${sumExtra}`;
 
         if (nextCard) {
           if (nextHop) {
@@ -2241,7 +2873,9 @@
             const isNeutron = Boolean(nextHop.is_neutron || nextHop.neutron || starType === 'neutron' || starClass.toLowerCase().includes('neutron'));
             const starLbl = starClass || (isNeutron ? 'Neutron' : (starType && starType !== 'other' ? starType : ''));
             const extraMeta = [];
-            if (deckState.selectedRouteType === 'carrier') {
+            if (isUserMode && nextHop.scoopable) {
+              extraMeta.push('⛽ Scoopable');
+            } else if (deckState.selectedRouteType === 'carrier') {
               if (nextHop.fuel_used != null) extraMeta.push(`${Number(nextHop.fuel_used)}t Trit`);
               if (nextHop.fuel_in_tank != null) extraMeta.push(`Tank ${Number(nextHop.fuel_in_tank)}t`);
               if (nextHop.restock_tritium) extraMeta.push('Restock');
@@ -2250,6 +2884,11 @@
               const rBodies = Array.isArray(nextHop.bodies) ? nextHop.bodies : [];
               if (rBodies.length) extraMeta.push(`${rBodies.length} target${rBodies.length > 1 ? 's' : ''}`);
               if (nextHop.est_system_value != null) extraMeta.push(`~${Math.round(Number(nextHop.est_system_value) / 1000).toLocaleString()}k Cr`);
+            } else if (deckState.selectedRouteType === 'shadow') {
+              if (nextHop.station) extraMeta.push(nextHop.station);
+              if (nextHop.sell_hint) extraMeta.push(nextHop.sell_hint);
+              if (nextHop.buy_hint) extraMeta.push(nextHop.buy_hint);
+              if (nextHop.destination_system) extraMeta.push(`→ ${nextHop.destination_system}`);
             }
             const meta = [
               starLbl,
@@ -2257,74 +2896,116 @@
               nextHop.remaining_ly != null ? `${Number(nextHop.remaining_ly).toFixed(1)} ly rem` : '',
               ...extraMeta,
             ].filter(Boolean).join(' • ');
+            const headerTag = isUserMode ? ' • In-Game Route' : (isActive ? ' • Active Route' : '');
+            const actionBtns = isUserMode
+              ? `<button type="button" id="edCopyHopBtn" class="btn-action primary">Copy System</button>`
+              : `<button type="button" id="edCopyHopBtn" class="btn-action">Copy System</button>
+                 <button type="button" id="edPlotHopBtn" class="btn-action">Plot Next Jump</button>
+                 <button type="button" id="edSetRouteBtn" class="btn-action primary">${isActive ? 'Active' : 'Set Active'}</button>`;
+            const immediateSub = (
+              matchInfo &&
+              !matchInfo.isDetour &&
+              matchInfo.matchedAbsIdx === curIdx &&
+              matchInfo.nextImmediateHop &&
+              String(matchInfo.nextImmediateHop.system || '').toLowerCase() !== sysName.toLowerCase()
+            )
+              ? `<div class="next-hop-meta" style="color:var(--tone-cyan-bright);margin-top:3px;">↳ Next jump: <strong>${esc(matchInfo.nextImmediateHop.system || '')}</strong>${matchInfo.nextImmediateHop.distance_ly != null ? ` (${Number(matchInfo.nextImmediateHop.distance_ly).toFixed(1)} ly)` : ''}</div>`
+              : '';
             nextCard.innerHTML = `
-              <div class="card-title" style="margin:0;">Next Waypoint ${isActive ? '• Active Route' : ''}</div>
+              <div class="card-title" style="margin:0;">Next Waypoint${headerTag}</div>
               <div class="next-hop-sys">${esc(sysName)}</div>
               <div class="next-hop-meta">${esc(meta || `${remHops} jumps left`)}</div>
-              <div class="hop-actions">
-                <button type="button" id="edCopyHopBtn" class="btn-action">Copy System</button>
-                <button type="button" id="edPlotHopBtn" class="btn-action">Plot Next Jump</button>
-                <button type="button" id="edSetRouteBtn" class="btn-action primary">${isActive ? 'Active' : 'Set Active'}</button>
-              </div>`;
+              ${immediateSub}
+              <div class="hop-actions">${actionBtns}</div>`;
             document.getElementById('edCopyHopBtn').onclick = () => {
               sendAction('copy_next_system', { system_name: sysName, route_type: deckState.selectedRouteType });
             };
-            document.getElementById('edPlotHopBtn').onclick = () => {
-              sendAction('trigger_bind', { phrase: 'plot next jump', game_id: deckState.latestMsg.game_id || 'elite_dangerous' });
-            };
-            document.getElementById('edSetRouteBtn').onclick = () => {
-              sendAction('set_active_plotter_route', { route_type: deckState.selectedRouteType });
-            };
+            const plotHopBtn = document.getElementById('edPlotHopBtn');
+            if (plotHopBtn) {
+              plotHopBtn.onclick = () => {
+                sendAction('trigger_bind', { phrase: 'plot next jump', game_id: deckState.latestMsg.game_id || 'elite_dangerous' });
+              };
+            }
+            const setRouteBtn = document.getElementById('edSetRouteBtn');
+            if (setRouteBtn) {
+              setRouteBtn.onclick = () => {
+                sendAction('set_active_plotter_route', { route_type: deckState.selectedRouteType });
+              };
+            }
           } else {
             nextCard.innerHTML = '<div class="empty-state">Route complete!</div>';
           }
         }
         if (hopsEl) {
-          setHtmlIfChanged(hopsEl, hops.map((h, idx) => {
+          const hopHtmlParts = [];
+          if (matchInfo && matchInfo.isDetour && isActive && matchInfo.subHops.length) {
+            hopHtmlParts.push(`<div class="hop-row current"><span>🧭 In-Game Detour → ${esc(matchInfo.destSystem || '')}</span><span style="color:var(--dim);font-size:0.74rem;">${matchInfo.remUserJumps}j</span></div>`);
+            hopHtmlParts.push(renderPhoneSubList(matchInfo.subHops));
+          }
+          hops.forEach((h, idx) => {
             const cls = idx < curIdx ? 'passed' : idx === curIdx ? 'current' : '';
             if (deckState.selectedRouteType === 'carrier') {
               const dist = h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)} ly` : '';
               const trit = h.fuel_used != null ? `${Number(h.fuel_used)}t` : '';
               const badges = (h.restock_tritium ? ' ⛽' : '') + (h.has_icy_ring ? ' 🧊' : '');
-              return `<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}${esc(badges)}</span><span style="color:var(--dim);font-size:0.74rem;">${esc([trit, dist].filter(Boolean).join(' • '))}</span></div>`;
-            }
-            if (deckState.selectedRouteType === 'riches') {
+              hopHtmlParts.push(`<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}${esc(badges)}</span><span style="color:var(--dim);font-size:0.74rem;">${esc([trit, dist].filter(Boolean).join(' • '))}</span></div>`);
+            } else if (deckState.selectedRouteType === 'riches') {
               const rBodies = Array.isArray(h.bodies) ? h.bodies : [];
               const valStr = h.est_system_value != null ? `${Math.round(Number(h.est_system_value) / 1000).toLocaleString()}k Cr` : '';
               const bTxt = rBodies.length ? `${rBodies.length}b` : '';
-              return `<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}</span><span style="color:var(--dim);font-size:0.74rem;">${esc([bTxt, valStr].filter(Boolean).join(' • '))}</span></div>`;
+              hopHtmlParts.push(`<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}</span><span style="color:var(--dim);font-size:0.74rem;">${esc([bTxt, valStr].filter(Boolean).join(' • '))}</span></div>`);
+            } else if (deckState.selectedRouteType === 'shadow') {
+              const isPast = idx < curIdx || h.status === 'completed' || h.status === 'passed';
+              const isCur = !isPast && (idx === curIdx || h.status === 'current');
+              const stTag = isPast ? '✓ DONE' : (isCur ? '▶ CURRENT' : `#${idx + 1}`);
+              const legTag = h.is_final_destination
+                ? '🏁 FINAL SELL'
+                : (h.leg_type === 'illegal' ? '🔴 SMUGGLE' : '🟢 LEGAL BACKHAUL');
+              const secTxt = h.drop_security || h.risk_level || '';
+              const padTxt = h.pad_size || 'M';
+              const distTxt = h.distance_ls != null ? ` · ${Math.round(Number(h.distance_ls)).toLocaleString()} Ls` : '';
+              const hints = [h.sell_hint, h.buy_hint].filter(Boolean).map(esc).join(' • ');
+              const destTxt = h.destination_system
+                ? ` → ${esc(h.destination_system)}${h.destination_station ? ` (${esc(h.destination_station)})` : ''}`
+                : '';
+              hopHtmlParts.push(`
+                <div class="hop-row ${cls}" style="flex-direction:column;align-items:stretch;gap:3px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span><strong>${stTag}</strong> ${esc(h.system || '')}${h.station ? ` (${esc(h.station)})` : ''}</span>
+                    <span style="display:inline-flex;gap:4px;align-items:center;">
+                      <span style="font-size:0.7rem;color:var(--tone-emerald-text);">${esc(h.est_profit_label || '')}</span>
+                      <button type="button" class="btn-sm" data-pir-copy="${esc(h.system || '')}">Copy</button>
+                    </span>
+                  </div>
+                  <div style="font-size:0.7rem;color:var(--dim);">${legTag}${secTxt ? ` • ${esc(secTxt)}` : ''} • Pad ${esc(padTxt)}${esc(distTxt)}</div>
+                  ${hints || destTxt ? `<div style="font-size:0.71rem;color:var(--tone-amber-text);">${hints}${destTxt}</div>` : ''}
+                </div>
+              `);
+            } else {
+              const dist = h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)} ly` : '';
+              const sc = String(h.star_class || '').trim();
+              const isNeut = Boolean(h.is_neutron || h.neutron || String(h.star_type || '').toLowerCase() === 'neutron');
+              const isFuel = !isNeut && Boolean(sc) && ['K', 'G', 'B', 'F', 'O', 'A', 'M'].includes(sc.charAt(0).toUpperCase());
+              const tag = isNeut ? ' ⚡' : (isFuel ? ` ⛽${sc}` : '');
+              hopHtmlParts.push(`<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}${esc(tag)}</span><span style="color:var(--dim);font-size:0.74rem;">${esc(dist)}</span></div>`);
             }
-            const dist = h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)} ly` : '';
-            const sc = String(h.star_class || '').trim();
-            const isNeut = Boolean(h.is_neutron || h.neutron || String(h.star_type || '').toLowerCase() === 'neutron');
-            const isFuel = !isNeut && Boolean(sc) && ['K', 'G', 'B', 'F', 'O', 'A', 'M'].includes(sc.charAt(0).toUpperCase());
-            const tag = isNeut ? ' ⚡' : (isFuel ? ` ⛽${sc}` : '');
-            return `<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}${esc(tag)}</span><span style="color:var(--dim);font-size:0.74rem;">${esc(dist)}</span></div>`;
-          }).join(''));
+            if (matchInfo && !matchInfo.isDetour && matchInfo.matchedAbsIdx === idx && matchInfo.subHops.length) {
+              hopHtmlParts.push(renderPhoneSubList(matchInfo.subHops));
+            }
+          });
+          setHtmlIfChanged(hopsEl, hopHtmlParts.join(''));
         }
         renderPhoneBookmarks();
       }
 
       /* === ROUTE PLOTTER FORM === */
       function updatePhonePlotFormVisibility() {
-        const modeSel = document.getElementById('phonePlotModeSelect');
-        if (!modeSel) return;
-        const mode = modeSel.value || 'neutron';
-        document.querySelectorAll('#phoneRoutePlotFormDetails [data-plot-modes]').forEach((el) => {
-          const allowed = String(el.getAttribute('data-plot-modes') || '').split(',');
-          el.classList.toggle('hidden', !allowed.includes(mode));
+        const mode = deckState.selectedRouteType || 'user';
+        const inlineCard = document.getElementById('phoneInlinePlotCard');
+        if (inlineCard) inlineCard.classList.toggle('hidden', mode === 'user');
+        document.querySelectorAll('#phoneInlinePlotCard [data-phone-plot-mode]').forEach((el) => {
+          el.classList.toggle('hidden', el.getAttribute('data-phone-plot-mode') !== mode);
         });
-        const extraLbl = document.getElementById('phonePlotExtraLabel');
-        const extraInp = document.getElementById('phonePlotExtraInput');
-        if (extraLbl && extraInp) {
-          if (mode === 'riches') {
-            extraLbl.textContent = 'Min Body Value (Cr)';
-            extraInp.placeholder = '500000';
-          } else {
-            extraLbl.textContent = 'Efficiency (%)';
-            extraInp.placeholder = '60';
-          }
-        }
       }
 
       function syncPhonePlotFormFields(t) {
@@ -2334,8 +3015,73 @@
           if (!el || deckState.plotFormDirty.has(id) || document.activeElement === el) return;
           if (val != null && String(val).trim() !== '' && !el.value) el.value = String(val);
         };
-        setIfClean('phonePlotSourceInput', tel.star_system || '');
+        const setSyncedVal = (id, val) => {
+          const el = document.getElementById(id);
+          if (!el || deckState.plotFormDirty.has(id) || document.activeElement === el) return;
+          if (val != null && String(val).trim() !== '') el.value = String(val);
+        };
+        const curSys = tel.star_system || '';
+        const tabDataPre = (deckState.latestMsg && deckState.latestMsg.tab_data) || {};
+        const plotterPre = tabDataPre.plotter || tel.plotter || {};
+        const carrierSysVal = String(
+          (tel.carrier_poi && tel.carrier_poi.system)
+          || (tel.ed_carrier && tel.ed_carrier.current_system)
+          || (plotterPre && plotterPre.telemetry && plotterPre.telemetry.carrier_poi_system)
+          || ''
+        ).trim();
+        ['phonePlotSourceInput', 'phonePlotCargoSourceInput', 'phonePlotXenoSourceInput',
+          'phonePlotRichesSourceInput'].forEach((id) => setIfClean(id, curSys));
+        const pCarSrc = document.getElementById('phonePlotCarrierSourceInput');
+        if (pCarSrc) {
+          pCarSrc.placeholder = carrierSysVal ? `Carrier POI: ${carrierSysVal}` : 'Current system';
+          if (!deckState.plotFormDirty.has('phonePlotCarrierSourceInput') && document.activeElement !== pCarSrc) {
+            if (carrierSysVal) pCarSrc.value = carrierSysVal;
+            else if (curSys && !pCarSrc.value) pCarSrc.value = curSys;
+          }
+        }
+        const pCarDest = document.getElementById('phonePlotCarrierDestInput');
+        if (pCarDest) {
+          pCarDest.placeholder = 'Target system or POI (e.g. current ship, Colonia)';
+        }
+        const phonePoiDl = document.getElementById('phoneEdPoiDatalist');
+        if (phonePoiDl) {
+          const pois = (Array.isArray(tel.known_pois) && tel.known_pois.length)
+            ? tel.known_pois
+            : ((plotterPre && plotterPre.telemetry && Array.isArray(plotterPre.telemetry.known_pois)) ? plotterPre.telemetry.known_pois : []);
+          const opts = [];
+          const seenOpt = new Set();
+          if (curSys) {
+            seenOpt.add(curSys.toLowerCase());
+            opts.push(`<option value="${esc(curSys)}">Current Ship System</option>`);
+          }
+          if (carrierSysVal && !seenOpt.has(carrierSysVal.toLowerCase())) {
+            seenOpt.add(carrierSysVal.toLowerCase());
+            const cLbl = (tel.carrier_poi && tel.carrier_poi.name) ? `${tel.carrier_poi.name} (Carrier POI)` : 'Fleet Carrier POI';
+            opts.push(`<option value="${esc(carrierSysVal)}">${esc(cLbl)}</option>`);
+          }
+          pois.forEach((p) => {
+            if (!p || !p.system) return;
+            const psys = String(p.system).trim();
+            if (!psys || seenOpt.has(psys.toLowerCase())) return;
+            seenOpt.add(psys.toLowerCase());
+            const lbl = p.name ? `${p.name} (${psys})` : psys;
+            opts.push(`<option value="${esc(psys)}">${esc(lbl)}</option>`);
+          });
+          phonePoiDl.innerHTML = opts.join('');
+        }
+
+        const maxJr = Number(tel.max_jump_range || 0);
+        const curJr = Number(tel.current_jump_range || 0);
+        const ladenJr = Number(tel.laden_jump_range || 0);
+        const unladenJr = curJr || maxJr;
+        const cargoJr = ladenJr || curJr || maxJr;
+        if (unladenJr > 0) {
+          setSyncedVal('phonePlotJumpInput', unladenJr.toFixed(2));
+          setSyncedVal('phonePlotXenoJumpInput', unladenJr.toFixed(2));
+        }
+        if (cargoJr > 0) setSyncedVal('phonePlotCargoJumpInput', cargoJr.toFixed(2));
         if (Number(tel.cargo_capacity || 0) > 0) setIfClean('phonePlotCargoInput', tel.cargo_capacity);
+
         const fc = tel.ed_carrier || {};
         if (fc.fuel_level != null) setIfClean('phonePlotTritiumInput', fc.fuel_level);
         if (fc.space_usage && typeof fc.space_usage === 'object') {
@@ -2343,6 +3089,60 @@
           const capUsed = Number(u.cargo || 0) + Number(u.crew || 0) + Number(u.ship_packs || 0) + Number(u.module_packs || 0);
           if (capUsed > 0) setIfClean('phonePlotCapUsedInput', capUsed);
         }
+
+        const tabData = (deckState.latestMsg && deckState.latestMsg.tab_data) || {};
+        const plotter = tabData.plotter || tel.plotter || {};
+        const uiState = (plotter && plotter.ui_state) || {};
+
+        const cargoMode = uiState.cargo_route_mode || 'multi_hop';
+        document.querySelectorAll('#phonePlotCargoModeToggle [data-phone-cargo-mode]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-phone-cargo-mode') === cargoMode);
+        });
+        const cargoHopsVal = Math.max(1, Math.min(20, Number(uiState.cargo_max_hops || 10) || 10));
+        setSyncedVal('phonePlotCargoHopsInput', cargoHopsVal);
+        document.querySelectorAll('#phoneCargoHopsRow [data-phone-cargo-hops]').forEach((b) => {
+          b.classList.toggle('active', Number(b.getAttribute('data-phone-cargo-hops')) === cargoHopsVal);
+        });
+        const cargoHopsRow = document.getElementById('phoneCargoHopsRow');
+        if (cargoHopsRow) cargoHopsRow.classList.toggle('hidden', cargoMode === 'loop');
+
+        const cargoFilter = uiState.cargo_facility_filter || 'ports_and_settlements';
+        document.querySelectorAll('#phonePlotCargoFacilityToggle [data-phone-cargo-filter]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-phone-cargo-filter') === cargoFilter);
+        });
+
+        const chkXeno = document.getElementById('chkPhonePlotXenoHighPayout');
+        if (chkXeno && typeof uiState.xeno_high_payout_only === 'boolean') {
+          chkXeno.checked = uiState.xeno_high_payout_only;
+        }
+        if (uiState.xeno_radius != null) setSyncedVal('phonePlotXenoRadiusInput', uiState.xeno_radius);
+
+        const rStops = Math.max(1, Math.min(100, Number(uiState.riches_stops || 25) || 25));
+        setSyncedVal('phonePlotMaxHopsInput', rStops);
+        document.querySelectorAll('#phoneRichesPresetsRow [data-phone-riches-stops]').forEach((b) => {
+          b.classList.toggle('active', Number(b.getAttribute('data-phone-riches-stops')) === rStops);
+        });
+        if (uiState.riches_radius != null) setSyncedVal('phonePlotRadiusInput', uiState.riches_radius);
+        if (uiState.riches_min_value != null) setSyncedVal('phonePlotRichesMinValInput', uiState.riches_min_value);
+
+        const sHops = Math.max(2, Math.min(20, Number(uiState.shadow_hops || 5) || 5));
+        const sLeg = Math.max(15, Math.min(120, Number(uiState.shadow_max_leg_ly || 45) || 45));
+        setSyncedVal('phonePlotShadowHopsInput', sHops);
+        setSyncedVal('phonePlotShadowLegInput', sLeg);
+        document.querySelectorAll('#phonePlotShadowHopsRow [data-phone-shadow-hops]').forEach((b) => {
+          b.classList.toggle('active', Number(b.getAttribute('data-phone-shadow-hops')) === sHops);
+        });
+        const pirShadowHops = document.getElementById('inpPhoneShadowHops');
+        if (pirShadowHops && !deckState.plotFormDirty.has('inpPhoneShadowHops') && document.activeElement !== pirShadowHops) {
+          pirShadowHops.value = String(sHops);
+        }
+        const pirShadowLeg = document.getElementById('inpPhoneShadowLegLy');
+        if (pirShadowLeg && !deckState.plotFormDirty.has('inpPhoneShadowLegLy') && document.activeElement !== pirShadowLeg) {
+          pirShadowLeg.value = String(sLeg);
+        }
+        document.querySelectorAll('#phoneShadowHopsPresets [data-phone-shadow-hops]').forEach((b) => {
+          b.classList.toggle('active', Number(b.getAttribute('data-phone-shadow-hops')) === sHops);
+        });
         updatePhonePlotFormVisibility();
       }
       /* === END ROUTE PLOTTER FORM === */
@@ -2608,7 +3408,15 @@
         const listEl = document.getElementById('sysPhoneList');
 
         if (titleEl) titleEl.textContent = intel.star_system || t.star_system || 'Unknown';
-        if (srcEl) srcEl.textContent = intel.loading ? 'SYNCING...' : String(intel.source || 'STANDBY').toUpperCase();
+        if (srcEl) {
+          if (intel.in_transit) {
+            srcEl.textContent = intel.loading
+              ? 'WITCHSPACE • SYNCING...'
+              : `WITCHSPACE • ${String(intel.source || 'READY').toUpperCase()}`;
+          } else {
+            srcEl.textContent = intel.loading ? 'SYNCING...' : String(intel.source || 'STANDBY').toUpperCase();
+          }
+        }
         if (cntEl) {
           const totalB = intel.body_count != null ? intel.body_count : bodies.length;
           const stC = intel.station_count != null ? intel.station_count : stations.filter((s) => !s.is_settlement).length;
@@ -2628,11 +3436,16 @@
             ['Population', info.population != null ? Number(info.population).toLocaleString() : '—'],
             ['Faction', info.controlling_faction || '—'],
           ];
-          setHtmlIfChanged(metaEl, pairs.map(([k, v]) => `
+          setHtmlIfChanged(metaEl, pairs.map(([k, v]) => {
+            const valHtml = (k === 'Security' && isCriminalOrUnpolicedSecurity(v))
+              ? `<span class="sys-mini-tag sec-warn">⚠ ${esc(v)}</span>`
+              : esc(v);
+            return `
             <div class="kv-box">
               <div class="kv-k">${esc(k)}</div>
-              <div class="kv-v" style="font-size:0.78rem;">${esc(v)}</div>
-            </div>`).join(''));
+              <div class="kv-v" style="font-size:0.78rem;">${valHtml}</div>
+            </div>`;
+          }).join(''));
         }
         if (!listEl) return;
 
@@ -2997,6 +3810,17 @@
 
         const sysNameEl = document.getElementById('phoneBgsSysName');
         if (sysNameEl) sysNameEl.textContent = bgs.star_system || t.star_system || '—';
+        const bgsSecBadge = document.getElementById('phoneBgsSecurityBadge');
+        if (bgsSecBadge) {
+          const bgsSec = (t && (t.system_security || (t.system_intel && t.system_intel.system_info && t.system_intel.system_info.security))) || '';
+          if (isCriminalOrUnpolicedSecurity(bgsSec)) {
+            bgsSecBadge.textContent = `⚠ ${bgsSec}`;
+            bgsSecBadge.classList.remove('hidden');
+          } else {
+            bgsSecBadge.textContent = '';
+            bgsSecBadge.classList.add('hidden');
+          }
+        }
         const tickEl = document.getElementById('phoneBgsTickPill');
         if (tickEl) {
           tickEl.textContent = tick.tick_countdown_label
@@ -3076,7 +3900,480 @@
         else if (deckState.activeTab === 'shopping') renderShopping();
         else if (deckState.activeTab === 'bgs_pp') renderBgsPp();
         else if (deckState.activeTab === 'career') renderCareer();
+        else if (deckState.activeTab === 'piracy') renderPiracy();
+        else if (deckState.activeTab === 'chatter') renderChatter();
       }
+
+      /* === PIRACY TAB === */
+      function updatePhonePiracyRefBadge(refSys) {
+        const clean = String(refSys || '').trim();
+        if (!clean || clean === 'Unknown') return;
+        const b1 = document.getElementById('phonePiracyRefBadge');
+        if (b1) b1.textContent = `Ref: ${clean}`;
+        const b2 = document.getElementById('phonePiracyFinderPill');
+        if (b2) b2.textContent = `Ref: ${clean}`;
+      }
+
+      function renderPhonePiracyActiveRun(runState) {
+        if (runState !== undefined) deckState.activeSmugglingRun = runState || null;
+        const bar = document.getElementById('phonePiracyActiveRunBar');
+        if (!bar) return;
+        const run = deckState.activeSmugglingRun;
+        if (!run || !run.active) {
+          bar.classList.add('hidden');
+          bar.innerHTML = '';
+          return;
+        }
+        bar.classList.remove('hidden');
+        const leg = run.current_leg || null;
+        const runTitle = run.run_type === 'shadow_run' ? 'Shadow Run' : 'Smuggling Run';
+        const isDone = Boolean(run.completed || !leg);
+        const hopNum = leg ? Number(leg.hop_index || 1) : Number(run.total_hops || 1);
+        const stopNum = leg ? Number(leg.stop_index || 1) : Number(run.total_stops || 1);
+        const targetSys = leg ? String(leg.system || '') : '';
+        bar.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;">
+              <span class="pir-tier-pill pir-tier-high">${esc(runTitle)}</span>
+              <span class="sys-mini-tag">Hop ${hopNum}/${Number(run.total_hops || 1)} • Leg ${stopNum}/${Number(run.total_stops || 1)}</span>
+            </span>
+            ${run.total_est_profit_label ? `<span style="font-size:0.68rem;color:var(--tone-emerald-text);font-weight:700;">${esc(run.total_est_profit_label)}</span>` : ''}
+          </div>
+          <div style="font-size:0.74rem;">
+            ${isDone
+              ? `<strong>Circuit Complete</strong> — Continue (+5 Hops) or Clear.`
+              : `<span class="pir-tier-pill ${leg.action === 'buy' ? 'pir-tier-high' : 'pir-verified-badge'}">${esc(String(leg.action || '').toUpperCase())}</span>
+                 <strong>${esc(leg.station || '')} • ${esc(leg.system || '')}</strong>
+                 <div style="font-size:0.68rem;color:var(--dim);margin-top:2px;">${esc(leg.cargo_hint || '')}${leg.drop_security ? ` • ${esc(leg.drop_security)}` : ''}</div>`}
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${targetSys ? `<button type="button" class="btn-sm" data-pir-copy="${esc(targetSys)}">Copy System</button>` : ''}
+            ${!isDone ? `<button type="button" class="btn-sm" id="btnPhonePirActiveNext">Next</button>` : ''}
+            <button type="button" class="btn-sm" id="btnPhonePirActiveContinue">Continue (+5 Hops)</button>
+            <button type="button" class="btn-sm" id="btnPhonePirActiveClear">Clear</button>
+          </div>`;
+      }
+
+      function renderPhonePiracyCatalog(tierFilter) {
+        const body = document.getElementById('phonePiracyCatalogBody');
+        if (!body) return;
+        const ov = deckState.piracyOverview || {};
+        const cat = Array.isArray(ov.catalog) ? ov.catalog : [];
+        const tf = String(tierFilter || deckState.piracyTierFilter || 'all').toLowerCase();
+        const rows = cat.filter((c) => tf === 'all' || String(c.return_tier || '').toLowerCase() === tf);
+        if (!rows.length) {
+          body.innerHTML = '<div class="empty-state">Tap Refresh to load contraband catalog.</div>';
+          return;
+        }
+        body.innerHTML = rows.map((c) => {
+          const tier = String(c.return_tier || 'low').toLowerCase();
+          return `
+            <div class="pir-row">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <strong>${esc(c.name || '')}</strong>
+                <span class="pir-tier-pill pir-tier-${esc(tier)}">${esc(tier)}</span>
+              </div>
+              <div style="font-size:0.68rem;color:var(--dim);">${esc(c.category || '')} — ${esc(c.notes || '')}</div>
+            </div>`;
+        }).join('');
+      }
+
+      function renderPiracy() {
+        const tel = (deckState.latestMsg && deckState.latestMsg.telemetry) || {};
+        if (tel.active_smuggling_run) {
+          renderPhonePiracyActiveRun(tel.active_smuggling_run);
+        } else {
+          renderPhonePiracyActiveRun();
+        }
+        const sumEl = document.getElementById('phonePiracySummaryBody');
+        if (!sumEl) return;
+        const ov = deckState.piracyOverview;
+        if (!ov) {
+          if (!deckState.piracyOverviewRequested) requestPhonePiracyOverview();
+          return;
+        }
+        if (ov.active_smuggling_run !== undefined && !tel.active_smuggling_run) {
+          renderPhonePiracyActiveRun(ov.active_smuggling_run);
+        }
+        const ctx = ov.context || {};
+        const cb = ov.contraband || {};
+        updatePhonePiracyRefBadge(ctx.system_name || '');
+        const held = Array.isArray(cb.hold_flagged) ? cb.hold_flagged : [];
+        const soldHere = Array.isArray(cb.contraband_sold_here) ? cb.contraband_sold_here : [];
+        const meta = cb.market_meta || {};
+
+        let html = `
+          <div class="pir-row">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong>${esc(ctx.ship_display_name || 'Active Ship')} (Pad ${esc(ctx.min_pad || 'M')})</strong>
+              <span class="sys-mini-tag">${Number(ctx.jump_range_ly || 0).toFixed(1)} LY • ${Number(ctx.cargo_count || 0)}/${Number(ctx.cargo_capacity || 0)}t</span>
+            </div>
+            <div style="font-size:0.7rem;color:var(--dim);">
+              System: ${esc(ctx.system_name || '—')} ${ctx.station_name ? `• ${esc(ctx.station_name)}` : ''}
+              ${cb.stolen_tons > 0 ? `• <span style="color:var(--tone-crimson-text);">${cb.stolen_tons}t Stolen</span>` : ''}
+            </div>
+          </div>`;
+
+        if (held.length) {
+          html += `<div style="font-size:0.7rem;font-weight:700;color:var(--amber);margin-top:4px;">Flagged Hold Cargo</div>`;
+          html += held.map((h) => `
+            <div class="pir-row">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span><strong>${esc(h.name)}</strong> × ${h.count}t ${h.is_stolen ? '(STOLEN)' : ''}</span>
+                <span class="pir-tier-pill pir-tier-${esc(h.return_tier || 'medium')}">${esc(h.return_tier || 'medium')}</span>
+              </div>
+            </div>`).join('');
+        }
+
+        if (soldHere.length) {
+          html += `<div style="font-size:0.7rem;font-weight:700;color:var(--amber);margin-top:4px;">Contraband Sold Here (${esc(meta.station_name || 'Market')})</div>`;
+          html += soldHere.slice(0, 12).map((m) => `
+            <div class="pir-row">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span><strong>${esc(m.name)}</strong> (${Number(m.buy_price || 0).toLocaleString()} Cr • ${Number(m.stock || 0)}t)</span>
+                <span class="pir-tier-pill pir-tier-${esc(m.return_tier || 'low')}">${esc(m.return_tier || 'low')}</span>
+              </div>
+            </div>`).join('');
+        } else {
+          html += `<div class="empty-state" style="padding:6px 0;">No IllegalElsewhere stock in active Market.json.</div>`;
+        }
+        sumEl.innerHTML = html;
+        renderPhonePiracyCatalog(deckState.piracyTierFilter || 'all');
+      }
+
+      const _phonePiracyBusyTimers = {};
+      function setPhonePiracyButtonBusy(btnId, busy, busyLabel) {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        if (_phonePiracyBusyTimers[btnId]) {
+          clearTimeout(_phonePiracyBusyTimers[btnId]);
+          delete _phonePiracyBusyTimers[btnId];
+        }
+        if (busy) {
+          if (!btn.dataset.origText) btn.dataset.origText = btn.textContent;
+          btn.disabled = true;
+          if (busyLabel) btn.textContent = busyLabel;
+          _phonePiracyBusyTimers[btnId] = setTimeout(() => {
+            btn.disabled = false;
+            if (btn.dataset.origText) btn.textContent = btn.dataset.origText;
+            delete _phonePiracyBusyTimers[btnId];
+          }, 15000);
+        } else {
+          btn.disabled = false;
+          if (btn.dataset.origText) btn.textContent = btn.dataset.origText;
+        }
+      }
+
+      function renderPhonePiracyAlertBanner(res) {
+        if (!res) return '';
+        if (res.error) {
+          return `<div class="empty-state" style="color:var(--tone-crimson-text);margin-bottom:6px;">${esc(res.error)}</div>`;
+        }
+        if (res.warning) {
+          return `<div class="empty-state" style="color:var(--tone-amber-text);margin-bottom:6px;">${esc(res.warning)}</div>`;
+        }
+        if (res.ok === false && res.message) {
+          return `<div class="empty-state" style="color:var(--tone-crimson-text);margin-bottom:6px;">${esc(res.message)}</div>`;
+        }
+        return '';
+      }
+
+      function renderPhonePiracyCorridors(res) {
+        setPhonePiracyButtonBusy('btnPhonePlanCorridor', false);
+        const body = document.getElementById('phonePiracyCorridorBody');
+        if (!body) return;
+        if (res && res.reference_system) updatePhonePiracyRefBadge(res.reference_system);
+        const banner = renderPhonePiracyAlertBanner(res);
+        const rows = Array.isArray(res && res.corridors) ? res.corridors : [];
+        deckState.piracyCorridors = rows;
+        if (!rows.length) {
+          body.innerHTML = banner || `<div class="empty-state">${esc((res && res.message) || 'No 2-leg corridors found in range.')}</div>`;
+          return;
+        }
+        body.innerHTML = banner + rows.map((c, idx) => {
+          const rc = c.recommended_cargo || {};
+          const cargoLine = rc.name
+            ? `Buy ${rc.name} • ${Number(rc.buy_price || 0).toLocaleString()} Cr${rc.stock ? ` • ${Number(rc.stock).toLocaleString()}t` : ''} • ${c.prohibited_confirmed ? 'Prohibited Confirmed' : 'Verify prohibition'}`
+            : 'Verify market stock';
+          const riskCls = c.risk_level === 'high' ? 'pir-risk-high' : (c.risk_level === 'low' ? 'pir-risk-low' : 'pir-risk-medium');
+          return `
+            <div class="pir-row">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong>${esc(c.source_system)} (${esc(c.source_station)}) → ${esc(c.drop_system)} (${esc(c.drop_station)})</strong>
+                <span style="display:inline-flex;gap:4px;flex-wrap:wrap;">
+                  <span class="pir-tier-pill ${riskCls}">${esc(c.drop_security || 'Unknown')}</span>
+                  ${c.verified_45 ? '<span class="pir-verified-badge">4.5 Verified</span>' : '<span class="sys-mini-tag">Pre-4.5</span>'}
+                </span>
+              </div>
+              <div style="font-size:0.69rem;color:var(--tone-amber-text);">${esc(cargoLine)}</div>
+              <div style="font-size:0.7rem;color:var(--dim);">
+                <strong style="color:var(--tone-emerald-text);">${esc(c.est_profit_label || '')}</strong> •
+                ${c.total_jumps} jump(s) • ${c.total_ly} LY • Drop ${c.drop_distance_ls !== null && c.drop_distance_ls !== undefined ? `${c.drop_distance_ls} ls` : '—'} • Pad ${esc(c.drop_pad || 'M')}
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                <button type="button" class="btn-sm" data-pir-copy="${esc(c.source_system)}">Copy Source</button>
+                <button type="button" class="btn-sm" data-pir-copy="${esc(c.drop_system)}">Copy Drop</button>
+                <button type="button" class="btn-sm" data-pir-plot="${esc(c.source_system)}">Plot Source</button>
+                <button type="button" class="btn-sm" data-pir-plot="${esc(c.drop_system)}">Plot Drop</button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      function renderPhonePiracyShadowRun(res) {
+        setPhonePiracyButtonBusy('btnPhonePlanShadow', false);
+        const sumEl = document.getElementById('phonePiracyShadowSummary');
+        const body = document.getElementById('phonePiracyShadowBody');
+        const startBtn = document.getElementById('btnPhoneStartShadow');
+        if (!sumEl || !body) return;
+        if (res && res.reference_system) updatePhonePiracyRefBadge(res.reference_system);
+        const hops = Array.isArray(res && res.hops) ? res.hops : [];
+        if (!res || !res.success || res.ok === false || !hops.length) {
+          deckState.piracyShadowRun = null;
+          if (startBtn) startBtn.classList.add('hidden');
+          sumEl.innerHTML = `<span style="color:var(--tone-crimson-text);">${esc((res && (res.error || res.warning || res.message)) || 'Unable to plan Shadow Run.')}</span>`;
+          body.innerHTML = '';
+          return;
+        }
+        deckState.piracyShadowRun = res;
+        if (startBtn) startBtn.classList.remove('hidden');
+        const warnLine = res.warning ? `<div style="font-size:0.68rem;color:var(--tone-amber-text);margin-top:4px;">${esc(res.warning)}</div>` : '';
+        sumEl.innerHTML = `<strong>${Number(res.total_hops || hops.length)} Hops (${Number(res.total_stops || hops.length * 2)} Stops)</strong> • ${Number(res.total_ly || 0).toFixed(1)} LY • <strong style="color:var(--tone-emerald-text);">${esc(res.total_est_profit_label || '')}</strong>${warnLine}`;
+        body.innerHTML = hops.map((h, idx) => {
+          const rc = h.recommended_cargo || {};
+          const bh = h.legal_backhaul || null;
+          const nextH = hops[idx + 1] || null;
+          const riskCls = h.risk_level === 'high' ? 'pir-risk-high' : (h.risk_level === 'low' ? 'pir-risk-low' : 'pir-risk-medium');
+          const backhaulRow = (bh && nextH)
+            ? `<div style="font-size:0.68rem;color:var(--tone-cyan-bright);margin-top:2px;">↳ Legal Backhaul: Buy ${esc(bh.name || 'Cargo')} → ${esc(nextH.source_system || '')}${nextH.source_station ? ` (${esc(nextH.source_station)})` : ''} • ${esc(bh.est_profit_label || '')}</div>`
+            : '';
+          return `
+            <div class="pir-row">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong>Hop ${Number(h.hop_index || 1)}: ${esc(h.source_system)} → ${esc(h.drop_system)}</strong>
+                <span class="pir-tier-pill ${riskCls}">${esc(h.drop_security || 'Lawful')}</span>
+              </div>
+              <div style="font-size:0.68rem;color:var(--dim);">
+                ${esc(h.source_station)} → ${esc(h.drop_station)} • Buy ${esc(rc.name || 'Contraband')} • <span style="color:var(--tone-emerald-text);">${esc(h.est_profit_label || '')}</span>
+              </div>
+              ${backhaulRow}
+            </div>`;
+        }).join('');
+      }
+
+      function renderPhonePiracyFinderResults(mode, res) {
+        setPhonePiracyButtonBusy('btnPhonePirRunFinder', false);
+        if (!deckState.piracyFinderCache) deckState.piracyFinderCache = {};
+        if (res) deckState.piracyFinderCache[mode] = res;
+        if ((deckState.piracyFinderMode || 'cleaners') !== mode) return;
+        const body = document.getElementById('phonePiracyFinderBody');
+        if (!body) return;
+        if (res && res.reference_system) updatePhonePiracyRefBadge(res.reference_system);
+        const banner = renderPhonePiracyAlertBanner(res);
+        if (mode === 'criminal_systems') {
+          const list = Array.isArray(res && res.systems) ? res.systems : [];
+          if (!list.length) {
+            body.innerHTML = banner || '<div class="empty-state">No Criminal systems found in radius.</div>';
+            return;
+          }
+          body.innerHTML = banner + list.map((s) => `
+            <div class="pir-row">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong>${esc(s.name)}</strong>
+                <span class="${s.security_tier === 'high' ? 'pir-pfb-badge' : 'sys-mini-tag'}">${esc(s.security)}</span>
+              </div>
+              <div style="font-size:0.69rem;color:var(--dim);">
+                ${s.distance_ly !== null && s.distance_ly !== undefined ? `${s.distance_ly} LY • ` : ''}${esc(s.enforcer_risk || '')}
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                <button type="button" class="btn-sm" data-pir-copy="${esc(s.name)}">Copy System</button>
+                <button type="button" class="btn-sm" data-pir-plot="${esc(s.name)}">Plot Course</button>
+              </div>
+            </div>`).join('');
+          return;
+        }
+        const stns = Array.isArray(res && res.stations) ? res.stations : [];
+        if (!stns.length) {
+          body.innerHTML = banner || '<div class="empty-state">No matching stations found.</div>';
+          return;
+        }
+        body.innerHTML = banner + stns.map((st) => {
+          const statusBadge = mode === 'cleaners'
+            ? `<span class="pir-tier-pill ${st.cleaner_status === 'candidate' ? 'pir-candidate-badge' : 'pir-confirmed-badge'}">${esc(st.cleaner_status_label || (st.cleaner_status === 'candidate' ? 'Candidate Cleaner' : 'Confirmed Cleaner'))}</span>`
+            : '';
+          return `
+            <div class="pir-row">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong>${esc(st.name)} • ${esc(st.system)}</strong>
+                <span style="display:inline-flex;gap:4px;flex-wrap:wrap;">
+                  ${statusBadge}
+                  ${st.clears_pfb ? '<span class="pir-pfb-badge" title="High Criminal clears Pilots\' Federation Bounties (PFBs)">Clears Pilots\' Fed Bounties (PFBs)</span>' : ''}
+                  ${st.verified_45 ? '<span class="pir-verified-badge">4.5 Verified</span>' : '<span class="sys-mini-tag">Pre-4.5</span>'}
+                </span>
+              </div>
+              <div style="font-size:0.69rem;color:var(--dim);">
+                ${st.distance_ly !== null && st.distance_ly !== undefined ? `${st.distance_ly} LY` : 'Local'} •
+                ${st.distance_ls !== null && st.distance_ls !== undefined ? `${st.distance_ls} ls` : '—'} •
+                Pad ${esc(st.max_pad || 'M')} • ${esc(st.security_badge || st.system_security || st.source || '')}
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                <button type="button" class="btn-sm" data-pir-copy="${esc(st.system)}">Copy System</button>
+                <button type="button" class="btn-sm" data-pir-plot="${esc(st.system)}">Plot Course</button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+      /* === END PIRACY TAB === */
+
+      function renderChatter() {
+        const snap = deckState.chatterSettings;
+        const ccBody = document.getElementById('phoneChatterCcBody');
+        const radBody = document.getElementById('phoneChatterRadioBody');
+        const callBody = document.getElementById('phoneChatterCalloutsBody');
+        const pill = document.getElementById('phoneChatterStatusPill');
+        if (!ccBody || !radBody || !callBody) return;
+        if (!snap || !snap.ok) {
+          if (!deckState.chatterRequested) requestPhoneChatterSettings();
+          return;
+        }
+        const cc = snap.chitchat || {};
+        const ar = snap.ambient_radio || {};
+        const mcWrap = snap.module_callouts || {};
+        const toggles = Array.isArray(mcWrap.toggles) ? mcWrap.toggles : [];
+        const mcSettings = mcWrap.settings || {};
+        if (pill) {
+          const cf = String(cc.frequency || 'off').toUpperCase();
+          const rf = String(ar.frequency || 'off').toUpperCase();
+          pill.textContent = `CREW ${cf} • RADIO ${rf}`;
+        }
+
+        const ccFreqs = [
+          ['off', 'Off'],
+          ['rare', 'Rare (4-7m)'],
+          ['occasional', 'Occasional (2-4m)'],
+          ['chatty', 'Chatty (1-4m)'],
+        ];
+        const ccBehaviors = [
+          ['screen_peek', '👁️ Screen Peek'],
+          ['allow_profanity', '🌶️ Profanity'],
+          ['emotive_voice', '🎭 Emotive'],
+        ];
+        const ccTopics = [
+          ['topic_jokes', '😂 Jokes'],
+          ['topic_facts', '📚 Facts'],
+          ['topic_relevant', '🧭 Relevant'],
+        ];
+        const ccChats = [
+          ['chat_player', '👤 Player'],
+          ['chat_squadron', '🛡️ Squadron'],
+          ['chat_local', '📍 Local'],
+          ['chat_system', '🌐 System'],
+          ['chat_npc', '🤖 NPC'],
+          ['ship_scan', '🚀 Ship Scan'],
+          ['chat_translate', '🌍 Translate'],
+        ];
+        ccBody.innerHTML = `
+          <div class="chatter-freq-grid">
+            ${ccFreqs.map(([val, lbl]) => `<button type="button" class="chatter-pill-btn ${cc.frequency === val ? 'active' : ''}" data-cc-freq="${val}">${esc(lbl)}</button>`).join('')}
+          </div>
+          <div class="chatter-sub-label">Style &amp; Vision</div>
+          <div class="flag-chips">
+            ${ccBehaviors.map(([k, lbl]) => `<button type="button" class="chatter-toggle-chip ${cc[k] ? 'active' : ''}" data-cc-toggle="${k}">${lbl}</button>`).join('')}
+          </div>
+          <div class="chatter-sub-label">Topics</div>
+          <div class="flag-chips">
+            ${ccTopics.map(([k, lbl]) => `<button type="button" class="chatter-toggle-chip ${cc[k] ? 'active' : ''}" data-cc-toggle="${k}">${lbl}</button>`).join('')}
+          </div>
+          <div class="chatter-sub-label">Chat Window Relays</div>
+          <div class="flag-chips">
+            ${ccChats.map(([k, lbl]) => `<button type="button" class="chatter-toggle-chip ${cc[k] ? 'active' : ''}" data-cc-toggle="${k}">${lbl}</button>`).join('')}
+          </div>
+        `;
+
+        const arFreqs = [
+          ['off', 'Off'],
+          ['quiet', 'Quiet (4-8m)'],
+          ['moderate', 'Moderate (2-5m)'],
+          ['busy', 'Busy (1-3m)'],
+        ];
+        const arSubs = [
+          ['station_enabled', '🛰️ Station / Settlement'],
+          ['npc_enabled', '🚀 Nearby NPC Traffic'],
+          ['carrier_enabled', '⚓ Fleet / Sq. Carrier'],
+          ['bandpass_filter', '📻 Bandpass Filter'],
+        ];
+        radBody.innerHTML = `
+          <div class="chatter-freq-grid">
+            ${arFreqs.map(([val, lbl]) => `<button type="button" class="chatter-pill-btn ${ar.frequency === val ? 'active' : ''}" data-ar-freq="${val}">${esc(lbl)}</button>`).join('')}
+          </div>
+          <div class="flag-chips">
+            ${arSubs.map(([k, lbl]) => `<button type="button" class="chatter-toggle-chip ${ar[k] !== false ? 'active' : ''}" data-ar-toggle="${k}">${lbl}</button>`).join('')}
+          </div>
+        `;
+
+        const fallbackToggles = [
+          { key: 'exobiology', label: 'Exobiology (Distance & Commentary)', icon: '🧬', default: true },
+          { key: 'fss_bio_predictor', label: 'FSS High-Value & Bio Predictor', icon: '🔭', default: true },
+          { key: 'mining_prospector', label: 'Mining Prospector Callouts', icon: '⛏️', default: true },
+          { key: 'bgs_powerplay', label: 'BGS & Powerplay Alerts', icon: '⚔️', default: false },
+        ];
+        const useToggles = toggles.length ? toggles : fallbackToggles;
+        callBody.innerHTML = `
+          <div class="flag-chips">
+            ${useToggles.map((t) => {
+              const on = Object.prototype.hasOwnProperty.call(mcSettings, t.key) ? Boolean(mcSettings[t.key]) : Boolean(t.default);
+              return `<button type="button" class="chatter-toggle-chip ${on ? 'active' : ''}" data-mc-toggle="${esc(t.key)}" title="${esc(t.description || '')}">${esc(t.icon || '🔔')} ${esc(t.label || t.key)}</button>`;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      function sendChatterUpdate(patch) {
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        sendAction('update_chatter_settings', { game_id: gid, ...patch });
+      }
+
+      document.getElementById('pane-chatter')?.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+        if (!btn) return;
+        const snap = deckState.chatterSettings || {};
+        const ccFreq = btn.getAttribute('data-cc-freq');
+        if (ccFreq) {
+          sendChatterUpdate({ chitchat: { frequency: ccFreq } });
+          return;
+        }
+        const ccToggle = btn.getAttribute('data-cc-toggle');
+        if (ccToggle) {
+          const cur = Boolean((snap.chitchat || {})[ccToggle]);
+          sendChatterUpdate({ chitchat: { [ccToggle]: !cur } });
+          return;
+        }
+        const arFreq = btn.getAttribute('data-ar-freq');
+        if (arFreq) {
+          sendChatterUpdate({ ambient_radio: { frequency: arFreq } });
+          return;
+        }
+        const arToggle = btn.getAttribute('data-ar-toggle');
+        if (arToggle) {
+          const cur = (snap.ambient_radio || {})[arToggle] !== false;
+          sendChatterUpdate({ ambient_radio: { [arToggle]: !cur } });
+          return;
+        }
+        const mcToggle = btn.getAttribute('data-mc-toggle');
+        if (mcToggle) {
+          const cur = Boolean(((snap.module_callouts || {}).settings || {})[mcToggle]);
+          sendChatterUpdate({ module_callouts: { [mcToggle]: !cur } });
+          return;
+        }
+        if (btn.id === 'btnPhoneCalloutsAllOn' || btn.id === 'btnPhoneCalloutsAllOff') {
+          const val = btn.id === 'btnPhoneCalloutsAllOn';
+          const toggles = ((snap.module_callouts || {}).toggles) || [];
+          const keys = toggles.length ? toggles.map((t) => t.key) : ['exobiology', 'fss_bio_predictor', 'mining_prospector', 'bgs_powerplay'];
+          const patch = {};
+          keys.forEach((k) => { if (k) patch[k] = val; });
+          sendChatterUpdate({ module_callouts: patch });
+        }
+      });
 
       document.querySelectorAll('.subtab-btn').forEach((btn) => {
         btn.addEventListener('click', () => switchSubTab(btn.getAttribute('data-subtab'), { manual: true }));
@@ -3245,51 +4542,195 @@
       /* === END SURFACE NAV & EXOBIO RADAR === */
 
       /* === ROUTE PLOTTER FORM === */
-      document.getElementById('phonePlotModeSelect')?.addEventListener('change', () => {
-        updatePhonePlotFormVisibility();
-      });
-      ['phonePlotSourceInput', 'phonePlotDestInput', 'phonePlotJumpInput', 'phonePlotRadiusInput',
-        'phonePlotMaxHopsInput', 'phonePlotCargoInput', 'phonePlotExtraInput', 'phonePlotTritiumInput',
-        'phonePlotCapUsedInput'].forEach((id) => {
+      function pushPhonePlotterPrefs(prefs) {
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        sendAction('extension_action', { game_id: gid, ext_action: 'set_plotter_prefs', data: prefs });
+      }
+      ['phonePlotSourceInput', 'phonePlotDestInput', 'phonePlotJumpInput', 'phonePlotExtraInput',
+        'phonePlotCargoSourceInput', 'phonePlotCargoJumpInput', 'phonePlotCargoInput', 'phonePlotCargoHopsInput',
+        'phonePlotXenoSourceInput', 'phonePlotXenoDestInput', 'phonePlotXenoRadiusInput', 'phonePlotXenoJumpInput',
+        'phonePlotCarrierSourceInput', 'phonePlotCarrierDestInput', 'phonePlotTritiumInput', 'phonePlotCapUsedInput',
+        'phonePlotRichesSourceInput', 'phonePlotRichesDestInput', 'phonePlotRadiusInput', 'phonePlotRichesMinValInput',
+        'phonePlotMaxHopsInput', 'phonePlotShadowHopsInput', 'phonePlotShadowLegInput',
+        'inpPhoneShadowHops', 'inpPhoneShadowLegLy'].forEach((id) => {
         document.getElementById(id)?.addEventListener('input', () => {
           deckState.plotFormDirty.add(id);
         });
       });
-      document.getElementById('btnPhonePlotRoute')?.addEventListener('click', () => {
-        const mode = document.getElementById('phonePlotModeSelect')?.value || 'neutron';
-        const val = (id) => String(document.getElementById(id)?.value || '').trim();
-        const numOrNull = (id) => { const s = val(id); return s ? Number(s) : null; };
-        const payload = {
-          route_type: mode,
-          source: val('phonePlotSourceInput') || null,
-          destination: val('phonePlotDestInput') || null,
-          jump_range: numOrNull('phonePlotJumpInput'),
-        };
-        if (mode === 'neutron') {
-          payload.efficiency = numOrNull('phonePlotExtraInput') || 60;
-        } else if (mode === 'cargo') {
-          payload.max_hops = numOrNull('phonePlotMaxHopsInput') || 5;
-          payload.cargo_capacity = numOrNull('phonePlotCargoInput');
-          payload.max_ls = numOrNull('phonePlotRadiusInput') || 5000;
-        } else if (mode === 'xeno') {
-          payload.radius = numOrNull('phonePlotRadiusInput') || 50;
-          payload.max_systems = numOrNull('phonePlotMaxHopsInput') || 30;
-        } else if (mode === 'carrier') {
-          payload.tritium_fuel = numOrNull('phonePlotTritiumInput');
-          payload.capacity_used = numOrNull('phonePlotCapUsedInput');
-        } else if (mode === 'riches') {
-          payload.radius = numOrNull('phonePlotRadiusInput') || 25;
-          payload.max_results = numOrNull('phonePlotMaxHopsInput') || 50;
-          payload.min_value = numOrNull('phonePlotExtraInput') || 500000;
-        }
-        const stEl = document.getElementById('phonePlotFormStatus');
-        if (stEl) { stEl.textContent = 'Plotting via Spansh…'; stEl.classList.remove('hidden'); }
+      document.querySelectorAll('#phoneRichesPresetsRow [data-phone-riches-stops]').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const val = Math.max(1, Math.min(100, Number(pill.getAttribute('data-phone-riches-stops') || 25) || 25));
+          const inp = document.getElementById('phonePlotMaxHopsInput');
+          if (inp) { inp.value = String(val); deckState.plotFormDirty.delete('phonePlotMaxHopsInput'); }
+          document.querySelectorAll('#phoneRichesPresetsRow [data-phone-riches-stops]').forEach((b) => {
+            b.classList.toggle('active', b === pill);
+          });
+          pushPhonePlotterPrefs({ riches_stops: val });
+        });
+      });
+      document.getElementById('phonePlotMaxHopsInput')?.addEventListener('change', (ev) => {
+        const val = Math.max(1, Math.min(100, Number(ev.target && ev.target.value) || 25));
+        deckState.plotFormDirty.delete('phonePlotMaxHopsInput');
+        document.querySelectorAll('#phoneRichesPresetsRow [data-phone-riches-stops]').forEach((b) => {
+          b.classList.toggle('active', Number(b.getAttribute('data-phone-riches-stops')) === val);
+        });
+        pushPhonePlotterPrefs({ riches_stops: val });
+      });
+      document.getElementById('phonePlotRadiusInput')?.addEventListener('change', (ev) => {
+        const val = Math.max(5, Math.min(250, Number(ev.target && ev.target.value) || 25));
+        deckState.plotFormDirty.delete('phonePlotRadiusInput');
+        pushPhonePlotterPrefs({ riches_radius: val });
+      });
+      document.getElementById('phonePlotRichesMinValInput')?.addEventListener('change', (ev) => {
+        const val = Math.max(0, Number(ev.target && ev.target.value) || 500000);
+        deckState.plotFormDirty.delete('phonePlotRichesMinValInput');
+        pushPhonePlotterPrefs({ riches_min_value: val });
+      });
+      document.querySelectorAll('#phonePlotCargoModeToggle [data-phone-cargo-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cmode = btn.getAttribute('data-phone-cargo-mode') || 'multi_hop';
+          document.querySelectorAll('#phonePlotCargoModeToggle [data-phone-cargo-mode]').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+          });
+          const hopsRow = document.getElementById('phoneCargoHopsRow');
+          if (hopsRow) hopsRow.classList.toggle('hidden', cmode === 'loop');
+          const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+          sendAction('extension_action', { game_id: gid, ext_action: 'set_cargo_route_mode', data: { mode: cmode } });
+        });
+      });
+      document.querySelectorAll('#phoneCargoHopsRow [data-phone-cargo-hops]').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const val = Math.max(1, Math.min(20, Number(pill.getAttribute('data-phone-cargo-hops') || 10) || 10));
+          const inp = document.getElementById('phonePlotCargoHopsInput');
+          if (inp) { inp.value = String(val); deckState.plotFormDirty.delete('phonePlotCargoHopsInput'); }
+          document.querySelectorAll('#phoneCargoHopsRow [data-phone-cargo-hops]').forEach((b) => {
+            b.classList.toggle('active', b === pill);
+          });
+          pushPhonePlotterPrefs({ cargo_max_hops: val });
+        });
+      });
+      document.getElementById('phonePlotCargoHopsInput')?.addEventListener('change', (ev) => {
+        const val = Math.max(1, Math.min(20, Number(ev.target && ev.target.value) || 10));
+        deckState.plotFormDirty.delete('phonePlotCargoHopsInput');
+        document.querySelectorAll('#phoneCargoHopsRow [data-phone-cargo-hops]').forEach((b) => {
+          b.classList.toggle('active', Number(b.getAttribute('data-phone-cargo-hops')) === val);
+        });
+        pushPhonePlotterPrefs({ cargo_max_hops: val });
+      });
+      document.querySelectorAll('#phonePlotCargoFacilityToggle [data-phone-cargo-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ff = btn.getAttribute('data-phone-cargo-filter') || 'ports_and_settlements';
+          document.querySelectorAll('#phonePlotCargoFacilityToggle [data-phone-cargo-filter]').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+          });
+          const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+          sendAction('extension_action', { game_id: gid, ext_action: 'set_cargo_facility_filter', data: { facility_filter: ff } });
+        });
+      });
+      document.getElementById('chkPhonePlotXenoHighPayout')?.addEventListener('change', (ev) => {
         const gid = deckState.latestMsg.game_id || 'elite_dangerous';
-        sendAction('extension_action', { game_id: gid, ext_action: 'plot_spansh_route', data: payload });
+        sendAction('extension_action', { game_id: gid, ext_action: 'set_xeno_high_payout', data: { enabled: Boolean(ev.target && ev.target.checked) } });
+      });
+      document.getElementById('phonePlotXenoRadiusInput')?.addEventListener('change', (ev) => {
+        const val = Math.max(5, Math.min(250, Number(ev.target && ev.target.value) || 50));
+        deckState.plotFormDirty.delete('phonePlotXenoRadiusInput');
+        pushPhonePlotterPrefs({ xeno_radius: val });
+      });
+      document.querySelectorAll('#phonePlotShadowHopsRow [data-phone-shadow-hops]').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const val = Math.max(2, Math.min(20, Number(pill.getAttribute('data-phone-shadow-hops') || 5) || 5));
+          const inp = document.getElementById('phonePlotShadowHopsInput');
+          if (inp) { inp.value = String(val); deckState.plotFormDirty.delete('phonePlotShadowHopsInput'); }
+          document.querySelectorAll('#phonePlotShadowHopsRow [data-phone-shadow-hops]').forEach((b) => {
+            b.classList.toggle('active', b === pill);
+          });
+          pushPhonePlotterPrefs({ shadow_hops: val });
+        });
+      });
+      document.getElementById('phonePlotShadowHopsInput')?.addEventListener('change', (ev) => {
+        const val = Math.max(2, Math.min(20, Number(ev.target && ev.target.value) || 5));
+        deckState.plotFormDirty.delete('phonePlotShadowHopsInput');
+        pushPhonePlotterPrefs({ shadow_hops: val });
+      });
+      document.getElementById('phonePlotShadowLegInput')?.addEventListener('change', (ev) => {
+        const val = Math.max(15, Math.min(120, Number(ev.target && ev.target.value) || 45));
+        deckState.plotFormDirty.delete('phonePlotShadowLegInput');
+        pushPhonePlotterPrefs({ shadow_max_leg_ly: val });
+      });
+      document.querySelectorAll('#phoneInlinePlotCard [data-phone-inline-plot]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-phone-inline-plot') || 'neutron';
+          const val = (id) => String(document.getElementById(id)?.value || '').trim();
+          const numOrNull = (id) => { const s = val(id); return s ? Number(s) : null; };
+          const payload = { route_type: mode };
+          if (mode === 'neutron') {
+            payload.source = val('phonePlotSourceInput') || null;
+            payload.destination = val('phonePlotDestInput') || null;
+            payload.jump_range = numOrNull('phonePlotJumpInput');
+            payload.efficiency = numOrNull('phonePlotExtraInput') || 60;
+          } else if (mode === 'cargo') {
+            const activeCargoBtn = document.querySelector('#phonePlotCargoModeToggle [data-phone-cargo-mode].active');
+            const cargoRouteMode = (activeCargoBtn && activeCargoBtn.getAttribute('data-phone-cargo-mode')) || 'multi_hop';
+            const activeFacBtn = document.querySelector('#phonePlotCargoFacilityToggle [data-phone-cargo-filter].active');
+            payload.source = val('phonePlotCargoSourceInput') || null;
+            payload.jump_range = numOrNull('phonePlotCargoJumpInput');
+            payload.cargo_capacity = numOrNull('phonePlotCargoInput');
+            payload.cargo_route_mode = cargoRouteMode;
+            payload.allow_loop = cargoRouteMode === 'loop';
+            payload.max_hops = cargoRouteMode === 'loop' ? 2 : Math.max(1, Math.min(20, numOrNull('phonePlotCargoHopsInput') || 10));
+            payload.facility_filter = (activeFacBtn && activeFacBtn.getAttribute('data-phone-cargo-filter')) || 'ports_and_settlements';
+          } else if (mode === 'xeno') {
+            payload.source = val('phonePlotXenoSourceInput') || null;
+            payload.destination = val('phonePlotXenoDestInput') || null;
+            payload.jump_range = numOrNull('phonePlotXenoJumpInput');
+            payload.radius = numOrNull('phonePlotXenoRadiusInput') || 50;
+            payload.high_payout_only = Boolean(document.getElementById('chkPhonePlotXenoHighPayout')?.checked);
+          } else if (mode === 'carrier') {
+            payload.source = val('phonePlotCarrierSourceInput') || null;
+            payload.destination = val('phonePlotCarrierDestInput') || null;
+            payload.tritium_fuel = numOrNull('phonePlotTritiumInput');
+            payload.capacity_used = numOrNull('phonePlotCapUsedInput');
+          } else if (mode === 'riches') {
+            payload.source = val('phonePlotRichesSourceInput') || null;
+            payload.destination = val('phonePlotRichesDestInput') || null;
+            payload.radius = numOrNull('phonePlotRadiusInput') || 25;
+            const rawRes = numOrNull('phonePlotMaxHopsInput');
+            payload.max_results = Math.max(1, Math.min(100, rawRes != null ? Math.round(rawRes) : 25));
+            payload.min_value = numOrNull('phonePlotRichesMinValInput') || 500000;
+          } else if (mode === 'shadow') {
+            payload.hops = Math.max(2, Math.min(20, numOrNull('phonePlotShadowHopsInput') || 5));
+            payload.max_leg_ly = Math.max(15, Math.min(120, numOrNull('phonePlotShadowLegInput') || 45));
+          }
+          if (!btn.dataset.origText) btn.dataset.origText = btn.textContent;
+          if (btn._plotTimeoutId) clearTimeout(btn._plotTimeoutId);
+          btn.disabled = true;
+          btn.textContent = mode === 'shadow' ? 'Planning...' : 'Plotting...';
+          const stEl = document.getElementById('phonePlotFormStatus');
+          if (stEl) { stEl.textContent = mode === 'shadow' ? 'Planning Shadow Run…' : 'Plotting via Spansh…'; stEl.classList.remove('hidden'); }
+          btn._plotTimeoutId = setTimeout(() => {
+            if (btn.disabled) {
+              btn.disabled = false;
+              if (btn.dataset.origText) btn.textContent = btn.dataset.origText;
+              if (stEl && (stEl.textContent === 'Plotting via Spansh…' || stEl.textContent === 'Planning Shadow Run…')) {
+                stEl.textContent = 'Request timed out — please retry.';
+              }
+            }
+          }, 35000);
+          const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+          sendAction('extension_action', { game_id: gid, ext_action: 'plot_spansh_route', data: payload });
+        });
       });
       document.getElementById('btnPhoneClearRoute')?.addEventListener('click', () => {
         const gid = deckState.latestMsg.game_id || 'elite_dangerous';
         sendAction('extension_action', { game_id: gid, ext_action: 'clear_active_route', data: { route_type: deckState.selectedRouteType } });
+      });
+      document.getElementById('routeHops')?.addEventListener('click', (ev) => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('[data-pir-copy]') : null;
+        if (!btn) return;
+        const sysName = btn.getAttribute('data-pir-copy') || '';
+        if (sysName) {
+          sendAction('copy_next_system', { system_name: sysName, route_type: deckState.selectedRouteType });
+        }
       });
       /* === END ROUTE PLOTTER FORM === */
 
@@ -3415,12 +4856,137 @@
         }
       }
 
+      function computeRouteJumpStats(route, curIdx) {
+        const hops = (route && Array.isArray(route.hops)) ? route.hops : [];
+        if (!hops.length) {
+          return { remJumps: 0, totalJumps: 0, remWaypoints: 0, totalWaypoints: 0, isMultiJump: false };
+        }
+        const first = hops[0] || {};
+        const hasOriginRow = Number(first.jumps_to_next) === 0
+          || (Number(first.distance_ly || 0) === 0 && (first.status === 'completed' || first.status === 'passed'));
+        const totalWaypoints = hasOriginRow ? Math.max(0, hops.length - 1) : hops.length;
+        const effIdx = curIdx >= 0 ? Math.max(curIdx, hasOriginRow ? 1 : 0) : hops.length;
+        const remWaypoints = curIdx >= 0 ? Math.max(0, hops.length - effIdx) : 0;
+        const isMultiJump = hops.some((h) => h && Number(h.jumps_to_next || 0) > 0);
+        if (isMultiJump) {
+          const sumJumps = hops.reduce((acc, h) => acc + Math.max(0, Number((h && h.jumps_to_next) || 0)), 0);
+          const totalJumps = Math.max(sumJumps, Number((route && route.total_jumps) || 0));
+          const remJumps = curIdx >= 0
+            ? hops.slice(Math.max(0, curIdx)).reduce((acc, h) => acc + Math.max(0, Number((h && h.jumps_to_next) || 0)), 0)
+            : 0;
+          return { remJumps, totalJumps, remWaypoints, totalWaypoints, isMultiJump: true };
+        }
+        const totalJumps = Math.max(totalWaypoints, Number((route && route.total_jumps) || 0) || totalWaypoints);
+        const remJumps = remWaypoints;
+        return { remJumps, totalJumps, remWaypoints, totalWaypoints, isMultiJump: false };
+      }
+
+      function matchUserRouteToSpansh(route, curIdx, userRoute, remainingOnly = false) {
+        if (!userRoute || !Array.isArray(userRoute.hops) || !userRoute.hops.length) return null;
+        const userHops = userRoute.hops;
+        const userCurIdx = Math.max(0, Number(userRoute.current_hop_index || 0));
+        const remUserJumps = Math.max(0, userHops.length - userCurIdx);
+        if (remUserJumps <= 0) return null;
+        const userDest = String(userRoute.destination_system || (userHops[userHops.length - 1] && userHops[userHops.length - 1].system) || '').trim();
+        const userDestLow = userDest.toLowerCase();
+        const routeHops = (route && Array.isArray(route.hops)) ? route.hops : [];
+        let matchedAbsIdx = -1;
+        const startSearch = Math.max(0, curIdx);
+        for (let i = startSearch; i < routeHops.length; i++) {
+          const h = routeHops[i];
+          if (String((h && h.system) || '').trim().toLowerCase() === userDestLow && userDestLow) {
+            matchedAbsIdx = i;
+            break;
+          }
+        }
+        if (matchedAbsIdx >= 0) {
+          let subHops = [];
+          for (let i = 0; i < userHops.length; i++) {
+            const uh = userHops[i];
+            if (i === userHops.length - 1 && String((uh && uh.system) || '').trim().toLowerCase() === userDestLow) {
+              continue;
+            }
+            const status = i < userCurIdx ? 'completed' : (i === userCurIdx ? 'current' : 'pending');
+            subHops.push({ hop: uh, idx: i, status });
+          }
+          if (remainingOnly) {
+            subHops = subHops.filter((item) => item.idx >= userCurIdx);
+          }
+          return {
+            matchedAbsIdx,
+            subHops,
+            remUserJumps,
+            totalUserJumps: userHops.length,
+            nextImmediateHop: userHops[userCurIdx] || null,
+            isDetour: false,
+            destSystem: userDest,
+          };
+        }
+        let detourHops = userHops.map((uh, i) => ({
+          hop: uh,
+          idx: i,
+          status: i < userCurIdx ? 'completed' : (i === userCurIdx ? 'current' : 'pending'),
+        }));
+        if (remainingOnly) {
+          detourHops = detourHops.filter((item) => item.idx >= userCurIdx);
+        }
+        return {
+          matchedAbsIdx: -1,
+          subHops: detourHops,
+          remUserJumps,
+          totalUserJumps: userHops.length,
+          nextImmediateHop: userHops[userCurIdx] || null,
+          isDetour: true,
+          destSystem: userDest,
+        };
+      }
+
+      function adjustJumpStatsWithUserRoute(stats, route, curIdx, matchInfo) {
+        if (!matchInfo || matchInfo.isDetour || matchInfo.matchedAbsIdx !== curIdx || !route || !Array.isArray(route.hops)) {
+          return stats;
+        }
+        const hop = route.hops[curIdx];
+        const estLeg = Math.max(1, Number((hop && hop.jumps_to_next) || 1));
+        const delta = matchInfo.totalUserJumps - estLeg;
+        const remJumps = Math.max(0, stats.remJumps - estLeg + matchInfo.remUserJumps);
+        const totalJumps = Math.max(remJumps, stats.totalJumps + delta);
+        return { ...stats, remJumps, totalJumps };
+      }
+
+      function renderPhoneSubList(subHops) {
+        if (!subHops || !subHops.length) return '';
+        return `<div class="hop-sub-list">` + subHops.map((item) => {
+          const uh = item.hop || {};
+          const cls = item.status === 'completed' ? 'passed' : (item.status === 'current' ? 'current' : '');
+          const prefix = item.status === 'completed' ? '↳ ✓' : (item.status === 'current' ? '↳ ▶' : '↳');
+          const sc = String(uh.star_class || '').trim();
+          const isFuel = Boolean(uh.scoopable) || (Boolean(sc) && ['K', 'G', 'B', 'F', 'O', 'A', 'M'].includes(sc.charAt(0).toUpperCase()));
+          const tag = sc ? (isFuel ? ` ⛽${sc}` : ` ${sc}`) : '';
+          const dist = uh.distance_ly != null ? `${Number(uh.distance_ly).toFixed(1)} ly` : '';
+          return `<div class="hop-sub-row ${cls}"><span>${prefix} ${esc(uh.system || '')}${esc(tag)}</span><span style="color:var(--dim);font-size:0.72rem;">${esc(dist)}</span></div>`;
+        }).join('') + `</div>`;
+      }
+
+      function resolveRouteCurrentIndex(route) {
+        if (!route || !Array.isArray(route.hops) || !route.hops.length) return -1;
+        const hops = route.hops;
+        const curByStatus = hops.findIndex((h) => h && h.status === 'current');
+        if (curByStatus >= 0) return curByStatus;
+        const hasAnyStatus = hops.some((h) => h && typeof h.status === 'string');
+        if (hasAnyStatus) {
+          const firstPending = hops.findIndex((h) => h && h.status !== 'completed' && h.status !== 'passed');
+          return firstPending >= 0 ? firstPending : hops.length;
+        }
+        return Math.max(0, Number(route.current_hop_index || 0));
+      }
+
       function hasActivePhoneRoute(msg) {
         const plotter = (msg.tab_data && msg.tab_data.plotter) || (msg.telemetry && msg.telemetry.plotter) || {};
         if (!plotter.active_route_type || !plotter.routes) return false;
         const rt = plotter.routes[plotter.active_route_type];
         if (!rt || !Array.isArray(rt.hops) || !rt.hops.length) return false;
-        return Number(rt.current_hop_index || 0) < rt.hops.length;
+        const idx = resolveRouteCurrentIndex(rt);
+        return idx >= 0 && idx < rt.hops.length;
       }
 
       function hasActivePhoneConstruction(msg) {
@@ -3467,6 +5033,8 @@
           const atDepot = String(t.station || '').toLowerCase().includes('construction site')
             || String(t.station_type || '').toLowerCase().includes('constructiondepot');
           targetTab = (hasActivePhoneConstruction(msg) && (mktMatch || atDepot)) ? 'construction' : 'controls';
+        } else if (triggerEv === 'StartJump' && t.next_star_system && !hasActivePhoneRoute(msg)) {
+          targetTab = 'system';
         } else if (triggerEv === 'FSDJump' || triggerEv === 'SupercruiseEntry') {
           targetTab = hasActivePhoneRoute(msg) ? 'route' : 'system';
         } else if (triggerEv === 'UnderAttack') {
@@ -3498,8 +5066,17 @@
           renderActiveTab();
         } else if (msg.type === 'soleneth:switch_panel_tab') {
           if (msg.tab) switchSubTab(msg.tab, { manual: false });
+        } else if (msg.type === 'soleneth:chatter_settings') {
+          if (msg.settings && msg.settings.ok) {
+            deckState.chatterSettings = msg.settings;
+            if (deckState.activeTab === 'chatter') renderChatter();
+          }
         } else if (msg.type === 'soleneth:action_result') {
           const res = msg.result || {};
+          if ((msg.action === 'get_chatter_settings' || msg.action === 'update_chatter_settings') && res.ok) {
+            deckState.chatterSettings = res;
+            if (deckState.activeTab === 'chatter') renderChatter();
+          }
           if (msg.action === 'toggle_chitchat' && res.ok) {
             const ctrl = (deckState.latestMsg.tab_data || {}).controls;
             if (ctrl && typeof ctrl === 'object') {
@@ -3544,6 +5121,13 @@
               snavSt.classList.remove('hidden');
             }
           } else if (extAct === 'plot_spansh_route' || extAct === 'clear_active_route') {
+            document.querySelectorAll('#phoneInlinePlotCard [data-phone-inline-plot]').forEach((b) => {
+              b.disabled = false;
+              if (b.dataset.origText) b.textContent = b.dataset.origText;
+            });
+            if (res.active_smuggling_run !== undefined) {
+              renderPhonePiracyActiveRun(res.active_smuggling_run);
+            }
             if (res.plotter) {
               if (!deckState.latestMsg.tab_data) deckState.latestMsg.tab_data = {};
               deckState.latestMsg.tab_data.plotter = res.plotter;
@@ -3555,7 +5139,13 @@
             }
             const pSt = document.getElementById('phonePlotFormStatus');
             if (pSt) {
-              pSt.textContent = res.success ? (extAct === 'plot_spansh_route' ? `Route plotted (${res.total_hops || 0} hops).` : 'Route cleared.') : (res.error || 'Plot failed.');
+              if (res.success) {
+                if (extAct === 'clear_active_route') pSt.textContent = 'Route cleared.';
+                else if (res.route_type === 'shadow') pSt.textContent = 'Shadow Run planned & active.';
+                else pSt.textContent = `Route plotted (${res.total_hops || 0} hops).`;
+              } else {
+                pSt.textContent = res.error || 'Plot failed.';
+              }
               pSt.classList.remove('hidden');
             }
           } else if (extAct === 'clear_massacre_stack') {
@@ -3565,9 +5155,203 @@
               renderShip();
               if (deckState.activeTab === 'career') renderCareer();
             }
+          } else if (extAct === 'piracy_get_overview' && res.success) {
+            deckState.piracyOverview = res;
+            renderPiracy();
+          } else if (extAct === 'piracy_plan_smuggling_corridor') {
+            renderPhonePiracyCorridors(res);
+          } else if (extAct === 'piracy_plan_shadow_run') {
+            renderPhonePiracyShadowRun(res);
+          } else if (extAct === 'piracy_start_run' || extAct === 'piracy_advance_run' || extAct === 'piracy_continue_shadow_run' || extAct === 'piracy_clear_run') {
+            if ('active_smuggling_run' in res) {
+              renderPhonePiracyActiveRun(res.active_smuggling_run);
+            }
+            if (res.plotter) {
+              if (!deckState.latestMsg) deckState.latestMsg = {};
+              if (!deckState.latestMsg.tab_data) deckState.latestMsg.tab_data = {};
+              deckState.latestMsg.tab_data.plotter = res.plotter;
+              if (extAct === 'piracy_start_run' && res.plotter.active_route_type === 'shadow') {
+                deckState.selectedRouteType = 'shadow';
+                deckState.routeUserPicked = true;
+              }
+              if (deckState.activeTab === 'route') renderRoute();
+            }
+          } else if ((extAct === 'set_cargo_route_mode' || extAct === 'set_plotter_prefs' || extAct === 'set_cargo_facility_filter' || extAct === 'set_xeno_high_payout') && res.plotter) {
+            if (!deckState.latestMsg) deckState.latestMsg = {};
+            if (!deckState.latestMsg.tab_data) deckState.latestMsg.tab_data = {};
+            deckState.latestMsg.tab_data.plotter = res.plotter;
+            syncPhonePlotFormFields((deckState.latestMsg && deckState.latestMsg.telemetry) || {});
+            if (deckState.activeTab === 'route') renderRoute();
+          } else if (extAct === 'piracy_find_record_cleaners') {
+            renderPhonePiracyFinderResults('cleaners', res);
+          } else if (extAct === 'piracy_find_black_markets') {
+            renderPhonePiracyFinderResults('black_markets', res);
+          } else if (extAct === 'piracy_find_criminal_systems') {
+            renderPhonePiracyFinderResults('criminal_systems', res);
           }
         }
       });
+
+      /* === PIRACY TAB === */
+      deckState.piracyFinderMode = 'cleaners';
+      deckState.piracyFinderCache = {};
+      deckState.piracyTierFilter = 'all';
+      function runPhonePiracyFinder(modeOverride, opts) {
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        const mode = modeOverride || deckState.piracyFinderMode || 'cleaners';
+        const body = document.getElementById('phonePiracyFinderBody');
+        const labelMap = {
+          cleaners: 'Record Cleaners',
+          black_markets: 'Lawful Black Markets',
+          criminal_systems: 'Criminal Systems',
+        };
+        setPhonePiracyButtonBusy('btnPhonePirRunFinder', true, 'Searching...');
+        if (body && !(opts && opts.keepExisting)) {
+          body.innerHTML = `<div class="empty-state">Searching Spansh for ${esc(labelMap[mode] || mode)}…</div>`;
+        }
+        const highOnly = Boolean(document.getElementById('chkPhonePirHighCrimOnly')?.checked);
+        const verOnly = Boolean(document.getElementById('chkPhonePirVerifiedOnly')?.checked);
+        const extAct = mode === 'criminal_systems'
+          ? 'piracy_find_criminal_systems'
+          : (mode === 'black_markets' ? 'piracy_find_black_markets' : 'piracy_find_record_cleaners');
+        sendAction('extension_action', {
+          game_id: gid,
+          ext_action: extAct,
+          data: { high_criminal_only: highOnly, verified_only: verOnly },
+        });
+      }
+      document.getElementById('btnPhonePiracyRefresh')?.addEventListener('click', () => {
+        requestPhonePiracyOverview();
+      });
+      document.getElementById('btnPhonePlanCorridor')?.addEventListener('click', () => {
+        setPhonePiracyButtonBusy('btnPhonePlanCorridor', true, 'Planning...');
+        const body = document.getElementById('phonePiracyCorridorBody');
+        if (body) body.innerHTML = '<div class="empty-state">Planning corridors via Spansh…</div>';
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        const srcRad = Number(document.getElementById('inpPhonePirSrcRad')?.value || 40);
+        const dropRad = Number(document.getElementById('inpPhonePirDropRad')?.value || 45);
+        sendAction('extension_action', {
+          game_id: gid,
+          ext_action: 'piracy_plan_smuggling_corridor',
+          data: { max_source_ly: srcRad, max_drop_ly: dropRad },
+        });
+      });
+      document.getElementById('phonePiracyFinderTabs')?.addEventListener('click', (ev) => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('[data-pir-finder]') : null;
+        if (!btn) return;
+        const nextMode = btn.getAttribute('data-pir-finder') || 'cleaners';
+        deckState.piracyFinderMode = nextMode;
+        document.querySelectorAll('#phonePiracyFinderTabs [data-pir-finder]').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        const cached = deckState.piracyFinderCache && deckState.piracyFinderCache[nextMode];
+        if (cached) {
+          renderPhonePiracyFinderResults(nextMode, cached);
+          runPhonePiracyFinder(nextMode, { keepExisting: true });
+        } else {
+          runPhonePiracyFinder(nextMode);
+        }
+      });
+      document.getElementById('btnPhonePirRunFinder')?.addEventListener('click', () => {
+        runPhonePiracyFinder(deckState.piracyFinderMode);
+      });
+      document.getElementById('chkPhonePirHighCrimOnly')?.addEventListener('change', () => {
+        if ((deckState.piracyFinderMode || 'cleaners') === 'cleaners') {
+          runPhonePiracyFinder('cleaners');
+        }
+      });
+      document.getElementById('chkPhonePirVerifiedOnly')?.addEventListener('change', () => {
+        if ((deckState.piracyFinderMode || 'cleaners') === 'black_markets') {
+          runPhonePiracyFinder('black_markets');
+        }
+      });
+      document.getElementById('phonePiracyCatFilters')?.addEventListener('click', (ev) => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('[data-pir-tier]') : null;
+        if (!btn) return;
+        deckState.piracyTierFilter = btn.getAttribute('data-pir-tier') || 'all';
+        document.querySelectorAll('#phonePiracyCatFilters [data-pir-tier]').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        renderPhonePiracyCatalog(deckState.piracyTierFilter);
+      });
+      document.getElementById('phonePiracyShadowHopsRow')?.addEventListener('click', (ev) => {
+        const pill = ev.target && ev.target.closest ? ev.target.closest('[data-phone-shadow-hops]') : null;
+        if (!pill) return;
+        const val = Math.max(2, Math.min(20, Number(pill.getAttribute('data-phone-shadow-hops') || 5) || 5));
+        const inp = document.getElementById('inpPhoneShadowHops');
+        if (inp) inp.value = String(val);
+        document.querySelectorAll('#phonePiracyShadowHopsRow [data-phone-shadow-hops]').forEach((b) => {
+          b.classList.toggle('active', b === pill);
+        });
+      });
+      document.getElementById('btnPhonePlanShadow')?.addEventListener('click', () => {
+        setPhonePiracyButtonBusy('btnPhonePlanShadow', true, 'Planning...');
+        const sumEl = document.getElementById('phonePiracyShadowSummary');
+        const body = document.getElementById('phonePiracyShadowBody');
+        if (sumEl) sumEl.textContent = 'Planning Shadow Run via Spansh…';
+        if (body) body.innerHTML = '';
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        const hops = Math.max(2, Math.min(20, parseInt(document.getElementById('inpPhoneShadowHops')?.value || '5', 10) || 5));
+        const maxLeg = Number(document.getElementById('inpPhoneShadowLegLy')?.value || 45);
+        sendAction('extension_action', {
+          game_id: gid,
+          ext_action: 'piracy_plan_shadow_run',
+          data: { hops: hops, max_leg_ly: maxLeg },
+        });
+      });
+      document.getElementById('btnPhoneStartShadow')?.addEventListener('click', () => {
+        if (!deckState.piracyShadowRun) return;
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        sendAction('extension_action', {
+          game_id: gid,
+          ext_action: 'piracy_start_run',
+          data: { run: deckState.piracyShadowRun },
+        });
+      });
+      document.getElementById('pane-piracy')?.addEventListener('click', (ev) => {
+        const tgt = ev.target;
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        if (tgt && tgt.closest && tgt.closest('#btnPhonePirActiveNext')) {
+          sendAction('extension_action', { game_id: gid, ext_action: 'piracy_advance_run', data: { delta: 1 } });
+          return;
+        }
+        if (tgt && tgt.closest && tgt.closest('#btnPhonePirActiveContinue')) {
+          sendAction('extension_action', { game_id: gid, ext_action: 'piracy_continue_shadow_run', data: { extra_hops: 5 } });
+          return;
+        }
+        if (tgt && tgt.closest && tgt.closest('#btnPhonePirActiveClear')) {
+          sendAction('extension_action', { game_id: gid, ext_action: 'piracy_clear_run', data: {} });
+          return;
+        }
+        const startCorrBtn = tgt && tgt.closest ? tgt.closest('[data-pir-start-corridor]') : null;
+        if (startCorrBtn) {
+          const idx = Number(startCorrBtn.getAttribute('data-pir-start-corridor'));
+          const corr = Array.isArray(deckState.piracyCorridors) ? deckState.piracyCorridors[idx] : null;
+          if (corr) {
+            sendAction('extension_action', { game_id: gid, ext_action: 'piracy_start_run', data: { run: corr } });
+          }
+          return;
+        }
+        const plotBtn = tgt && tgt.closest ? tgt.closest('[data-pir-plot]') : null;
+        if (plotBtn) {
+          const sysName = plotBtn.getAttribute('data-pir-plot') || '';
+          if (!sysName) return;
+          sendAction('extension_action', { game_id: gid, ext_action: 'piracy_plot_course', data: { system: sysName } });
+          const prev = plotBtn.textContent;
+          plotBtn.textContent = 'Plotting...';
+          setTimeout(() => { plotBtn.textContent = prev; }, 2200);
+          return;
+        }
+        const btn = tgt && tgt.closest ? tgt.closest('[data-pir-copy]') : null;
+        if (!btn) return;
+        const sysName = btn.getAttribute('data-pir-copy') || '';
+        if (!sysName) return;
+        sendAction('extension_action', { game_id: gid, ext_action: 'piracy_copy_system', data: { system: sysName } });
+        const prev = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = prev; }, 1200);
+      });
+      /* === END PIRACY TAB === */
 
       renderActiveTab();
     })();
