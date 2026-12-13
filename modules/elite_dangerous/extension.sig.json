@@ -9,14 +9,14 @@
     "cargo_classifier.py": "412cd18e3cbde909c82080231ddce2eb557db0b34059cfcd00ec42c2c06923d1",
     "eddn_sync.py": "bcf1d5f14d09cb103ff899e8a5e0cbf0e209a45e378fef2c5ce1fd2f3bc822da",
     "engineering_shopping.py": "d28274314d90e6e345ff068eec7ca5956d8df25429effea41ddc36c3350f919d",
-    "extension.py": "14cc3de6d2f6c5122e0bfec6966c6b2d01c0bf4122056b83de91dd7a31f58535",
+    "extension.py": "3cdfcb8c9a096fcf0f49f8322dc2dfe1c892a8f713a8b4ccd6dabf016aae01fd",
     "journal_indexer.py": "6cb8953fc75e75be32bcbc53486b100b84c5c6e43f1569e036b4dcad5f82bcf1",
-    "massacre_tracker.py": "65da6095a453e3913c8dd7e23d7edffeef787fb33beaf80a3a50d5edb8cbafcd",
+    "massacre_tracker.py": "d0b68136a9ce7536e61b52a477bb3a4c2b1e78a26d9e30407e2ca5eb480328d9",
     "material_optimizer.py": "c9f86df7b6181713af9ed4790de99c96479da0c2dd5904859624f5081f6f52f7",
     "plotter.py": "2f61af7fd49eb568cd222a06a1562433b9c5b254b05c928bff5b43b42cb8c641",
     "surface_nav.py": "6d02e88349e8d86fcbcf03f02e604c4dbb08c9a8389ad8b9f646681d7e67f345",
     "system_intel.py": "6486e86e005cc9dd66686d6dd4d8e171ebb87a9caf411bd2a520a8a3385cced5",
     "underworld.py": "dd78baeab802872c8992954b38d1bf62649894e94cee48c0f44e5e4fdf83a8ff"
   },
-  "signature": "MIbpR8+Q7QscTLNRc7NjVhZd36tqOnxV75eblw4h8xLAzDhyLYQYRHIDO8iJKNO/ETJlLwGpYvEdqYoDkeZJDg=="
+  "signature": "AnLp2FgqFAEdnCZ7VFNTajkr0FBnwBYZfYzjnMXPJeZBZetXqNh3tv8Uq5wa5QjNEyWlop2JznluePbxgKG8Bg=="
 }

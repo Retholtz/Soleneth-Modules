@@ -15,7 +15,7 @@ import os
 import sqlite3
 import threading
 import time
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 from .journal_indexer import default_history_db_path
 
@@ -64,15 +64,31 @@ def _is_pirate_or_combat_massacre(raw_ev: Dict[str, Any]) -> bool:
     return True
 
 
+def coerce_valid_db_path(raw_path: Any) -> Optional[str]:
+    """Return a stripped filesystem path string for real str/PathLike inputs, else None."""
+    if getattr(type(raw_path), "__module__", "").startswith("unittest.mock"):
+        return None
+    if not isinstance(raw_path, (str, os.PathLike)):
+        return None
+    try:
+        fspath_val = os.fspath(raw_path)
+    except Exception:
+        return None
+    if not isinstance(fspath_val, str):
+        return None
+    text = fspath_val.strip()
+    return text or None
+
+
 class MassacreStackTracker:
     """Thread-safe SQLite-backed Massacre Mission stack tracker and parallel overlap calculator."""
 
     def __init__(
         self,
-        db_path: Optional[str] = None,
+        db_path: Optional[Union[str, os.PathLike]] = None,
         clock: Optional[Callable[[], float]] = None,
     ) -> None:
-        self.db_path = db_path or default_history_db_path()
+        self.db_path = coerce_valid_db_path(db_path) or default_history_db_path()
         self._clock: Callable[[], float] = clock or time.time
         db_parent = os.path.dirname(os.path.abspath(self.db_path))
         if db_parent:
@@ -122,9 +138,9 @@ class MassacreStackTracker:
             conn = self._open_conn()
             conn.close()
 
-    def rebind_db(self, db_path: str) -> None:
+    def rebind_db(self, db_path: Union[str, os.PathLike]) -> None:
         """Rebinds persistence to `db_path` without holding lingering SQLite handles."""
-        clean_path = str(db_path or "").strip()
+        clean_path = coerce_valid_db_path(db_path)
         if not clean_path:
             return
         with self._lock:

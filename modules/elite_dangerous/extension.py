@@ -29,7 +29,7 @@ from .cargo_classifier import analyze_cargo_manifest
 from .eddn_sync import EddnUploaderWorker
 from .engineering_shopping import EngineeringShoppingManager, normalize_shopping_item_input
 from .journal_indexer import JournalIndexer
-from .massacre_tracker import MassacreStackTracker
+from .massacre_tracker import MassacreStackTracker, coerce_valid_db_path
 from .material_optimizer import (
     optimize_material_trades,
     parse_ship_build_json,
@@ -677,11 +677,11 @@ class EliteDangerousExtension(GameExtension):
         gm = game_manager or self.game_manager
         indexer = self.journal_indexer or (getattr(gm, "ed_journal_indexer", None) if gm is not None else None)
         raw_db = getattr(indexer, "db_path", None) if indexer is not None else None
-        target_db = raw_db.strip() if isinstance(raw_db, str) and raw_db.strip() else None
+        target_db = coerce_valid_db_path(raw_db)
         if self.massacre_tracker is None:
             self.massacre_tracker = MassacreStackTracker(db_path=target_db)
-        elif target_db and os.path.abspath(str(target_db)) != os.path.abspath(self.massacre_tracker.db_path):
-            self.massacre_tracker.rebind_db(str(target_db))
+        elif target_db and os.path.abspath(target_db) != os.path.abspath(self.massacre_tracker.db_path):
+            self.massacre_tracker.rebind_db(target_db)
         return self.massacre_tracker
 
     def _ensure_underworld(self, game_manager: Any = None) -> UnderworldManager:
