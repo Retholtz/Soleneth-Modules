@@ -623,6 +623,8 @@
     "Bounty",
     "HeatWarning",
     "JetConeBoost",
+    "MissionAccepted",
+    "MissionRedirected",
     "MissionCompleted",
     "ApproachBody",
     "Touchdown",
@@ -671,7 +673,52 @@
     "Iconic Bubble rare goods like Lavian Brandy, Centauri Mega Gin, Sothis Crystalline Gold, and Any Na Coffee",
     "The shadowy conspiracy known as The Club manipulating superpower expansion and secret exodus fleets",
     "Achilles Aerospace's Supercruise Overcharge (SCO) drives revolutionizing in-system transit",
-    "Ancient sub-light Generation Ships launched from Earth centuries before hyperspace travel"
+    "Ancient sub-light Generation Ships launched from Earth centuries before hyperspace travel",
+    "The Golconda generation ship whose descendants chose peaceful isolation over modern Bubble politics",
+    "The Scriveners Clan dredger megaship and their centuries-long preservation of forbidden historical archives",
+    "Canonn Interstellar Research Group decoding alien barnacles, Guardian ruins, and Thargoid audio spectra",
+    "Distant Worlds 1 and 2 mass expeditions hauling thousands of commanders from the Bubble to Beagle Point",
+    "The Colonia Connection Highway — a chain of lonely refueling outposts stitched across 22,000 light-years",
+    "Operation Ida hauling millions of tons of repair commodities to rebuild starports torn apart by Thargoids",
+    "Buckyball Racing Club madlads speed-running between Sol and Sagittarius A* on fumes and neutron boosts",
+    "Thargoid Maelstroms, Caustic Clouds, and the brave commanders who cracked open Titan cores",
+    "Thargoid Spire Sites towering above ammonia-tinted moons and harvested Orthrus interceptors",
+    "Guardian Beacons orbiting in the black and unlocking blueprint fragments for hybrid weapons and FSD boosters",
+    "The mysterious fate of Salomé (Kahina Tijani Loren) and her final message about the hidden conspirators",
+    "Professor Ishmael Palin's relocation from Maia after Thargoid raids drove his lab to Arque",
+    "Chloe Sedesi, Palin's former protégé running deep-space thruster tuning out in the Witch Head Sector",
+    "Hera Tani's eccentric love for Kamitra Cigars and high-output power plant engineering in Kuwemaki",
+    "Rosa Dayette and the quirky Colonia engineers demanding rare culinary recipes and faction favors",
+    "Kit Fowler, Wellington Beck, and the underground Colony engineers hiding in Colonia settlements",
+    "Hero Ferrari and Terra Velasquez specializing in on-foot combat gear and covert settlement operations",
+    "Apex Interstellar Transport keeping car-less pilots bouncing between stations in Adder shuttles",
+    "Frontline Solutions mercenaries dropping into planetary conflict zones aboard Vulture dropships",
+    "Vista Genomics paying astronomical fortunes for tiny glowing flora samples on uncharted moons",
+    "Pioneer Supplies dominating personal suit and weapon markets across every civilized starport concourse",
+    "The iconic Cobra Mk III's reputation since the 3100s as the galaxy's unbeatable jack-of-all-trades",
+    "The Python's legendary medium-pad cargo dominance and decades of outpost smuggling stories",
+    "DeLacy's towering Anaconda — a massive vessel with a hull profile so iconic it spawned fake-Anaconda pranks",
+    "Zorgon Peterson's Mandalay and modern SCO-optimized exploration hulls reshaping long-range travel",
+    "The Battle of Achenar and how the Empire carved its fierce independence from Federation expansion",
+    "Aisling Duval's Stop Slavery media campaign clashing quietly with traditional Imperial patronage houses",
+    "Federal Vice-Admiral culture and the corporate lobbying power woven through Mars High in Sol",
+    "Alliance Council of Admirals balancing fierce system autonomy against joint defense pacts",
+    "Deep-core void opal mining booms and the brief era when asteroid belts turned dusty pilots into billionaires",
+    "Robigo Mines passenger runs carrying secretive VIP criminals to Sirius Atmospherics on repeat",
+    "Rackham's Peak perched 5,000 light-years above the galactic plane — reachable only by Fleet Carrier ladder",
+    "Oevasy SG-Y d0 (Ishimura's Reach), the true farthest reachable star system past Beagle Point",
+    "Mitterand Hollow in Epsilon Indi — a moon whipping around its host planet so fast it looks impossible",
+    "Lave System politics, Lave Radio legend, and Old Worlds nostalgia stretching back centuries",
+    "The Federal Corvette's twin huge hardpoints and the rank grind required to earn a seat on its bridge",
+    "The Imperial Cutter's silky white curves, monstrous drift inertia, and unmatched cargo tonnage",
+    "Guardian Ram Tah's groundbreaking translation of ancient obelisk data logs revealing the Guardian civil war",
+    "AX (Anti-Xeno) Initiative pilots cold-orbiting Interceptor swarms with Gauss cannons and flak launchers",
+    "Deep-space megaship graveyards like the Adamastor and the ghostly audio logs of Project Seraph",
+    "Aegis's rocky history trying to unite Federation, Empire, and Alliance research against the Thargoids",
+    "The Starship One disappearance and President Jasmina Halsey's baffling claims of visions in witchspace",
+    "CQC Championship arenas where pilots fly stripped-down fighters through dizzying orbital stations for fame",
+    "Universal Cartographics quietly cataloging billions of stars while never explaining who pays for ice balls",
+    "The Pilots Federation permit-locked regions rumored to hide future secrets far beyond ordinary beacons"
   ],
   "chitchat_realworld_trivia_topics": [
     "Apollo 11 lunar landing and Margaret Hamilton's Apollo Guidance Computer priority-scheduling software saving the 1202 alarm",
@@ -689,7 +736,46 @@
     "Cecilia Payne-Gaposchkin proving stars are composed overwhelmingly of hydrogen and helium",
     "Subrahmanyan Chandrasekhar calculating the 1.4-solar-mass limit separating white dwarfs from supernova collapse",
     "Yuri Gagarin's Vostok 1 single-orbit flight ushering humanity into crewed spaceflight",
-    "The Cassini-Huygens mission revealing methane seas on Saturn's moon Titan"
+    "The Cassini-Huygens mission revealing methane seas on Saturn's moon Titan",
+    "Rosetta and the Philae lander making history by touching down on Comet 67P after a ten-year chase",
+    "New Horizons snapping the heart-shaped nitrogen ice plain Tombaugh Regio on Pluto in 2015",
+    "Parker Solar Probe flying closer to the Sun than any spacecraft in history behind a carbon-composite heat shield",
+    "Ingenuity, the tiny solar-powered helicopter that pulled off 72 flights in Mars's razor-thin atmosphere",
+    "Apollo 13's improvised CO2 scrubber adapter built from duct tape, cardboard, and flight-plan covers",
+    "The Event Horizon Telescope linking dishes across Earth to capture the first image of M87*'s black hole shadow",
+    "LIGO detecting the faint gravitational ripple of two colliding black holes over a billion light-years away",
+    "OSIRIS-REx grabbing a sample of asteroid Bennu and returning it safely to Earth by parachute",
+    "NASA's DART mission deliberately slamming into asteroid Dimorphos to nudge its orbit in a planetary defense test",
+    "Juno braving brutal radiation belts to map Jupiter's towering ammonia storms and deep interior",
+    "The first confirmed exoplanets discovered orbiting a dead pulsar (PSR B1257+12) in 1992",
+    "Magnetars packing magnetic fields trillions of times stronger than Earth's — enough to distort atomic structure",
+    "Rogue planets wandering completely untethered between stars without ever seeing a sunrise",
+    "Tidally locked worlds where one hemisphere bakes in endless noon while the other freezes in eternal night",
+    "The five Lagrange points where gravity and orbital motion balance out to create parking spots in space",
+    "The Kuiper Belt and Oort Cloud forming vast icy shells of primordial debris encircling the Solar System",
+    "The Cosmic Microwave Background — the faint afterglow of the universe cooling just 380,000 years after the Big Bang",
+    "Stephen Hawking's theoretical prediction that black holes slowly leak thermal radiation and evaporate over eons",
+    "The Wow! Signal picked up by Ohio State's Big Ear radio telescope in 1977 and never heard again",
+    "Europa and Enceladus hiding vast salty subsurface oceans beneath cracked kilometers-thick ice shells",
+    "Io being the most volcanically active body in the Solar System, flexed endlessly by Jupiter's tidal grip",
+    "Venus spinning backwards so slowly that its day is longer than its entire year around the Sun",
+    "Olympus Mons on Mars towering nearly three times higher than Mount Everest as a shield volcano",
+    "Neutron stars squeezing more mass than our Sun into a spinning sphere barely twenty kilometers wide",
+    "The Chandrasekhar vs Eddington debate over whether stars could really collapse into ultra-dense remnants",
+    "Valentina Tereshkova becoming the first woman in space aboard Vostok 6 in 1963",
+    "Alexei Leonov performing the first spacewalk and having to bleed air from his puffy suit just to fit back inside",
+    "Sally Ride and Mae Jemison breaking barriers aboard the Space Shuttle program",
+    "The Apollo 8 'Earthrise' photograph taken by William Anders from lunar orbit on Christmas Eve 1968",
+    "Skylab and Mir proving humans could live, adapt, and repair complex stations across months in microgravity",
+    "The International Space Station orbiting Earth every 90 minutes so astronauts catch sixteen sunrises every day",
+    "Hayabusa and Hayabusa2 returning pristine asteroid dust from Itokawa and Ryugu across billions of kilometers",
+    "Chandrayaan-3 landing gently near the Moon's south pole where permanently shadowed craters trap water ice",
+    "Suborbital sounding rockets paving the way for modern orbital guidance and telemetry engineering",
+    "The Kardashev scale classifying civilizations by whether they harness a planet, a star, or an entire galaxy",
+    "The Drake Equation framing the probabilities of alien life and sparking decades of SETI radio listening",
+    "Tycho Brahe recording astonishingly accurate naked-eye planetary tables before telescopes existed",
+    "Vera Rubin measuring flat galaxy rotation curves and uncovering the strongest early evidence for dark matter",
+    "Edmond Halley recognizing that comets appearing 76 years apart were actually the same icy traveler returning"
   ],
   "chitchat_joke_topics": [
     "giving completely unconvincing excuses to system security during a cargo scan",
@@ -697,15 +783,187 @@
     "the legendary 'free Anaconda waiting at Hutton Orbital' rookie prank",
     "Lakon's cockpit design philosophy of '90% glass canopy, 10% hopes and prayers'",
     "having to call the Fuel Rats because someone forgot KGBFOAM until the tank hit fumes",
-    "NPC pirates demanding a devastating ransom of 1 ton of biowaste or limpets",
+    "overconfident pirates demanding a devastating ransom of 1 ton of biowaste or limpets",
     "Beluga cruise liners broadcasting 'this liner is in the top 1% of all liners' while wedged sideways in the mail slot",
     "Gutamaya pilots polishing chrome hull plating while Core Dynamics pilots just bolt on more steel bricks",
     "quirky cockpit coffee makers, rattling cargo hatch actuators, or over-caffeinated flight controllers",
     "hoarding 400 units of obscure engineering materials 'just in case' and never using half of them",
     "confusing high-G planetary braking with accidental lithobraking",
-    "hired crew members taking a massive cut of every trade run while sitting comfortably in the crew lounge"
+    "hired crew members taking a massive cut of every trade run while sitting comfortably in the crew lounge",
+    "forgetting to buy limpets before flying 200 light-years out to a pristine asteroid ring",
+    "collector limpets heroically slamming straight into spinning asteroids like tiny suicidal moths",
+    "hitting boost instead of landing gear inside a station and discovering the rear wall at 400 m/s",
+    "Supercruise Overcharge drives shaking the ship like a washing machine full of wrenches while boiling the tea",
+    "the Loop of Shame after overshooting a station at full throttle while checking a cup of coffee",
+    "an Imperial Cutter drifting sideways for two kilometers just trying to line up with a docking pad",
+    "local pirates scanning an empty cargo hold and sighing 'next time you won't be so lucky'",
+    "a tiny Sidewinder picking a fight with a fully engineered Corvette over two tons of grain",
+    "getting slapped with a 100-credit loitering warning followed immediately by station lasers charging up",
+    "waiting ten minutes for a tiny orbital outpost to turn around because you approached from the wrong side",
+    "Fleet Carrier weekly upkeep bills showing up like a landlord knocking in the middle of deep space",
+    "engineers demanding fifty rare antique cigars before they'll even look at your thruster bolts",
+    "spending three hours supercruising toward a gorgeous ringed world only to find a dull snowball behind it",
+    "the ship's computer cheerfully saying 'Temperature critical' right after you already smelled toasted wiring",
+    "Type-9 Heavy pilots scheduling turns three business days in advance",
+    "flying an Asp Explorer purely so every single screenshot can have 'Asp in front of things'",
+    "accidentally opening the cargo scoop in combat and wondering why your ship suddenly drives like a tractor",
+    "white-dwarf exclusion zones turning a shortcut jump into an unscheduled tanning salon",
+    "mining lasers chewing quietly while a pirate politely waits for you to fill the refinery first",
+    "passenger VIPs demanding three tons of luxury appliances mid-trip to tolerate a twenty-minute flight",
+    "the eternal cockpit debate over whether the mug on the dashboard is actually bolted down or blessed by physics",
+    "landing gear bouncing politely off a low-G pad three times before the magnets decide to cooperate",
+    "running Silent Running so long you forget to pop a heat sink and start roasting marshmallows on the console",
+    "the station traffic controller wishing you a pleasant visit in the exact tone of someone who hates Mondays",
+    "selling 400 tons of mined platinum only to spend it all immediately on one questionable shield booster",
+    "dropping out of witchspace straight between twin close stars and instantly becoming a microwave burrito",
+    "refueling at a brown dwarf by sheer wishful thinking before sheepishly checking the galaxy map filter",
+    "a Krait Mk II coffee maker surviving plasma volleys better than the hull plating does",
+    "auto-launch politely queueing behind a freighter that refuses to move out of the exit lane",
+    "trying to pronounce procedural sector names like 'Outotz' or 'Byoomi' over serious radio traffic",
+    "carrying one accidental stolen data canister and suddenly becoming Public Enemy Number One",
+    "the satisfaction of selling exploration data from forty untouched worlds for slightly less than one bounty kill",
+    "checking 'just one more signal source' at 2 AM and somehow ending up in a full wing ambush"
   ],
-  "profile_toggles": [],
+  "chitchat_pop_culture_topics": [
+    "The Expanse (Rocinante, Belter slang, Epstein drives, hard-burn physics)",
+    "Dune (spice melange, Arrakis desert survival, stillsuits, Guild Navigators)",
+    "Alien (Nostromo blue-collar trucker vibes, motion trackers, 'in space no one can hear you scream')",
+    "Star Trek (bridge banter, Scotty's miracle-worker repair estimates, redshirt survival odds, replicator tea)",
+    "Battlestar Galactica (FTL jumps, gritty carrier ops, 'so say we all', viper scrambles)",
+    "The Hitchhiker's Guide to the Galaxy (always knowing where your towel is, 'Don't Panic', improbable drives)",
+    "Cowboy Bebop (broke bounty hunters, Bebop drifting, jazz on the bridge, chasing tiny payouts)",
+    "Mass Effect (Normandy bridge chatter, calibrating guns, Citadel bureaucracy, exploring uncharted planets)",
+    "Blade Runner (neon rain-soaked megacity mood, rogue synthetics, noir detective cynicism)",
+    "Red Dwarf (slacker crew banter, sarcastic ship computers, running out of curry in deep space)",
+    "Babylon 5 (diplomatic station drama, shadowy alliances, gritty rotating station politics)",
+    "Galaxy Quest ('never give up, never surrender', suspiciously literal engineering, alien fans)",
+    "The Martian ('science the heck out of it', duct-taping habitats, lonely potato farming)",
+    "Interstellar (time dilation anxiety, docking to dramatic organ music, gravity-assist gambles)",
+    "Stargate SG-1 (deadpan team banter, questionable gate addresses, improvised tactical escapes)",
+    "Farscape (mismatched runaway crew, sarcastic living ships, weird cosmic detours)",
+    "Event Horizon (creepy derelict ships and immediately noping out of weird witchspace signals)",
+    "Firefly (scrappy outer-rim smuggling crew, keeping the boat flying with patchwork parts)",
+    "Ender's Game ('the enemy's gate is down', zero-G tactical geometry)",
+    "Foundation (long-horizon galactic empires rising and falling on statistical predictions)",
+    "Halo (drop-pod bravado, dry AI sidekick humor, oversized orbital rings)",
+    "2001: A Space Odyssey (calm polite ship AI vibes and refusing to open the pod bay doors)",
+    "Arrival (decoding alien communication without jumping straight to shooting)",
+    "Solaris (haunting psychological stillness of staring too long at an alien ocean world)",
+    "Futurama (Planet Express delivery disasters, 'good news everyone', expendable crew contracts)",
+    "Spaceballs (Ludicrous Speed, absurd radar jamming, questionable merchandise)",
+    "Guardians of the Galaxy (mixtape energy, ragtag misfits arguing mid-firefight)",
+    "Star Wars (scruffy smuggling pride, cantina rumors, trash-compactor odds — skip the Kessel Run cliché)",
+    "Doctor Who (bigger-on-the-inside optimism, sonic-screwdriver fixes, weird temporal anomalies)",
+    "Moon (solitary lunar mining monotony and talking to a dry-humored helper bot)",
+    "Sunshine (staring way too close at a blinding star while checking heat shields)",
+    "Contact (awe of hearing a genuine deep-space transmission for the first time)",
+    "Dead Space (dark derelict corridors, eerie flickering lights, checking every vent twice)",
+    "Portal (passive-aggressive AI safety warnings and suspicious cake promises)",
+    "Homeworld (haunting lone-ship-in-the-vast-black orchestral mood and mothership pride)",
+    "Wing Commander (classic carrier-deck fighter banter and risky patrol vectors)",
+    "Freelancer (open-sector trade lane chatter, shady bar rumors, freelancing for the next upgrade)",
+    "Outer Wilds (cozy campfire curiosity, roasting marshmallows while exploring weird moons)",
+    "Subnautica (thalassophobia-style awe at uncharted alien ecosystems and scanner pings)",
+    "The Fifth Element (chaotic space-taxi flying, eccentric station fashion, 'multipass' energy)",
+    "Starship Troopers (overly enthusiastic propaganda announcements and questionable brass briefings)",
+    "District 9 (gritty industrial bureaucracy colliding with mysterious alien tech)",
+    "Treasure Planet (classic solar-sail romance and hunting legendary lost ports)",
+    "Titan A.E. (salvage-yard grit and chasing fresh starts across shattered frontier systems)",
+    "Pitch Black / Riddick (deserted alien rocks and worrying about what comes out when the sun drops)",
+    "Forbidden Planet (retro sci-fi awe at ancient vanished civilizations leaving automated machinery behind)",
+    "The Orville (relatable workplace bickering disguised as heroic starship command)",
+    "Project Hail Mary (enthusiastic alien science troubleshooting, jazz hands, orbital math on the fly)",
+    "Three-Body Problem (cosmic paranoia of the dark forest and broadcasting your coordinates carelessly)",
+    "Titanfall (trusting your mech/gear loadout and witty drop-in banter)"
+  ],
+  "chitchat_context_decks": {
+    "on_foot": {
+      "banter": [
+        "playfully teasing that the coffee on the bridge is getting cold while the crew waits aboard the ship",
+        "letting the Commander know the ship's ramp is staying warm and thrusters are idling in case they need a quick dust-off",
+        "keeping an eye on local settlement or port radio traffic from the ship's sensor suite while the Commander walks around",
+        "joking about holding down the fort on the ship deck and promising not to reorganize the Commander's dashboard mug",
+        "checking in on suit battery and environmental comfort over the encrypted link from the cozy bridge",
+        "asking if the Commander is bringing back decent snacks or real coffee from the station concourse bar",
+        "commenting on how quiet the ship sounds when the Commander steps out onto the surface or concourse",
+        "watching the local star creep across the horizon from the ship's canopy while waiting on the ground mission",
+        "observing station concourse regulars, Apex shuttle pilots, or Pioneer Supplies shoppers through hearsay",
+        "monitoring Vista Genomics field work vibes — hoping the next biological patch actually pays out big",
+        "teasing about sneaky settlement recon, roof-hopping, and keeping a clean line back to the parked ship",
+        "joking about how Frontline Solutions dropships always arrive looking like somebody slammed the brakes at Mach 2",
+        "reminding the Commander over secure comms that the ship's medbay and kettle are both warmed up",
+        "wondering whether the local bar serves anything safer than diluted engine coolant with a lime twist",
+        "noting the eerie contrast between roaring starship engines and total stillness when boots hit dirt",
+        "offering moral support while hunting elusive data ports, schematics, or rare recipes at ground terminals",
+        "admiring the Commander's patience pacing back and forth hunting a third distant sample scan on foot",
+        "joking that the crew is taking bets on whether the Commander returns peacefully or running at full sprint",
+        "mentioning the hum of ship life-support while keeping one hand near the recall and launch switches",
+        "complimenting the crisp encrypted suit-link audio compared to crackly local public channels",
+        "noting how tiny the ship must look from ground level — or how giant it towers over the settlement dirt",
+        "checking in casually on the weather, dust, or thin-atmosphere silence outside the suit helmet"
+      ],
+      "jokes": [
+        "pausing mid-infiltration to admire a settlement's spotless hydroponic ferns while security patrols right past the window",
+        "crouching expertly in stealth mode while forgetting the suit flashlight is shining like a lighthouse",
+        "burning through a full suit energy cell just trying to remember which terminal turns off the alarms",
+        "settlement security escalating a 100-credit jaywalking scan straight to plasma rifle diplomacy",
+        "Apex Interstellar taxis insisting on taking the scenic orbital tour for a five-second surface hop",
+        "Vista Genomics paying ten million credits for glowing alien space moss and refusing to take a clear photo",
+        "trying to look casual and inconspicuous at the station bar while wearing a heavy Dominator combat suit",
+        "spending five minutes hunting for the settlement power switch while standing directly under a glowing sign pointing to it",
+        "running up four flights of settlement stairs only to realize the data port is in the basement",
+        "finding a shiny encrypted schematic right as a passing guard remembers they have eyes",
+        "accidentally waving an emote wheel gesture at a heavily armed patrol right before a tense scan",
+        "the Pioneer Supplies clerk trying to upsell an upgraded flashlight to someone who fights alien warships",
+        "sprinting back to the ship ramp with one bar of oxygen left like it's the final lap of an Olympic relay",
+        "walking into a sleek station concourse after six months in deep space and immediately forgetting how chairs work",
+        "keeping a straight face while downloading classified research right behind the scientist reading their tablet"
+      ]
+    },
+    "srv": {
+      "banter": [
+        "watching the little SRV blip bounce wildly across the crater rim on the ship's surface radar",
+        "reassuring the Commander the crew is parked safely upstairs (or in high orbit) ready to swoop down on recall",
+        "commenting on the weird rhythmic crunch and ping patterns of the wave scanner out in uncharted dirt",
+        "teasing that driving a single-seat rover alone must be wonderfully peaceful without backseat pilots yelling",
+        "checking in on SRV hull bounces, fuel trickle, and bumpy terrain from the comfort of the bridge chairs",
+        "contrasting the Nimble Scarab with the heavy Scorpion's grip when tackling steep canyon ridges",
+        "admiring the alien sky, low-hanging ringed giants, or sweeping dust trails kicking up behind the wheels",
+        "keeping the ship's cargo hatch warm and coffee hot for whenever the rover wraps up prospecting",
+        "monitoring Guardian ruin perimeter shadows or eerie ancient hums from the ship over encrypted comms",
+        "joking about how smooth the terrain looked from orbit compared to the boulder field under the tires",
+        "reminding the Commander to save a bit of boost juice for catching air smoothly on low-G drops",
+        "noting how easy it is to lose track of time chasing one more metallic meteorite blip across a valley",
+        "checking if the suspension survived that last heroic jump off a ridge",
+        "teasing that the crew is rating every crater jump from 1 to 10 on the bridge scorecard",
+        "watching the rover headlight cut through total pitch-black shadow on the far side of the moon"
+      ],
+      "jokes": [
+        "tapping a pebble on a 0.05G ice moon and instantly performing three accidental helicopter spins",
+        "launching the Scarab cleanly into unplanned sub-orbit off a tiny crater lip and calling it 'survey altitude'",
+        "getting mild seasickness trying to drive straight while aiming the SRV turret backwards at a rock",
+        "recalling the ship only for the autopilot to politely park two kilometers away on top of a vertical cliff",
+        "shoving two full tons of space cargo into the back of a buggy barely bigger than a golf cart",
+        "insisting the SRV wheel traction was engineered specifically out of melted butter",
+        "chasing a crystal shard across half a planet only for the rock to roll faster downhill than the rover",
+        "landing upside down in a canyon ditch and staring calmly at the sky waiting for the flip thrusters",
+        "parking the rover neatly under the ship bay only to miss the glowing blue boarding ring by three inches",
+        "driving a Scorpion tank purely for the peace of mind of never spinning out on a stray gravel patch again",
+        "blaming the bouncy low-G suspension every time the cockpit camera rattles like a paint mixer",
+        "honking the metaphorical horn at a lone geological vent after driving forty minutes to scan it"
+      ]
+    }
+  },
+  "profile_toggles": [
+    {
+      "key": "secure_comms_remote_filter",
+      "label": "Secure Comms Audio Filter (On-Foot & SRV)",
+      "icon": "🎧",
+      "section": "voice",
+      "tooltip": "Applies an encrypted ship-to-suit/SRV comms audio filter to crew banter and PTT replies whenever you are on foot or driving an SRV.",
+      "default": true
+    }
+  ],
   "trigger_events": [
     {
       "category": "Navigation & Travel",
@@ -922,6 +1180,12 @@
       "event": "ScanOrganic",
       "label": "Exobiology Sample Scanned (ScanOrganic)",
       "description": "Fires when scanning biological samples on foot."
+    },
+    {
+      "category": "Exploration & Exobiology",
+      "event": "UndiscoveredSystemDetected",
+      "label": "Entered Undiscovered System (UndiscoveredSystemDetected)",
+      "description": "Fires upon entering a star system whose primary arrival star has never been discovered by another Commander."
     },
     {
       "category": "Mining & Cargo",
@@ -1337,6 +1601,20 @@
       "delay_ms": 150,
       "cooldown_sec": 15,
       "enabled": false
+    },
+    {
+      "id": "auto_undiscovered_system_callout",
+      "name": "First Discovery: Undiscovered System Callout",
+      "event": "UndiscoveredSystemDetected",
+      "event_label": "Entered Undiscovered System (UndiscoveredSystemDetected)",
+      "condition": "",
+      "action_type": "speak",
+      "action_label": "Announce Uncharted System First Discovery",
+      "description": "Delivers an in-character crew callout when you jump into an uncharted star system that has never been discovered by another Commander.",
+      "speak_text": "First discovery! {star_system} is completely uncharted — no Commander has ever logged this system before!",
+      "delay_ms": 0,
+      "cooldown_sec": 15,
+      "enabled": false
     }
   ],
   "input_mode": "autonomous",
@@ -1352,6 +1630,8 @@
         "galaxy map open",
         "GalaxyMapOpen"
       ],
+      "map_open_telemetry_field": "gui_focus",
+      "map_open_telemetry_value": 6,
       "map_key": "m",
       "open_wait_sec": 1.4,
       "pre_input_steps": [
@@ -1375,7 +1655,7 @@
       "search_box_visual_hint": "Galaxy Map search text box labeled 'Search' near the top of the screen",
       "input_method": "clipboard_paste",
       "submit_key": "",
-      "select_result_wait_sec": 0.45,
+      "select_result_wait_sec": 0.75,
       "post_input_keys": [
         {
           "bind_actions": [
@@ -1391,7 +1671,7 @@
             "UI_Select"
           ],
           "hold_ms": 100,
-          "delay_ms": 1100
+          "delay_ms": 2400
         },
         {
           "bind_actions": [
@@ -1399,7 +1679,7 @@
             "CamYawLeft"
           ],
           "hold_ms": 250,
-          "delay_ms": 300
+          "delay_ms": 450
         }
       ],
       "plot_visual_hint": "Route Plotter / Plot Route button icon on the right-hand system info sidebar",
@@ -1413,7 +1693,114 @@
       "plot_hold_sec": 1.25,
       "close_map_on_verified": true,
       "verify_telemetry_field": "route_destination",
-      "verify_timeout_sec": 3.0
+      "verify_timeout_sec": 3.0,
+      "target_post_input_keys": [
+        {
+          "bind_actions": [
+            "ui panel down",
+            "UI_Down"
+          ],
+          "hold_ms": 100,
+          "delay_ms": 250
+        },
+        {
+          "bind_actions": [
+            "ui panel select",
+            "UI_Select"
+          ],
+          "hold_ms": 100,
+          "delay_ms": 750
+        },
+        {
+          "bind_actions": [
+            "galaxy cam yaw left",
+            "CamYawLeft"
+          ],
+          "hold_ms": 250,
+          "delay_ms": 200
+        },
+        {
+          "bind_actions": [
+            "ui panel right",
+            "UI_Right"
+          ],
+          "hold_ms": 80,
+          "delay_ms": 180
+        },
+        {
+          "bind_actions": [
+            "ui panel down",
+            "UI_Down"
+          ],
+          "hold_ms": 80,
+          "delay_ms": 160
+        },
+        {
+          "bind_actions": [
+            "ui panel down",
+            "UI_Down"
+          ],
+          "hold_ms": 80,
+          "delay_ms": 160
+        },
+        {
+          "bind_actions": [
+            "ui panel down",
+            "UI_Down"
+          ],
+          "hold_ms": 80,
+          "delay_ms": 160
+        },
+        {
+          "bind_actions": [
+            "ui panel down",
+            "UI_Down"
+          ],
+          "hold_ms": 80,
+          "delay_ms": 160
+        },
+        {
+          "bind_actions": [
+            "ui panel down",
+            "UI_Down"
+          ],
+          "hold_ms": 80,
+          "delay_ms": 160
+        },
+        {
+          "bind_actions": [
+            "ui panel down",
+            "UI_Down"
+          ],
+          "hold_ms": 80,
+          "delay_ms": 160
+        },
+        {
+          "bind_actions": [
+            "ui panel down",
+            "UI_Down"
+          ],
+          "hold_ms": 80,
+          "delay_ms": 160
+        },
+        {
+          "bind_actions": [
+            "ui panel down",
+            "UI_Down"
+          ],
+          "hold_ms": 80,
+          "delay_ms": 160
+        }
+      ],
+      "target_visual_hint": "Right-hand vertical sidebar 'Set Target' map-pin icon located directly below the yellow Route Plotter zigzag icon and above the bookmark ribbon icon",
+      "prefer_target_key_first": true,
+      "target_bind_actions": [
+        "ui panel select",
+        "UI_Select"
+      ],
+      "target_hold_sec": 0.12,
+      "target_verify_telemetry_field": "destination_name",
+      "target_verify_timeout_sec": 2.5
     },
     "bookmarks": {
       "default_category": "favorites",
@@ -3190,7 +3577,7 @@
           "max_attempts": 1,
           "no_retry_on_failure": true,
           "abort_if_not_found": true,
-          "failure_callout": "Docking request failed, Commander — check range and request manually.",
+          "failure_callout": "Docking request failed, Commander — check range and ask me again when ready.",
           "deny_callout": "Docking denied, Commander.",
           "verify_on_events": [
             "DockingGranted",
@@ -3701,7 +4088,8 @@
       "NavRoute.json",
       "Cargo.json",
       "Market.json",
-      "ModulesInfo.json"
+      "ModulesInfo.json",
+      "Backpack.json"
     ],
     "location_fields": {
       "system": "star_system",
@@ -3714,6 +4102,13 @@
       "body": "Unknown",
       "station": null,
       "station_type": null,
+      "station_faction": null,
+      "station_allegiance": null,
+      "station_government": null,
+      "station_wanted": false,
+      "station_active_fine": false,
+      "commander_name": null,
+      "notoriety": 0,
       "docked": false,
       "supercruise": false,
       "ship_type": "Unknown",
@@ -3737,9 +4132,15 @@
       "next_star_system": null,
       "next_star_class": "",
       "next_star_scoopable": null,
+      "fsd_supercharged": false,
+      "supercharge_boost_value": null,
       "cargo_count": 0,
       "cargo_capacity": null,
       "cargo_items": [],
+      "backpack_consumables": [],
+      "backpack_items": [],
+      "backpack_components": [],
+      "backpack_data": [],
       "max_jump_range": null,
       "current_jump_range": null,
       "laden_jump_range": null,
@@ -3859,6 +4260,13 @@
             "item_field": "Item",
             "contains_any": [
               "fuelscoop"
+            ]
+          },
+          "has_mkii_fsd": {
+            "path": "Modules",
+            "item_field": "Item",
+            "contains_any": [
+              "overchargebooster_mkii"
             ]
           },
           "has_fighter_bay": {
@@ -3992,6 +4400,59 @@
         }
       },
       {
+        "file": "Backpack.json",
+        "fields": {
+          "backpack_consumables": {
+            "list_map": "Consumables",
+            "limit": 15,
+            "title_case_fallback": true,
+            "fields": {
+              "name": [
+                "Name_Localised",
+                "Name"
+              ],
+              "count": "Count"
+            }
+          },
+          "backpack_items": {
+            "list_map": "Items",
+            "limit": 30,
+            "title_case_fallback": true,
+            "fields": {
+              "name": [
+                "Name_Localised",
+                "Name"
+              ],
+              "count": "Count"
+            }
+          },
+          "backpack_components": {
+            "list_map": "Components",
+            "limit": 30,
+            "title_case_fallback": true,
+            "fields": {
+              "name": [
+                "Name_Localised",
+                "Name"
+              ],
+              "count": "Count"
+            }
+          },
+          "backpack_data": {
+            "list_map": "Data",
+            "limit": 30,
+            "title_case_fallback": true,
+            "fields": {
+              "name": [
+                "Name_Localised",
+                "Name"
+              ],
+              "count": "Count"
+            }
+          }
+        }
+      },
+      {
         "file": "Market.json",
         "project_market_matcher": {
           "station_field": "StationName",
@@ -4021,6 +4482,25 @@
       },
       {
         "events": [
+          "Commander"
+        ],
+        "set_state": {
+          "commander_name": "Name"
+        }
+      },
+      {
+        "events": [
+          "Statistics"
+        ],
+        "set_state": {
+          "notoriety": {
+            "path": "Crime.Notoriety",
+            "default": 0
+          }
+        }
+      },
+      {
+        "events": [
           "LoadGame"
         ],
         "set_state": {
@@ -4028,6 +4508,7 @@
           "gamebuild": "build",
           "odyssey": "Odyssey",
           "horizons": "Horizons",
+          "commander_name": "Commander",
           "credits": "Credits",
           "ship_type": "Ship",
           "ship_name": "ShipName"
@@ -4257,6 +4738,35 @@
             "default": null,
             "allow_none": true
           },
+          "station_faction": {
+            "path": [
+              "StationFaction.Name",
+              "StationFaction"
+            ],
+            "default": null,
+            "allow_none": true
+          },
+          "station_allegiance": {
+            "path": "StationAllegiance",
+            "default": null,
+            "allow_none": true
+          },
+          "station_government": {
+            "path": [
+              "StationGovernment_Localised",
+              "StationGovernment"
+            ],
+            "default": null,
+            "allow_none": true
+          },
+          "station_wanted": {
+            "path": "Wanted",
+            "default": false
+          },
+          "station_active_fine": {
+            "path": "ActiveFine",
+            "default": false
+          },
           "star_system": "StarSystem"
         }
       },
@@ -4265,11 +4775,16 @@
           "Undocked"
         ],
         "constants": {
-          "docked": false
+          "docked": false,
+          "station_wanted": false,
+          "station_active_fine": false
         },
         "clear_state": [
           "station",
-          "station_type"
+          "station_type",
+          "station_faction",
+          "station_allegiance",
+          "station_government"
         ]
       },
       {
@@ -4360,10 +4875,102 @@
                   "m"
                 ],
                 "value": "Scoopable (KGBFOAM)"
+              },
+              {
+                "in": [
+                  "n"
+                ],
+                "value": "Neutron Star — NOT scoopable, FSD supercharge available"
+              },
+              {
+                "in": [
+                  "d",
+                  "da",
+                  "dab",
+                  "dao",
+                  "daz",
+                  "dav",
+                  "db",
+                  "dbz",
+                  "dbv",
+                  "do",
+                  "dov",
+                  "dq",
+                  "dc",
+                  "dcv",
+                  "dx"
+                ],
+                "value": "White Dwarf — NOT scoopable, hazardous jet cone"
+              },
+              {
+                "in": [
+                  "h",
+                  "supermassiveblackhole"
+                ],
+                "value": "Black Hole — NOT scoopable"
+              },
+              {
+                "in": [
+                  "c",
+                  "cn",
+                  "cj",
+                  "ch",
+                  "chd",
+                  "s",
+                  "ms"
+                ],
+                "value": "Carbon Star — NOT scoopable"
+              },
+              {
+                "in": [
+                  "l",
+                  "t",
+                  "y"
+                ],
+                "value": "Brown Dwarf — NOT scoopable"
+              },
+              {
+                "in": [
+                  "tts",
+                  "aebe"
+                ],
+                "value": "Protostar — NOT scoopable"
+              },
+              {
+                "in": [
+                  "w",
+                  "wn",
+                  "wnc",
+                  "wc",
+                  "wo"
+                ],
+                "value": "Wolf-Rayet Star — NOT scoopable"
               }
             ]
           }
         ]
+      },
+      {
+        "events": [
+          "JetConeBoost"
+        ],
+        "constants": {
+          "fsd_supercharged": true
+        },
+        "set_state": {
+          "supercharge_boost_value": {
+            "path": "BoostValue",
+            "default": 4.0
+          }
+        }
+      },
+      {
+        "events": [
+          "FSDJump"
+        ],
+        "constants": {
+          "fsd_supercharged": false
+        }
       },
       {
         "events": [
@@ -4802,6 +5409,7 @@
       "capability_labels": {
         "has_shield_generator": "Shield Generator",
         "has_fuel_scoop": "Fuel Scoop",
+        "has_mkii_fsd": "FSD Mk II Overcharge (6x / +500% Neutron Boost)",
         "has_fighter_bay": "Fighter Bay (SLF)",
         "has_srv_bay": "SRV Hangar",
         "has_supercruise_assist": "Supercruise Assist",
@@ -4819,7 +5427,7 @@
         "has_collector_limpets": "Collector Limpets",
         "has_weapons": "Weapons"
       },
-      "telemetry_notes": "Hull % updates in 20% steps (80/60/40/20%); 100% means 81-100%, so trust the Commander if they report a minor hull scrape."
+      "telemetry_notes": "Hull % updates in 20% steps (80/60/40/20%); 100% means 81-100%, so trust the Commander if they report a minor hull scrape. FSD neutron boost multiplier: ships equipped with an FSD Mk II Overcharge (overchargebooster_mkii, such as the Caspian Explorer) get a 6x (6-fold / +500%) neutron jump boost; standard FSDs get 4x (4-fold / +300%). Never cite 4x/4-fold when the ship has an Mk II Overcharge FSD or Caspian Explorer."
     },
     "flag_events": [
       {
@@ -5041,8 +5649,14 @@
     "cmdr": ["career", "Career"],
     "history": ["career", "Career"],
     "stats": ["career", "Career"],
-    "missions": ["career", "Career"],
-    "massacre": ["career", "Career"],
+    "missions": ["missions", "Missions"],
+    "mission": ["missions", "Missions"],
+    "contracts": ["missions", "Missions"],
+    "massacre": ["missions", "Missions"],
+    "community goal": ["missions", "Missions"],
+    "community goals": ["missions", "Missions"],
+    "cg": ["missions", "Missions"],
+    "cgs": ["missions", "Missions"],
     "reputation": ["career", "Career"],
     "ranks": ["career", "Career"],
     "codex": ["career", "Career"],

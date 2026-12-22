@@ -1,4 +1,4 @@
-"""Unit tests for scripts/validate_modules.py."""
+"""Unit tests for scripts/validate_modules.py, scripts/build_index.py, and scripts/sign_extension.py."""
 
 from __future__ import annotations
 
@@ -21,6 +21,8 @@ SCRIPTS_DIR = REPO_ROOT / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+import build_index  # noqa: E402
+import sign_extension  # noqa: E402
 import validate_modules  # noqa: E402
 
 
@@ -59,16 +61,29 @@ COMPANION_HTML_FIXTURE = """<!DOCTYPE html>
 </html>
 """
 
+HUD_HTML_FIXTURE = """<!DOCTYPE html>
+<html>
+<body>
+  <div id="pane-route"></div>
+</body>
+</html>
+"""
 
-def make_base_manifest(module_id: str = "sample_game") -> dict[str, Any]:
+
+def make_base_manifest(
+    module_id: str = "sample_game",
+    *,
+    author: str = "CommunityDev",
+    executables: list[str] | None = None,
+) -> dict[str, Any]:
     return {
         "schema_version": 1,
         "module_id": module_id,
         "display_name": "Sample Game",
         "version": "1.0.0",
-        "author": "Test",
+        "author": author,
         "description": "Test module manifest.",
-        "executables": ["SampleGame.exe"],
+        "executables": executables if executables is not None else ["SampleGame.exe"],
         "default_vr_presets": {
             "Combat": {"name": "Combat"},
             "Docked": {"name": "Docked"},
@@ -138,14 +153,22 @@ def make_base_manifest(module_id: str = "sample_game") -> dict[str, Any]:
     }
 
 
-def sign_dir(module_dir: Path, private_key: Ed25519PrivateKey) -> None:
+def sign_dir(
+    module_dir: Path,
+    private_key: Ed25519PrivateKey,
+    *,
+    module_id: str | None = None,
+) -> None:
     files_map: dict[str, str] = {}
     for py_path in sorted(module_dir.rglob("*.py")):
         rel = py_path.relative_to(module_dir).as_posix()
         files_map[rel] = hashlib.sha256(py_path.read_bytes()).hexdigest()
+    resolved_id = module_id or (
+        module_dir.parent.name if module_dir.parent.parent.name == "modules" else module_dir.name
+    )
     payload = {
         "schema_version": 1,
-        "module_id": module_dir.name,
+        "module_id": resolved_id,
         "algorithm": "ed25519",
         "files": dict(sorted(files_map.items())),
     }
@@ -175,15 +198,21 @@ class ValidateModulesTests(unittest.TestCase):
         self._orig_repo_root = validate_modules.REPO_ROOT
         self._orig_modules_dir = validate_modules.MODULES_DIR
         self._orig_pub_key = validate_modules.OFFICIAL_PUBLIC_KEY_B64
+        self._orig_build_repo_root = build_index.REPO_ROOT
+        self._orig_build_modules_dir = build_index.MODULES_DIR
 
         validate_modules.REPO_ROOT = self.repo_dir
         validate_modules.MODULES_DIR = self.modules_dir
         validate_modules.OFFICIAL_PUBLIC_KEY_B64 = self.public_key_b64
+        build_index.REPO_ROOT = self.repo_dir
+        build_index.MODULES_DIR = self.modules_dir
 
     def tearDown(self) -> None:
         validate_modules.REPO_ROOT = self._orig_repo_root
         validate_modules.MODULES_DIR = self._orig_modules_dir
         validate_modules.OFFICIAL_PUBLIC_KEY_B64 = self._orig_pub_key
+        build_index.REPO_ROOT = self._orig_build_repo_root
+        build_index.MODULES_DIR = self._orig_build_modules_dir
         self._tmp.cleanup()
 
     def _run_validator(self, argv: list[str] | None = None) -> tuple[int, str, str]:
@@ -196,38 +225,305 @@ class ValidateModulesTests(unittest.TestCase):
         self,
         parent_dir: Path,
         module_id: str = "sample_game",
+        author_id: str | None = "community_dev",
         manifest: dict[str, Any] | None = None,
         with_panels: bool = True,
+        with_hud: bool = False,
     ) -> Path:
-        mod_dir = parent_dir / module_id
+        mod_dir = parent_dir / module_id / author_id if author_id else parent_dir / module_id
         mod_dir.mkdir(parents=True, exist_ok=True)
-        data = manifest if manifest is not None else make_base_manifest(module_id)
+        default_author = "Soleneth" if author_id == "soleneth" else "CommunityDev"
+        data = (
+            manifest
+            if manifest is not None
+            else make_base_manifest(module_id, author=default_author)
+        )
         (mod_dir / "module.json").write_text(
             json.dumps(data, indent=2) + "\n", encoding="utf-8"
         )
         if with_panels:
             (mod_dir / "panel.html").write_text(PANEL_HTML_FIXTURE, encoding="utf-8")
             (mod_dir / "companion.html").write_text(COMPANION_HTML_FIXTURE, encoding="utf-8")
+        if with_hud:
+            (mod_dir / "hud.html").write_text(HUD_HTML_FIXTURE, encoding="utf-8")
         return mod_dir
 
     def test_clean_module_passes_repo_and_target_modes(self) -> None:
-        mod_dir = self._write_module(self.modules_dir)
+        self._write_module(self.modules_dir, author_id="community_dev")
         rc, out, err = self._run_validator([])
         self.assertEqual(rc, 0, msg=err)
         self.assertIn("0 error(s), 0 warning(s)", out)
 
         ext_dir = self.tmp_path / "external"
-        target_mod = self._write_module(ext_dir)
+        target_mod = self._write_module(ext_dir, author_id=None)
         rc_t, out_t, err_t = self._run_validator(["--target", str(target_mod)])
         self.assertEqual(rc_t, 0, msg=err_t)
         self.assertIn("0 error(s), 0 warning(s)", out_t)
 
-        # Signed extension in repo mode also passes cleanly.
-        (mod_dir / "extension.py").write_text("VALUE = 1\n", encoding="utf-8")
-        sign_dir(mod_dir, self.private_key)
+        # Signed extension inside official soleneth/ folder passes cleanly.
+        official_dir = self._write_module(self.modules_dir, author_id="soleneth")
+        (official_dir / "extension.py").write_text("VALUE = 1\n", encoding="utf-8")
+        sign_dir(official_dir, self.private_key, module_id="sample_game")
         rc_s, out_s, err_s = self._run_validator([])
         self.assertEqual(rc_s, 0, msg=err_s)
         self.assertIn("1 signed extension(s)", out_s)
+
+    def test_multiple_authors_same_game_pass_without_warning(self) -> None:
+        self._write_module(
+            self.modules_dir,
+            module_id="star_citizen",
+            author_id="soleneth",
+            manifest=make_base_manifest(
+                "star_citizen", author="Soleneth", executables=["StarCitizen.exe"]
+            ),
+        )
+        self._write_module(
+            self.modules_dir,
+            module_id="star_citizen",
+            author_id="joe",
+            manifest=make_base_manifest(
+                "star_citizen", author="Joe", executables=["StarCitizen.exe"]
+            ),
+        )
+        self._write_module(
+            self.modules_dir,
+            module_id="star_citizen",
+            author_id="sally",
+            manifest=make_base_manifest(
+                "star_citizen", author="Sally", executables=["StarCitizen.exe"]
+            ),
+        )
+        rc, out, err = self._run_validator(["--strict"])
+        self.assertEqual(rc, 0, msg=err)
+        self.assertIn("Validated 3 module(s)", out)
+        self.assertIn("0 error(s), 0 warning(s)", out)
+
+    def test_legacy_flat_layout_fails_in_repo_mode(self) -> None:
+        self._write_module(self.modules_dir, module_id="sample_game", author_id=None)
+        rc, _, err = self._run_validator([])
+        self.assertEqual(rc, 1)
+        self.assertIn("[ERROR]", err)
+        self.assertIn("loose files are not allowed directly inside modules/sample_game/", err)
+        self.assertIn("must contain at least one <author_id> subfolder", err)
+
+    def test_anti_spoofing_reserved_author_names_and_extensions(self) -> None:
+        # Reserved author folder names fail
+        for reserved in ("official", "soleneth_official", "retholtz"):
+            self._write_module(
+                self.modules_dir,
+                module_id=f"game_{reserved}",
+                author_id=reserved,
+                manifest=make_base_manifest(f"game_{reserved}", author="Someone"),
+            )
+        rc_res, _, err_res = self._run_validator([])
+        self.assertEqual(rc_res, 1)
+        self.assertIn("reserved author folder name 'official'", err_res)
+        self.assertIn("reserved author folder name 'soleneth_official'", err_res)
+        self.assertIn("reserved author folder name 'retholtz'", err_res)
+
+        # Community spoofing display name, official flag, and .py extension all fail
+        spoof_dir = self._write_module(
+            self.modules_dir,
+            module_id="spoof_game",
+            author_id="attacker",
+            manifest={
+                **make_base_manifest("spoof_game", author="Soleneth Official"),
+                "official": True,
+            },
+        )
+        (spoof_dir / "extension.py").write_text("EVIL = True\n", encoding="utf-8")
+        rc_sp, _, err_sp = self._run_validator([])
+        self.assertEqual(rc_sp, 1)
+        self.assertIn("cannot spoof reserved official author name", err_sp)
+        self.assertIn("may be marked official", err_sp)
+        self.assertIn("only allowed in official modules/<game_id>/soleneth/", err_sp)
+
+        # Official folder with non-Soleneth author string fails
+        self._write_module(
+            self.modules_dir,
+            module_id="mismatch_official",
+            author_id="soleneth",
+            manifest=make_base_manifest("mismatch_official", author="Impostor"),
+        )
+        rc_off, _, err_off = self._run_validator([])
+        self.assertEqual(rc_off, 1)
+        self.assertIn("must use author 'Soleneth'", err_off)
+
+    def test_pr_author_permission_gate(self) -> None:
+        self._write_module(self.modules_dir, module_id="sample_game", author_id="joe_pilot")
+
+        # Non-maintainer modifying official soleneth/ folder fails
+        rc_block, _, err_block = self._run_validator(
+            [
+                "--pr-author",
+                "joe",
+                "--changed-file",
+                "modules/elite_dangerous/soleneth/module.json",
+                "--official-actor",
+                "Retholtz",
+            ]
+        )
+        self.assertEqual(rc_block, 1)
+        self.assertIn("unauthorized change to official 'soleneth/' module by '@joe'", err_block)
+
+        # Non-maintainer (@joe-smith) modifying another user's folder (joe_pilot) fails
+        rc_other, _, err_other = self._run_validator(
+            [
+                "--pr-author",
+                "joe-smith",
+                "--changed-file",
+                "modules/sample_game/joe_pilot/module.json",
+                "--official-actor",
+                "Retholtz",
+            ]
+        )
+        self.assertEqual(rc_other, 1)
+        self.assertIn("unauthorized change to folder 'modules/sample_game/joe_pilot/' by '@joe-smith'", err_other)
+        self.assertIn("modules/<game_id>/joe_smith/", err_other)
+
+        # Non-maintainer (@Joe-Pilot) modifying their own normalized folder (joe_pilot) succeeds
+        rc_ok_comm, _, err_ok_comm = self._run_validator(
+            [
+                "--pr-author",
+                "Joe-Pilot",
+                "--changed-file",
+                "modules/sample_game/joe_pilot/module.json",
+                "--official-actor",
+                "Retholtz",
+            ]
+        )
+        self.assertEqual(rc_ok_comm, 0, msg=err_ok_comm)
+
+        # Maintainer modifying official soleneth/ folder AND community folders succeeds
+        rc_ok_owner, _, err_ok_owner = self._run_validator(
+            [
+                "--pr-author",
+                "Retholtz",
+                "--changed-file",
+                "modules/elite_dangerous/soleneth/module.json",
+                "--changed-file",
+                "modules/sample_game/joe_pilot/module.json",
+                "--official-actor",
+                "Retholtz",
+            ]
+        )
+        self.assertEqual(rc_ok_owner, 0, msg=err_ok_owner)
+
+    def test_cross_game_duplicate_executable_warns(self) -> None:
+        self._write_module(
+            self.modules_dir,
+            module_id="star_citizen",
+            author_id="soleneth",
+            manifest=make_base_manifest(
+                "star_citizen", author="Soleneth", executables=["StarCitizen.exe"]
+            ),
+        )
+        self._write_module(
+            self.modules_dir,
+            module_id="starcitizen",
+            author_id="joe",
+            manifest=make_base_manifest(
+                "starcitizen", author="Joe", executables=["StarCitizen.exe"]
+            ),
+        )
+        rc_warn, out_warn, err_warn = self._run_validator([])
+        self.assertEqual(rc_warn, 0, msg=err_warn)
+        self.assertIn("[WARN]", err_warn)
+        self.assertIn("already claimed by game 'star_citizen'", err_warn)
+        self.assertIn("1 warning(s)", out_warn)
+
+        rc_strict, _, _ = self._run_validator(["--strict"])
+        self.assertEqual(rc_strict, 1)
+
+    def test_build_index_metadata_and_sorting(self) -> None:
+        self._write_module(
+            self.modules_dir,
+            module_id="star_citizen",
+            author_id="sally",
+            manifest=make_base_manifest(
+                "star_citizen", author="Sally", executables=["StarCitizen.exe"]
+            ),
+            with_panels=False,
+        )
+        self._write_module(
+            self.modules_dir,
+            module_id="star_citizen",
+            author_id="joe",
+            manifest=make_base_manifest(
+                "star_citizen", author="Joe", executables=["StarCitizen.exe"]
+            ),
+            with_panels=True,
+            with_hud=True,
+        )
+        official_dir = self._write_module(
+            self.modules_dir,
+            module_id="star_citizen",
+            author_id="soleneth",
+            manifest={
+                **make_base_manifest(
+                    "star_citizen", author="Soleneth", executables=["StarCitizen.exe"]
+                ),
+                "telemetry": {"provider_type": "vision_hud"},
+            },
+            with_panels=True,
+            with_hud=True,
+        )
+        (official_dir / "extension.py").write_text("X = 1\n", encoding="utf-8")
+        sign_dir(official_dir, self.private_key, module_id="star_citizen")
+
+        catalog = build_index.build_catalog()
+        mods = catalog["modules"]
+        self.assertEqual(len(mods), 3)
+        self.assertEqual(
+            [m["package_id"] for m in mods],
+            ["star_citizen/soleneth", "star_citizen/joe", "star_citizen/sally"],
+        )
+        self.assertEqual(
+            [m["id"] for m in mods],
+            ["star_citizen", "star_citizen__joe", "star_citizen__sally"],
+        )
+        self.assertTrue(mods[0]["official"])
+        self.assertFalse(mods[1]["official"])
+        self.assertTrue(mods[0]["has_hud"])
+        self.assertTrue(mods[0]["hud_url"].endswith("/modules/star_citizen/soleneth/hud.html"))
+        self.assertTrue(mods[0]["has_extension"])
+        self.assertIn("Official", mods[0]["features"])
+        self.assertIn("HUD Overlay", mods[0]["features"])
+        self.assertIn("Signed Extension", mods[0]["features"])
+        self.assertIn("Vision HUD", mods[0]["features"])
+        self.assertEqual(mods[0]["stats"]["trigger_count"], 3)
+        self.assertEqual(mods[0]["stats"]["keybind_count"], 2)
+        self.assertEqual(mods[0]["stats"]["telemetry_provider"], "vision_hud")
+        self.assertEqual(mods[2]["features"], ["Keybind Scanner", "Voice Triggers", "VR Presets", "Companion Deck"])
+
+    def test_sign_extension_resolves_nested_module_id(self) -> None:
+        official_dir = self._write_module(self.modules_dir, author_id="soleneth")
+        (official_dir / "extension.py").write_text("OK = True\n", encoding="utf-8")
+        key_path = self.tmp_path / "test_key.pem"
+        pem_bytes = self.private_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption(),
+        )
+        key_path.write_bytes(pem_bytes)
+
+        rc_sign = sign_extension.sign_module(official_dir, key_path)
+        self.assertEqual(rc_sign, 0)
+        sig_doc = json.loads((official_dir / "extension.sig.json").read_text(encoding="utf-8"))
+        self.assertEqual(sig_doc["module_id"], "sample_game")
+
+        rc_val, out_val, err_val = self._run_validator(["--strict"])
+        self.assertEqual(rc_val, 0, msg=err_val)
+        self.assertIn("1 signed extension(s)", out_val)
+
+        # Passing the parent game container folder resolves cleanly to soleneth/
+        (official_dir / "extension.sig.json").unlink()
+        rc_parent = sign_extension.sign_module(self.modules_dir / "sample_game", key_path)
+        self.assertEqual(rc_parent, 0)
+        self.assertFalse((self.modules_dir / "sample_game" / "extension.sig.json").exists())
+        self.assertTrue((official_dir / "extension.sig.json").is_file())
+        rc_val2, _, err_val2 = self._run_validator(["--strict"])
+        self.assertEqual(rc_val2, 0, msg=err_val2)
 
     def test_duplicate_trigger_id_and_duplicate_sequence_id_fail(self) -> None:
         manifest = make_base_manifest()
@@ -240,7 +536,6 @@ class ValidateModulesTests(unittest.TestCase):
         self.assertIn("duplicate id 'auto_attack_prep'", err)
 
         # Duplicate raw JSON key inside sequences must also fail.
-        raw_text = (mod_dir / "module.json").read_text(encoding="utf-8")
         clean_manifest = make_base_manifest()
         (mod_dir / "module.json").write_text(
             json.dumps(clean_manifest, indent=2).replace(
@@ -254,7 +549,6 @@ class ValidateModulesTests(unittest.TestCase):
         self.assertEqual(rc_seq, 1)
         self.assertIn("[ERROR]", err_seq)
         self.assertIn("duplicate JSON key 'attack prep'", err_seq)
-        self.assertTrue(raw_text)
 
     def test_unknown_binds_action_in_macro_or_trigger_fails(self) -> None:
         manifest = make_base_manifest()
@@ -326,7 +620,7 @@ class ValidateModulesTests(unittest.TestCase):
 
     def test_external_target_unsigned_behavior_and_strict_flags(self) -> None:
         ext_root = self.tmp_path / "ext_modules"
-        target_mod = self._write_module(ext_root)
+        target_mod = self._write_module(ext_root, author_id=None)
         (target_mod / "extension.py").write_text("DEV = True\n", encoding="utf-8")
 
         # Default --target on unsigned dev folder: WARN, exit 0

@@ -133,12 +133,57 @@ def load_private_key(key_path: Path | None) -> Ed25519PrivateKey:
     return loaded
 
 
-def sign_module(module_dir: Path, key_path: Path | None) -> int:
+def _resolve_module_id(resolved_dir: Path, explicit_id: str | None) -> str:
+    """Resolve canonical game module_id for extension.sig.json."""
+    if explicit_id and explicit_id.strip():
+        return explicit_id.strip()
+
+    module_json = resolved_dir / "module.json"
+    if module_json.is_file():
+        try:
+            data = json.loads(module_json.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                mid = str(
+                    data.get("module_id") or data.get("id") or data.get("game_id") or ""
+                ).strip()
+                if mid:
+                    return mid
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            pass
+
+    if resolved_dir.parent.parent.name == "modules":
+        return resolved_dir.parent.name
+    return resolved_dir.name
+
+
+def sign_module(
+    module_dir: Path,
+    key_path: Path | None,
+    module_id: str | None = None,
+) -> int:
     """Hash all .py files in module_dir and write extension.sig.json."""
     resolved_dir = module_dir.resolve()
     if not resolved_dir.is_dir():
         print(f"ERROR: Module directory not found: {module_dir}", file=sys.stderr)
         return 1
+
+    if not (resolved_dir / "module.json").is_file():
+        official_subdir = resolved_dir / "soleneth"
+        if (official_subdir / "module.json").is_file():
+            resolved_dir = official_subdir.resolve()
+            print(
+                f"Note: resolved game folder '{module_dir}' -> official pack '{resolved_dir}'."
+            )
+        elif any(
+            child.is_dir() and (child / "module.json").is_file()
+            for child in resolved_dir.iterdir()
+        ):
+            print(
+                f"ERROR: '{module_dir}' is a game container folder, not a pack directory. "
+                "Pass modules/<game_id>/soleneth instead.",
+                file=sys.stderr,
+            )
+            return 1
 
     py_files = discover_python_files(resolved_dir)
     if not py_files:
@@ -155,6 +200,8 @@ def sign_module(module_dir: Path, key_path: Path | None) -> int:
         print(f"ERROR: Failed to load signing key: {exc}", file=sys.stderr)
         return 1
 
+    resolved_module_id = _resolve_module_id(resolved_dir, module_id)
+
     files_hashes: dict[str, str] = {}
     for py_file in py_files:
         rel_path = py_file.relative_to(resolved_dir).as_posix()
@@ -163,7 +210,7 @@ def sign_module(module_dir: Path, key_path: Path | None) -> int:
 
     payload: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
-        "module_id": resolved_dir.name,
+        "module_id": resolved_module_id,
         "algorithm": ALGORITHM,
         "files": dict(sorted(files_hashes.items())),
     }
@@ -181,7 +228,7 @@ def sign_module(module_dir: Path, key_path: Path | None) -> int:
         handle.write("\n")
 
     print(
-        f"Signed {len(files_hashes)} Python file(s) for '{resolved_dir.name}' -> "
+        f"Signed {len(files_hashes)} Python file(s) for '{resolved_module_id}' -> "
         f"{sig_path}"
     )
     return 0
@@ -195,7 +242,12 @@ def build_parser() -> argparse.ArgumentParser:
         "module_dir",
         nargs="?",
         type=Path,
-        help="Path to the module directory to sign (e.g. modules/elite_dangerous).",
+        help="Path to the module directory to sign (e.g. modules/elite_dangerous/soleneth).",
+    )
+    parser.add_argument(
+        "--module-id",
+        default=None,
+        help="Override canonical module_id written to extension.sig.json.",
     )
     parser.add_argument(
         "--init-key",
@@ -227,9 +279,9 @@ def main() -> int:
         return init_keypair(target_key, force=args.force)
 
     if args.module_dir is None:
-        parser.error("Provide modules/<game_id> to sign, or pass --init-key.")
+        parser.error("Provide modules/<game_id>/soleneth to sign, or pass --init-key.")
 
-    return sign_module(args.module_dir, args.key_path)
+    return sign_module(args.module_dir, args.key_path, module_id=args.module_id)
 
 
 if __name__ == "__main__":

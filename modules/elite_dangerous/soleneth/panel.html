@@ -2092,6 +2092,7 @@
       <button type="button" class="icarus-tab-btn" data-tab="materials">Materials</button>
       <button type="button" class="icarus-tab-btn" data-tab="construction">Construction</button>
       <button type="button" class="icarus-tab-btn" data-tab="bgs_pp">BGS / PP</button>
+      <button type="button" class="icarus-tab-btn" data-tab="missions">Missions</button>
       <button type="button" class="icarus-tab-btn" data-tab="piracy">Piracy</button>
       <button type="button" class="icarus-tab-btn" data-tab="career">Career</button>
       <label class="auto-tab-toggle" title="Automatically switch Bridge tabs on Docked, Jump, Supercruise, Combat, Touchdown, or Disembark (pauses 45s after manual clicks)">
@@ -2491,6 +2492,9 @@
           <h3 class="card-title" id="routeActiveTitle" style="border:none;padding:0;">Active Route Plotter</h3>
           <span id="routeSummaryMeta" style="font-size:0.76rem;color:var(--text-dim);">No active route loaded</span>
         </div>
+        <div id="bridgeNeutronEduBanner" class="hidden" style="margin:7px 0 2px;padding:7px 10px;border-radius:6px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);font-size:0.74rem;line-height:1.4;color:var(--text-main);">
+          <strong style="color:var(--tone-cyan-text);">Galaxy Map Setup:</strong> Enable <strong>Fastest Routes</strong> and <strong>Use Jet-Cone Boost</strong> in Elite's Galaxy Map Route Settings. Routes plan jump-by-jump using your <strong>laden range (&minus;0.5 LY safety buffer)</strong> so topping off never breaks jumps, with <strong>⛽ REFUEL</strong> stops scheduled automatically.
+        </div>
 
         <!-- === ROUTE PLOTTER FORM === -->
         <div id="bridgeInlinePlotBar" class="hidden" style="margin:8px 0;padding:10px;background:rgba(8,13,24,0.65);border:1px solid var(--border);border-radius:6px;">
@@ -2881,20 +2885,6 @@
 
     <!-- TAB 8: BGS & POWERPLAY 2.0 -->
     <div id="pane-bgs_pp" class="tab-view hidden">
-      <div class="panel-card" id="bgsCommunityGoalsCard" style="margin-bottom:10px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <h3 class="card-title" style="border:none;padding:0;margin:0;">🏆 Community Goals</h3>
-            <span id="bgsCgCountPill" class="sys-source-pill">0 ACTIVE</span>
-            <span id="bgsCgStatusMsg" class="hidden" style="font-size:0.74rem;color:var(--tone-sky-text);"></span>
-          </span>
-          <button type="button" id="btnRefreshCommunityGoals" class="plotter-btn" style="padding:3px 10px;font-size:0.72rem;">Refresh</button>
-        </div>
-        <div id="bgsCommunityGoalsBody">
-          <div class="empty-msg">Loading active Community Goals...</div>
-        </div>
-      </div>
-
       <div class="two-col-grid">
         <!-- Left Column: Powerplay 2.0 -->
         <div style="display:flex;flex-direction:column;gap:10px;min-height:0;">
@@ -2943,9 +2933,34 @@
       </div>
     </div>
 
-    <!-- === CAREER TAB === -->
-    <!-- TAB 9: COMMANDER CAREER, CODEX, RANKS & MASSACRE CONTRACTS -->
-    <div id="pane-career" class="tab-view hidden">
+    <!-- === MISSIONS TAB === -->
+    <div id="pane-missions" class="tab-view hidden">
+      <div class="panel-card" id="missionsActiveCard" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h3 class="card-title" style="border:none;padding:0;margin:0;">📋 Active Missions</h3>
+            <span id="missionsCountPill" class="sys-source-pill">0 / 20</span>
+            <span id="missionsRewardPill" class="sys-source-pill hidden">0 Cr</span>
+            <span id="missionsStatusMsg" class="hidden" style="font-size:0.74rem;color:var(--tone-sky-text);"></span>
+          </span>
+          <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button type="button" id="btnRefreshMissions" class="plotter-btn" style="padding:3px 10px;font-size:0.72rem;">Refresh</button>
+            <button type="button" id="btnClearExpiredMissions" class="plotter-btn danger" style="padding:3px 10px;font-size:0.72rem;">Clear Expired</button>
+          </span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;" id="missionsFilterBar">
+          <button type="button" class="plotter-btn active" data-mission-filter="all" style="padding:2px 9px;font-size:0.7rem;">All</button>
+          <button type="button" class="plotter-btn" data-mission-filter="ready" style="padding:2px 9px;font-size:0.7rem;">Ready</button>
+          <button type="button" class="plotter-btn" data-mission-filter="combat" style="padding:2px 9px;font-size:0.7rem;">Combat</button>
+          <button type="button" class="plotter-btn" data-mission-filter="haulage" style="padding:2px 9px;font-size:0.7rem;">Haulage</button>
+          <button type="button" class="plotter-btn" data-mission-filter="on_foot" style="padding:2px 9px;font-size:0.7rem;">On-Foot</button>
+          <button type="button" class="plotter-btn" data-mission-filter="other" style="padding:2px 9px;font-size:0.7rem;">Other</button>
+        </div>
+        <div id="missionsActiveBody" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="empty-msg">No active missions indexed. Accept a mission or tap Refresh to scan journals.</div>
+        </div>
+      </div>
+
       <!-- === MASSACRE STACK TRACKER === -->
       <details id="massacreStackDetails" class="panel-card" style="margin-bottom:10px;">
         <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;list-style:none;">
@@ -2961,6 +2976,25 @@
       </details>
       <!-- === END MASSACRE STACK TRACKER === -->
 
+      <div class="panel-card" id="bgsCommunityGoalsCard" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h3 class="card-title" style="border:none;padding:0;margin:0;">🏆 Community Goals</h3>
+            <span id="bgsCgCountPill" class="sys-source-pill">0 ACTIVE</span>
+            <span id="bgsCgStatusMsg" class="hidden" style="font-size:0.74rem;color:var(--tone-sky-text);"></span>
+          </span>
+          <button type="button" id="btnRefreshCommunityGoals" class="plotter-btn" style="padding:3px 10px;font-size:0.72rem;">Refresh</button>
+        </div>
+        <div id="bgsCommunityGoalsBody">
+          <div class="empty-msg">Loading active Community Goals...</div>
+        </div>
+      </div>
+    </div>
+    <!-- === END MISSIONS TAB === -->
+
+    <!-- === CAREER TAB === -->
+    <!-- TAB 9: COMMANDER CAREER, CODEX & RANKS -->
+    <div id="pane-career" class="tab-view hidden">
       <div class="two-col-grid">
         <div class="panel-card" id="careerStatsCard">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -3246,8 +3280,15 @@
         cmdr: 'career',
         history: 'career',
         stats: 'career',
-        missions: 'career',
-        massacre: 'career',
+        missions: 'missions',
+        mission: 'missions',
+        contracts: 'missions',
+        massacre: 'missions',
+        massacres: 'missions',
+        cg: 'missions',
+        cgs: 'missions',
+        'community goal': 'missions',
+        'community goals': 'missions',
         reputation: 'career',
         ranks: 'career',
         codex: 'career',
@@ -3324,7 +3365,7 @@
         document.querySelectorAll('.icarus-tab-btn').forEach((btn) => {
           btn.classList.toggle('active', btn.getAttribute('data-tab') === key);
         });
-        ['bridge', 'ship', 'system', 'route', 'engineering', 'materials', 'construction', 'bgs_pp', 'piracy', 'career'].forEach((id) => {
+        ['bridge', 'ship', 'system', 'route', 'engineering', 'materials', 'construction', 'bgs_pp', 'missions', 'piracy', 'career'].forEach((id) => {
           const el = document.getElementById(`pane-${id}`);
           if (el) el.classList.toggle('hidden', id !== key);
         });
@@ -3808,11 +3849,88 @@
       }
 
       function renderCareerTab(t) {
-        renderMassacreStackCard(t);
         renderCommanderStatsCard(historyStatsCache, (t && t.unsold_data) || null);
         renderCommanderRanksAndRep(historyStatsCache, t || {});
       }
       /* === END CAREER TAB === */
+
+      let missionFilter = 'all';
+      function formatMissionCountdown(remSec, isExpired, isFailed) {
+        if (isFailed) return 'FAILED';
+        if (isExpired) return 'EXPIRED';
+        if (remSec === null || remSec === undefined) return '';
+        const s = Math.max(0, Number(remSec) || 0);
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        if (d > 0) return `${d}d ${h}h`;
+        if (h > 0) return `${h}h ${m}m`;
+        return `${m}m`;
+      }
+
+      function renderActiveMissionsCard(t) {
+        const snap = (t && t.ed_active_missions) || {};
+        const missions = Array.isArray(snap.missions) ? snap.missions : [];
+        const sum = snap.summary || {};
+        const cntPill = document.getElementById('missionsCountPill');
+        const rewPill = document.getElementById('missionsRewardPill');
+        const body = document.getElementById('missionsActiveBody');
+        if (cntPill) cntPill.textContent = `${Number(sum.total_count || missions.length)} / ${Number(sum.max_slots || 20)}`;
+        if (rewPill) {
+          const rew = Number(sum.total_reward_cr || 0);
+          rewPill.textContent = `${rew.toLocaleString()} Cr`;
+          rewPill.classList.toggle('hidden', rew <= 0);
+        }
+        if (!body) return;
+        const filtered = missions.filter((m) => {
+          if (missionFilter === 'all') return true;
+          if (missionFilter === 'ready') return Boolean(m.ready);
+          if (missionFilter === 'other') return !['combat', 'haulage', 'on_foot'].includes(String(m.category || ''));
+          return String(m.category || '') === missionFilter;
+        });
+        if (!filtered.length) {
+          setHtmlIfChanged(body, `<div class="empty-msg">${missions.length ? 'No missions match this filter.' : 'No active missions indexed. Accept a mission or tap Refresh to scan journals.'}</div>`);
+          return;
+        }
+        const html = filtered.map((m) => {
+          const destParts = [m.destination_system, m.destination_settlement || m.destination_station].filter(Boolean);
+          const destText = destParts.length ? destParts.join(' • ') : '';
+          const cd = formatMissionCountdown(m.remaining_sec, m.is_expired, m.is_failed);
+          const badges = [];
+          badges.push(`<span class="sys-source-pill">${esc(String(m.category || 'other').replace('_', '-').toUpperCase())}</span>`);
+          if (m.is_wing) badges.push('<span class="sys-source-pill" style="color:var(--tone-sky-text);">WING</span>');
+          if (m.ready) badges.push('<span class="sys-source-pill" style="color:var(--tone-emerald-text);">READY</span>');
+          if (m.expiring_soon) badges.push('<span class="sys-source-pill" style="color:var(--tone-amber-text);">SOON</span>');
+          if (cd) badges.push(`<span class="sys-source-pill" style="${(m.is_expired || m.is_failed) ? 'color:var(--tone-crimson-text);' : ''}">${esc(cd)}</span>`);
+          const progHtml = (m.progress_pct !== null && m.progress_pct !== undefined)
+            ? `<div style="margin-top:4px;"><div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--dim);"><span>${esc(m.progress_label || '')}</span><span>${Number(m.progress_pct)}%</span></div><div style="height:5px;border-radius:3px;background:rgba(148,163,184,0.18);overflow:hidden;margin-top:2px;"><div style="height:100%;width:${Math.min(100, Math.max(0, Number(m.progress_pct)))}%;background:${m.ready ? 'var(--emerald,#34d399)' : 'var(--cyan,#38bdf8)'};"></div></div></div>`
+            : '';
+          const actionsHtml = m.destination_system
+            ? `<span style="display:inline-flex;gap:4px;"><button type="button" class="plotter-btn" style="padding:2px 7px;font-size:0.68rem;" data-mission-plot="${esc(m.destination_system)}">Plot</button><button type="button" class="plotter-btn" style="padding:2px 7px;font-size:0.68rem;" data-mission-copy="${esc(m.destination_system)}">Copy</button></span>`
+            : '';
+          return `
+            <div style="border:1px solid rgba(148,163,184,0.2);border-radius:8px;padding:8px 10px;background:rgba(15,23,42,0.45);">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+                <div style="font-weight:600;font-size:0.84rem;">${esc(m.title || 'Mission')}</div>
+                <div style="display:flex;gap:4px;flex-wrap:wrap;">${badges.join('')}</div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.74rem;color:var(--dim);margin-top:4px;">
+                <span>${esc(m.issuing_faction || 'Unknown Faction')}${destText ? ` → <strong style="color:var(--text,#e2e8f0);">${esc(destText)}</strong>` : ''}</span>
+                <span style="display:inline-flex;align-items:center;gap:8px;">${m.reward_cr ? `<span style="color:var(--tone-emerald-text);font-weight:600;">${Number(m.reward_cr).toLocaleString()} Cr</span>` : ''}${actionsHtml}</span>
+              </div>
+              ${progHtml}
+            </div>`;
+        }).join('');
+        setHtmlIfChanged(body, html);
+      }
+
+      function renderMissionsTab(t) {
+        renderActiveMissionsCard(t);
+        renderMassacreStackCard(t);
+        const bp = (t && t.bgs_powerplay) || {};
+        if (bp.community_goals) latestCgSnapshot = bp.community_goals;
+        renderCommunityGoalsCard(bp.community_goals || latestCgSnapshot);
+      }
 
       function renderBookmarksSection() {
         const listEl = document.getElementById('bmList');
@@ -4558,6 +4676,8 @@
         /* === ROUTE PLOTTER FORM === */
         syncPlotFormFields(t);
         /* === END ROUTE PLOTTER FORM === */
+        const eduBannerEl = document.getElementById('bridgeNeutronEduBanner');
+        if (eduBannerEl) eduBannerEl.classList.toggle('hidden', viewType !== 'neutron');
 
         if (!route || !hops.length) {
           if (modeBadgeEl) modeBadgeEl.textContent = viewType === 'user' ? 'IN-GAME' : 'NONE';
@@ -4611,7 +4731,13 @@
             bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Destination'} (${route.total_jumps || hops.length} jumps${remLy ? ` • ${remLy}` : ''})`;
           } else if (viewType === 'neutron') {
             const remLy = route.remaining_ly != null ? `${Math.round(Number(route.remaining_ly)).toLocaleString()} LY remaining` : '';
-            bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Destination'} (${route.total_jumps || hops.length} jumps${remLy ? ` • ${remLy}` : ''})`;
+            const safeCapTxt = (route.safe_jump_range && route.max_boosted_ly)
+              ? ` • Safe Cap: ${Number(route.safe_jump_range).toFixed(2)} LY (${Number(route.max_boosted_ly).toFixed(1)} LY @ ${route.supercharge_multiplier || 4}×)`
+              : '';
+            const modeTxt = route.routing_mode === 'galaxy_rolling'
+              ? ' • Rolling Window Active'
+              : (route.routing_mode === 'galaxy_exact' ? ' • Exact Jump-by-Jump' : '');
+            bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Destination'} (${route.total_jumps || hops.length} jumps${remLy ? ` • ${remLy}` : ''}${safeCapTxt}${modeTxt})`;
           } else if (viewType === 'cargo') {
             const estP = route.est_total_profit != null ? `Est. Total Profit: ${Number(route.est_total_profit).toLocaleString()} Cr` : 'Trade Loop';
             bannerEl.textContent = `${route.start_system || sysName} → ${route.destination_system || 'Destination'} • ${estP}`;
@@ -4666,14 +4792,24 @@
               const starClass = String(h.star_class || '').trim();
               const starType = String(h.star_type || '').trim().toLowerCase();
               const isNeutron = Boolean(h.is_neutron) || starType === 'neutron' || starClass.toLowerCase().includes('neutron');
-              const isFuel = !isNeutron && (Boolean(h.scoopable) || (Boolean(starClass) && ['K', 'G', 'B', 'F', 'O', 'A', 'M'].includes(starClass.charAt(0).toUpperCase())));
+              const isMustRefuel = Boolean(h.must_refuel);
+              const isFuel = !isNeutron && (isMustRefuel || Boolean(h.is_fuel_star) || Boolean(h.is_scoopable) || Boolean(h.scoopable) || (Boolean(starClass) && ['K', 'G', 'B', 'F', 'O', 'A', 'M'].includes(starClass.charAt(0).toUpperCase())));
+              const isMacroSpine = Boolean(h.is_macro_spine);
+              const jumpsToNext = Number(h.jumps_to_next || 1);
               const starLabel = starClass || (isNeutron ? 'Neutron' : (starType && starType !== 'other' ? starType : 'Unknown'));
               const badge = isNeutron
                 ? `<span class="sys-mini-tag" style="color:var(--cyan);">⚡ ${esc(starLabel)}</span>`
-                : (isFuel ? `<span class="sys-mini-tag bio">⛽ ${esc(starLabel)}</span>` : `<span>${esc(starLabel)}</span>`);
-              const jDist = h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)}` : '—';
+                : (isMustRefuel
+                    ? `<span class="sys-mini-tag bio" style="font-weight:700;border-color:rgba(245,158,11,0.65);color:var(--amber-bright);">⛽ REFUEL</span>`
+                    : (isFuel ? `<span class="sys-mini-tag bio">⛽ ${esc(starLabel)}</span>` : `<span>${esc(starLabel)}</span>`));
+              const spineTag = isMacroSpine ? ` <span class="sys-mini-tag" style="opacity:0.75;">Corridor</span>` : '';
+              const multiTag = (!isMacroSpine && idx > 0 && jumpsToNext > 1)
+                ? ` <span class="sys-mini-tag" style="color:var(--amber-bright);">⚠ ${jumpsToNext}j</span>`
+                : '';
+              const jDist = (h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)}` : '—') + multiTag;
               const rDist = h.remaining_ly != null ? `${Number(h.remaining_ly).toFixed(1)}` : '—';
-              rowsParts.push(`<tr class="${rowCls}"><td>${statusTag}</td><td>${sysCell}</td><td>${badge}</td><td>${jDist}</td><td>${rDist}</td></tr>`);
+              const spineStyle = (isMacroSpine && !isPast) ? ' style="opacity:0.65;"' : '';
+              rowsParts.push(`<tr class="${rowCls}"${spineStyle}><td>${statusTag}</td><td>${sysCell}</td><td>${badge}${spineTag}</td><td>${jDist}</td><td>${rDist}</td></tr>`);
             } else if (viewType === 'cargo') {
               const facBadge = h.facility_type === 'settlement' ? '🏭' : '🛰️';
               const stnType = h.station_type_label || (h.facility_type === 'settlement' ? 'Settlement' : 'Starport');
@@ -6055,8 +6191,6 @@
 
       function renderBgsPowerplayTab(t) {
         const bp = (t && t.bgs_powerplay) || {};
-        if (bp.community_goals) latestCgSnapshot = bp.community_goals;
-        renderCommunityGoalsCard(bp.community_goals || latestCgSnapshot);
         const pledge = bp.pledge || {};
         const sysPp = bp.system_powerplay || {};
         const bgs = bp.bgs || {};
@@ -6223,6 +6357,7 @@
         else if (activeTab === 'materials') renderMaterialsTab(t);
         else if (activeTab === 'construction') renderConstructionTab(t);
         else if (activeTab === 'bgs_pp') renderBgsPowerplayTab(t);
+        else if (activeTab === 'missions') renderMissionsTab(t);
         else if (activeTab === 'career') renderCareerTab(t);
         else if (activeTab === 'piracy') renderPiracyTab(t);
       }
@@ -7042,7 +7177,22 @@
             if (res.ed_massacre_stacks && latestStateMsg && latestStateMsg.telemetry) {
               latestStateMsg.telemetry.ed_massacre_stacks = res.ed_massacre_stacks;
               applyState(latestStateMsg);
-              if (activeTab === 'career') renderCareerTab(latestStateMsg.telemetry);
+              if (activeTab === 'missions') renderMissionsTab(latestStateMsg.telemetry);
+            }
+          } else if (extAct === 'refresh_missions' || extAct === 'clear_missions') {
+            const btn = document.getElementById('btnRefreshMissions');
+            if (btn) { btn.disabled = false; btn.textContent = 'Refresh'; }
+            if (res.ed_active_missions) {
+              if (!latestStateMsg) latestStateMsg = { telemetry: {} };
+              if (!latestStateMsg.telemetry) latestStateMsg.telemetry = {};
+              latestStateMsg.telemetry.ed_active_missions = res.ed_active_missions;
+              renderActiveMissionsCard(latestStateMsg.telemetry);
+            }
+          } else if (extAct === 'plot_mission_course') {
+            const stEl = document.getElementById('missionsStatusMsg');
+            if (stEl) {
+              stEl.textContent = res.message || res.error || '';
+              stEl.classList.toggle('hidden', !stEl.textContent);
             }
           } else if (extAct === 'preview_ship_build_import' || extAct === 'commit_ship_build_import') {
             const stEl = document.getElementById('buildImportStatusMsg');
@@ -7203,7 +7353,13 @@
             const lbl = p.name ? `${p.name} (${psys})` : psys;
             opts.push(`<option value="${esc(psys)}">${esc(lbl)}</option>`);
           });
-          poiDl.innerHTML = opts.join('');
+          const nextHtml = opts.join('');
+          const actEl = document.activeElement;
+          const listFocused = Boolean(actEl && actEl.getAttribute && actEl.getAttribute('list') === poiDl.id);
+          if (!listFocused && poiDl.dataset.lastHtml !== nextHtml) {
+            poiDl.innerHTML = nextHtml;
+            poiDl.dataset.lastHtml = nextHtml;
+          }
         }
         if (t) {
           const maxJr = Number(t.max_jump_range || 0);
@@ -7212,7 +7368,7 @@
           const defJr = curJr || maxJr;
           const cargoJr = ladenJr || curJr || maxJr;
           [
-            ['plotFormJumpRange', 'jump_range', defJr],
+            ['plotFormJumpRange', 'jump_range', cargoJr],
             ['plotFormCargoJumpRange', 'cargo_jump_range', cargoJr],
             ['plotFormXenoJumpRange', 'xeno_jump_range', defJr],
             ['plotFormRichesJumpRange', 'riches_jump_range', defJr],
@@ -8170,9 +8326,50 @@
         setTimeout(() => { copyBtn.textContent = prev; }, 1200);
       });
 
+      /* === MISSIONS TAB CONTROLS === */
+      document.getElementById('btnRefreshMissions')?.addEventListener('click', (event) => {
+        const btn = event.currentTarget;
+        if (btn) { btn.disabled = true; btn.textContent = 'Scanning...'; }
+        postAction('extension_action', { ext_action: 'refresh_missions', data: {} });
+      });
+      document.getElementById('btnClearExpiredMissions')?.addEventListener('click', () => {
+        postAction('extension_action', { ext_action: 'clear_missions', data: { expired_only: true } });
+      });
+      document.getElementById('missionsFilterBar')?.addEventListener('click', (event) => {
+        const btn = event.target && event.target.closest ? event.target.closest('[data-mission-filter]') : null;
+        if (!btn) return;
+        missionFilter = btn.getAttribute('data-mission-filter') || 'all';
+        document.querySelectorAll('#missionsFilterBar [data-mission-filter]').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        renderActiveMissionsCard((latestStateMsg && latestStateMsg.telemetry) || {});
+      });
+      document.getElementById('missionsActiveBody')?.addEventListener('click', (event) => {
+        const tgt = event.target;
+        const plotBtn = tgt && tgt.closest ? tgt.closest('[data-mission-plot]') : null;
+        if (plotBtn) {
+          const sysName = plotBtn.getAttribute('data-mission-plot') || '';
+          if (!sysName) return;
+          postAction('extension_action', { ext_action: 'plot_mission_course', data: { system: sysName } });
+          const prev = plotBtn.textContent;
+          plotBtn.textContent = 'Plotting...';
+          setTimeout(() => { plotBtn.textContent = prev; }, 2200);
+          return;
+        }
+        const copyBtn = tgt && tgt.closest ? tgt.closest('[data-mission-copy]') : null;
+        if (!copyBtn) return;
+        const sysName = copyBtn.getAttribute('data-mission-copy') || '';
+        if (!sysName) return;
+        postAction('extension_action', { ext_action: 'piracy_copy_system', data: { system: sysName } });
+        const prev = copyBtn.textContent;
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => { copyBtn.textContent = prev; }, 1200);
+      });
+      /* === END MISSIONS TAB CONTROLS === */
+
       /* === MASSACRE STACK TRACKER === */
       document.getElementById('bridgeMassacrePill')?.addEventListener('click', () => {
-        switchPanelTab('career', { manual: true });
+        switchPanelTab('missions', { manual: true });
       });
       document.getElementById('massacreStackDetails')?.addEventListener('toggle', () => {
         if (!_progMassacreToggle) massacreUserToggled = true;

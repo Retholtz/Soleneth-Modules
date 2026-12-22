@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
-"""Rebuild root index.json from modules/<game_id>/."""
+"""Rebuild root index.json from modules/<game_id>/<author_id>/."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
+from pathlib import Path
+from typing import Any
 
 from validate_modules import (
     COMPANION_FILENAME,
     EXTENSION_SIG_FILENAME,
+    HUD_FILENAME,
     MODULE_FILENAME,
     MODULES_DIR,
+    OFFICIAL_AUTHOR_ID,
     PANEL_FILENAME,
     REPO_ROOT,
     discover_python_files,
@@ -24,67 +29,218 @@ INDEX_PATH = REPO_ROOT / "index.json"
 RAW_BASE_URL = "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main"
 
 
-def build_catalog() -> dict:
-    entries: list[dict] = []
+def _git_last_updated_iso(rel_paths: list[str]) -> str:
+    """Return ISO-8601 committer timestamp for the first path with git history, else ''."""
+    for rel_path in rel_paths:
+        try:
+            proc = subprocess.run(
+                ["git", "log", "-1", "--format=%cI", "--", rel_path],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+        except OSError:
+            return ""
+        if proc.returncode == 0:
+            ts = (proc.stdout or "").strip()
+            if ts:
+                return ts
+    return ""
 
-    for mod_dir in sorted(MODULES_DIR.iterdir()):
-        if not mod_dir.is_dir() or mod_dir.name.startswith("."):
-            continue
 
-        module_file = mod_dir / MODULE_FILENAME
-        if not module_file.is_file():
-            continue
+def _compute_stats_and_features(
+    data: dict[str, Any],
+    *,
+    official: bool,
+    has_panel: bool,
+    has_companion_panel: bool,
+    has_hud: bool,
+    has_extension: bool,
+) -> tuple[dict[str, Any], list[str]]:
+    tel = data.get("telemetry") if isinstance(data.get("telemetry"), dict) else {}
+    provider_type = str(tel.get("provider_type") or "").strip().lower()
+    adapter = str(tel.get("adapter") or "").strip().lower()
+    telemetry_provider = provider_type or adapter or "none"
 
-        data = json.loads(module_file.read_text(encoding="utf-8"))
-        folder_id = mod_dir.name
-        module_id = extract_module_id(data) or folder_id
-        default_panel_label = str(data.get("panel_label") or "Dashboard").strip()
+    keybinds = data.get("keybinds") if isinstance(data.get("keybinds"), dict) else {}
+    binds_scanner = data.get("binds_scanner") if isinstance(data.get("binds_scanner"), dict) else {}
+    scanner_actions = (
+        binds_scanner.get("actions") if isinstance(binds_scanner.get("actions"), dict) else {}
+    )
+    triggers = data.get("default_triggers") if isinstance(data.get("default_triggers"), list) else []
+    sequences = data.get("sequences") if isinstance(data.get("sequences"), dict) else {}
+    vr_presets = (
+        data.get("default_vr_presets") if isinstance(data.get("default_vr_presets"), dict) else {}
+    )
+    companion_tabs = data.get("companion_tabs") if isinstance(data.get("companion_tabs"), list) else []
+    hud_tabs = data.get("hud_tabs") if isinstance(data.get("hud_tabs"), list) else []
+    roster = (
+        data.get("default_character_roster")
+        if isinstance(data.get("default_character_roster"), list)
+        else []
+    )
+    pois = data.get("default_pois") if isinstance(data.get("default_pois"), list) else []
 
-        entry: dict = {
-            "id": module_id,
-            "name": extract_module_name(data) or module_id,
-            "version": str(data.get("version", "1.0.0")).strip(),
-            "description": str(data.get("description", "")).strip(),
-            "author": str(data.get("author", "Community")).strip(),
-            "process_names": extract_process_names(data),
-            "download_url": f"{RAW_BASE_URL}/modules/{folder_id}/{MODULE_FILENAME}",
-            "has_panel": False,
-            "has_companion_panel": False,
-            "has_extension": False,
+    features: list[str] = []
+    if official:
+        features.append("Official")
+    if has_panel:
+        features.append("Desktop Panel")
+    if has_companion_panel:
+        features.append("Phone Companion")
+    if has_hud:
+        features.append("HUD Overlay")
+    if has_extension:
+        features.append("Signed Extension")
+
+    if provider_type == "vision_hud":
+        features.append("Vision HUD")
+    elif provider_type == "localhost_http":
+        features.append("HTTP Telemetry")
+    elif provider_type == "native_file" or (adapter and adapter != "none"):
+        features.append("Live Telemetry")
+
+    if scanner_actions:
+        features.append("Keybind Scanner")
+    if triggers:
+        features.append("Voice Triggers")
+    if vr_presets:
+        features.append("VR Presets")
+    if roster:
+        features.append("Character Roster")
+    if companion_tabs:
+        features.append("Companion Deck")
+
+    stats: dict[str, Any] = {
+        "telemetry_provider": telemetry_provider,
+        "trigger_count": len(triggers),
+        "keybind_count": len(keybinds) + len(scanner_actions),
+        "sequence_count": len(sequences),
+        "vr_preset_count": len(vr_presets),
+        "companion_tab_count": len(companion_tabs),
+        "hud_tab_count": len(hud_tabs),
+        "character_count": len(roster),
+        "poi_count": len(pois),
+    }
+    return stats, features
+
+
+def _build_entry(game_dir: Path, author_dir: Path) -> dict[str, Any] | None:
+    module_file = author_dir / MODULE_FILENAME
+    if not module_file.is_file():
+        return None
+
+    data = json.loads(module_file.read_text(encoding="utf-8"))
+    game_folder = game_dir.name
+    author_id = author_dir.name
+    game_id = extract_module_id(data) or game_folder
+    official = author_id == OFFICIAL_AUTHOR_ID
+    package_id = f"{game_id}/{author_id}"
+    compat_id = game_id if official else f"{game_id}__{author_id}"
+    default_panel_label = str(data.get("panel_label") or "Dashboard").strip()
+    base_raw = f"{RAW_BASE_URL}/modules/{game_folder}/{author_id}"
+
+    raw_game_ids = data.get("game_ids")
+    game_ids = (
+        [str(g).strip() for g in raw_game_ids if str(g).strip()]
+        if isinstance(raw_game_ids, list)
+        else []
+    )
+
+    updated_at = _git_last_updated_iso(
+        [f"modules/{game_folder}/{author_id}", f"modules/{game_folder}"]
+    )
+
+    desktop_panel = author_dir / PANEL_FILENAME
+    has_panel = desktop_panel.is_file()
+
+    companion_panel = author_dir / COMPANION_FILENAME
+    has_companion_panel = companion_panel.is_file()
+
+    hud_panel = author_dir / HUD_FILENAME
+    has_hud = hud_panel.is_file()
+
+    py_files = discover_python_files(author_dir)
+    sig_file = author_dir / EXTENSION_SIG_FILENAME
+    has_extension = bool(official and sig_file.is_file() and py_files)
+
+    stats, features = _compute_stats_and_features(
+        data,
+        official=official,
+        has_panel=has_panel,
+        has_companion_panel=has_companion_panel,
+        has_hud=has_hud,
+        has_extension=has_extension,
+    )
+
+    entry: dict[str, Any] = {
+        "id": compat_id,
+        "package_id": package_id,
+        "game_id": game_id,
+        "author_id": author_id,
+        "official": official,
+        "name": extract_module_name(data) or game_id,
+        "version": str(data.get("version", "1.0.0")).strip(),
+        "description": str(data.get("description", "")).strip(),
+        "author": str(data.get("author", "Community")).strip(),
+        "updated_at": updated_at,
+        "process_names": extract_process_names(data),
+        "download_url": f"{base_raw}/{MODULE_FILENAME}",
+        "has_panel": has_panel,
+        "has_companion_panel": has_companion_panel,
+        "has_hud": has_hud,
+        "has_extension": has_extension,
+        "features": features,
+        "stats": stats,
+    }
+    if game_ids:
+        entry["game_ids"] = game_ids
+
+    if has_panel:
+        entry["panel_label"] = default_panel_label
+        entry["panel_url"] = f"{base_raw}/{PANEL_FILENAME}"
+
+    if has_companion_panel:
+        companion_label = str(
+            data.get("companion_panel_label") or data.get("panel_label") or "Deck"
+        ).strip()
+        entry["companion_panel_label"] = companion_label
+        entry["companion_panel_url"] = f"{base_raw}/{COMPANION_FILENAME}"
+
+    if has_hud:
+        entry["hud_url"] = f"{base_raw}/{HUD_FILENAME}"
+
+    if has_extension:
+        entry["extension_sig_url"] = f"{base_raw}/{EXTENSION_SIG_FILENAME}"
+        entry["extension_files"] = {
+            rel_path: f"{base_raw}/{rel_path}" for rel_path in sorted(py_files.keys())
         }
 
-        desktop_panel = mod_dir / PANEL_FILENAME
-        if desktop_panel.is_file():
-            entry["has_panel"] = True
-            entry["panel_label"] = default_panel_label
-            entry["panel_url"] = f"{RAW_BASE_URL}/modules/{folder_id}/{PANEL_FILENAME}"
+    return entry
 
-        companion_panel = mod_dir / COMPANION_FILENAME
-        if companion_panel.is_file():
-            companion_label = str(
-                data.get("companion_panel_label") or data.get("panel_label") or "Deck"
-            ).strip()
-            entry["has_companion_panel"] = True
-            entry["companion_panel_label"] = companion_label
-            entry["companion_panel_url"] = (
-                f"{RAW_BASE_URL}/modules/{folder_id}/{COMPANION_FILENAME}"
-            )
 
-        py_files = discover_python_files(mod_dir)
-        sig_file = mod_dir / EXTENSION_SIG_FILENAME
-        if sig_file.is_file() and py_files:
-            entry["has_extension"] = True
-            entry["extension_sig_url"] = (
-                f"{RAW_BASE_URL}/modules/{folder_id}/{EXTENSION_SIG_FILENAME}"
-            )
-            entry["extension_files"] = {
-                rel_path: f"{RAW_BASE_URL}/modules/{folder_id}/{rel_path}"
-                for rel_path in sorted(py_files.keys())
-            }
+def build_catalog() -> dict[str, Any]:
+    entries: list[dict[str, Any]] = []
 
-        entries.append(entry)
+    for game_dir in sorted(MODULES_DIR.iterdir()):
+        if not game_dir.is_dir() or game_dir.name.startswith(".") or game_dir.name == "__pycache__":
+            continue
+        for author_dir in sorted(game_dir.iterdir()):
+            if (
+                not author_dir.is_dir()
+                or author_dir.name.startswith(".")
+                or author_dir.name == "__pycache__"
+            ):
+                continue
+            entry = _build_entry(game_dir, author_dir)
+            if entry is not None:
+                entries.append(entry)
 
-    entries.sort(key=lambda item: item["id"])
+    entries.sort(
+        key=lambda item: (item["game_id"], 0 if item["official"] else 1, item["author_id"])
+    )
     return {
         "schema_version": 1,
         "modules": entries,

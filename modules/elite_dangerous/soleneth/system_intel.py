@@ -385,6 +385,9 @@ def _normalize_body_record(b: Dict[str, Any], source: str = "edsm") -> Optional[
             if gname and gname not in bio_species:
                 bio_species.append(gname)
 
+    raw_wf = b.get("WasFootfalled") if "WasFootfalled" in b else b.get("wasFootfalled")
+    was_footfalled = bool(raw_wf) if isinstance(raw_wf, bool) else None
+
     return {
         "id": f"body:{name.lower()}",
         "kind": "star" if (btype.lower() == "star" or bool(b.get("StarType"))) else ("moon" if is_moon else "planet"),
@@ -400,6 +403,7 @@ def _normalize_body_record(b: Dict[str, Any], source: str = "edsm") -> Optional[
         "atmosphere": atmo,
         "volcanism": volcanism,
         "terraform_state": terraform,
+        "was_footfalled": was_footfalled,
         "bio_signals": bio_signals,
         "geo_signals": geo_signals,
         "bio_species": bio_species,
@@ -414,6 +418,194 @@ def _normalize_body_record(b: Dict[str, Any], source: str = "edsm") -> Optional[
         "semi_major_axis_m": sma_m,
         "anomalies": [],
         "source": source,
+    }
+
+
+def annotate_body_bio_value(body: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """
+    Computes local exobiology species candidates and Vista Genomics base / First Footfall
+    payout estimates for a normalized body dict without any network calls.
+    """
+    if not isinstance(body, dict):
+        return None
+    bio_count = int(body.get("bio_signals") or 0)
+    bio_species = [str(s).strip() for s in (body.get("bio_species") or []) if str(s or "").strip()]
+    if bio_count <= 0 and not bio_species:
+        return None
+
+    try:
+        from .callouts import (
+            MIN_HIGH_VALUE_BIO_CR,
+            estimate_species_value,
+            format_credits,
+            predict_high_value_bio,
+        )
+    except Exception:
+        return None
+
+    grav_g = body.get("gravity_g")
+    surface_gravity_ms2 = (float(grav_g) * 9.80665) if isinstance(grav_g, (int, float)) else None
+    pred_input = {
+        "PlanetClass": body.get("subtype") or body.get("type") or "",
+        "AtmosphereType": body.get("atmosphere") or "",
+        "Volcanism": body.get("volcanism") or "",
+        "SurfaceTemperature": body.get("temp_k"),
+        "SurfaceGravity": surface_gravity_ms2,
+    }
+    raw_preds = predict_high_value_bio(
+        pred_input,
+        reported_genuses=bio_species or None,
+        min_value_cr=0,
+    )
+    predicted_high_value: List[Dict[str, Any]] = []
+    for cand in raw_preds:
+        base_cr = int(cand.get("value") or 0)
+        ff_cr = base_cr * 5
+        predicted_high_value.append({
+            "species": str(cand.get("species") or ""),
+            "genus": str(cand.get("genus") or ""),
+            "base_cr": base_cr,
+            "first_footfall_cr": ff_cr,
+            "base_display": format_credits(base_cr),
+            "ff_display": format_credits(ff_cr),
+        })
+    predicted_high_value.sort(key=lambda c: -c["base_cr"])
+
+    confirmed_species_values: List[Dict[str, Any]] = []
+    for sp in bio_species:
+        base_cr = int(estimate_species_value(sp))
+        ff_cr = base_cr * 5
+        confirmed_species_values.append({
+            "name": sp,
+            "base_cr": base_cr,
+            "first_footfall_cr": ff_cr,
+            "base_display": format_credits(base_cr),
+            "ff_display": format_credits(ff_cr),
+        })
+    confirmed_species_values.sort(key=lambda c: -c["base_cr"])
+
+    max_base_candidates = [c["base_cr"] for c in predicted_high_value] + [c["base_cr"] for c in confirmed_species_values]
+    max_single_base_cr = max(max_base_candidates) if max_base_candidates else 0
+    max_single_ff_cr = max_single_base_cr * 5
+    worth_scanning = (
+        any(c["base_cr"] >= MIN_HIGH_VALUE_BIO_CR for c in predicted_high_value)
+        or any(c["base_cr"] >= MIN_HIGH_VALUE_BIO_CR for c in confirmed_species_values)
+    )
+    tier = "high_value" if worth_scanning else "low_to_moderate"
+    raw_wf = body.get("was_footfalled")
+    first_footfall_eligible: Optional[bool] = (not raw_wf) if isinstance(raw_wf, bool) else None
+
+    if worth_scanning:
+        high_cands = [c for c in predicted_high_value if c["base_cr"] >= MIN_HIGH_VALUE_BIO_CR][:2]
+        if not high_cands:
+            high_cands = [
+                {"species": c["name"], "base_display": c["base_display"], "ff_display": c["ff_display"]}
+                for c in confirmed_species_values if c["base_cr"] >= MIN_HIGH_VALUE_BIO_CR
+            ][:2]
+        cand_parts = [f"{c['species']} (~{c['base_display']} base / ~{c['ff_display']} w/ First Footfall)" for c in high_cands]
+        summary = f"High-value candidate: {', '.join(cand_parts)}."
+    else:
+        thresh_txt = format_credits(MIN_HIGH_VALUE_BIO_CR)
+        summary = (
+            f"No high-value (>={thresh_txt} base) exobiology species predicted for this body's class, "
+            "atmosphere, and surface temperature (likely routine 1M–4M Cr base genera; 5x with First Footfall)."
+        )
+
+    return {
+        "worth_scanning": worth_scanning,
+        "tier": tier,
+        "first_footfall_eligible": first_footfall_eligible,
+        "predicted_high_value": predicted_high_value,
+        "confirmed_species_values": confirmed_species_values,
+        "max_single_base_cr": max_single_base_cr,
+        "max_single_ff_cr": max_single_ff_cr,
+        "summary": summary,
+    }
+
+
+def build_system_bio_summary(bodies_list: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Aggregates per-body exobiology predictions into a compact system-wide `bio_summary`
+    and attaches `bio_value_estimate` onto any body with biological signals or species.
+    """
+    total_bio_bodies = 0
+    total_bio_signals = 0
+    high_value_bodies: List[Dict[str, Any]] = []
+    other_bio_bodies: List[Dict[str, Any]] = []
+
+    try:
+        from .callouts import MIN_HIGH_VALUE_BIO_CR, format_credits
+    except Exception:
+        MIN_HIGH_VALUE_BIO_CR = 7_000_000
+        def format_credits(amt: int) -> str:
+            return f"{amt} Cr"
+
+    for b in (bodies_list or []):
+        if not isinstance(b, dict):
+            continue
+        bio_cnt = int(b.get("bio_signals") or 0)
+        has_sp = bool(b.get("bio_species"))
+        if bio_cnt <= 0 and not has_sp:
+            continue
+        total_bio_bodies += 1
+        total_bio_signals += max(bio_cnt, len(b.get("bio_species") or []))
+
+        est = b.get("bio_value_estimate")
+        if not isinstance(est, dict):
+            est = annotate_body_bio_value(b)
+            if est is not None:
+                b["bio_value_estimate"] = est
+        if not isinstance(est, dict):
+            continue
+
+        common_row = {
+            "body": b.get("name"),
+            "bio_signals": bio_cnt,
+            "distance_ls": b.get("distance_ls"),
+            "subtype": b.get("subtype"),
+            "atmosphere": b.get("atmosphere"),
+            "temp_k": b.get("temp_k"),
+            "summary": est.get("summary"),
+        }
+        if est.get("worth_scanning"):
+            preds = est.get("predicted_high_value") or []
+            confs = est.get("confirmed_species_values") or []
+            top_cand = preds[0]["species"] if preds else (confs[0]["name"] if confs else None)
+            high_value_bodies.append({
+                **common_row,
+                "first_footfall_eligible": est.get("first_footfall_eligible"),
+                "top_candidate": top_cand,
+                "max_base_cr": est.get("max_single_base_cr", 0),
+                "max_ff_cr": est.get("max_single_ff_cr", 0),
+            })
+        else:
+            other_bio_bodies.append(common_row)
+
+    high_value_bodies.sort(key=lambda r: (-int(r.get("max_base_cr") or 0), float(r.get("distance_ls") if r.get("distance_ls") is not None else 9e9)))
+    has_high_value_bio = bool(high_value_bodies)
+
+    if total_bio_bodies == 0:
+        verdict = "No biological signals detected in this system."
+    elif has_high_value_bio:
+        best = high_value_bodies[0]
+        base_disp = format_credits(int(best.get("max_base_cr") or 0))
+        ff_disp = format_credits(int(best.get("max_ff_cr") or 0))
+        cand_txt = f" ({best['top_candidate']}, ~{base_disp} base / ~{ff_disp} w/ First Footfall)" if best.get("top_candidate") else ""
+        verdict = f"Yes — {len(high_value_bodies)} high-value biological target(s) found; top pick is {best['body']}{cand_txt}."
+    else:
+        thresh_txt = format_credits(MIN_HIGH_VALUE_BIO_CR)
+        verdict = (
+            f"No high-value (>={thresh_txt} base) exobiology candidates predicted across {total_bio_bodies} body/bodies "
+            "based on current body class, atmosphere, and surface temperature."
+        )
+
+    return {
+        "total_bio_bodies": total_bio_bodies,
+        "total_bio_signals": total_bio_signals,
+        "has_high_value_bio": has_high_value_bio,
+        "high_value_bodies": high_value_bodies,
+        "other_bio_bodies": other_bio_bodies,
+        "verdict": verdict,
     }
 
 
@@ -911,6 +1103,7 @@ class EDSystemIntelManager:
                 parent_b = body_by_id.get(pid) if isinstance(pid, int) else None
                 b["anomalies"] = classify_body_anomalies(b, parent_body=parent_b)
 
+        bio_summary = build_system_bio_summary(bodies_list)
         settlements_count = sum(1 for s in stations_list if s.get("is_settlement"))
         orbital_count = len(stations_list) - settlements_count
 
@@ -922,6 +1115,7 @@ class EDSystemIntelManager:
             "station_count": orbital_count,
             "settlement_count": settlements_count,
             "bodies": bodies_list,
+            "bio_summary": bio_summary,
             "stations": stations_list,
             "source": " + ".join(sources_used) if sources_used else "No data",
             "fetched_at": time.time(),

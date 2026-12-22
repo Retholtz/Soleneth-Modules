@@ -13,14 +13,16 @@ import os
 import re
 import threading
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from core.game_extensions import GameExtension
 from core.logger import get_logger
 
 from .ambient_radio import (
     AmbientRadioEngine,
+    sanitize_anarchy_terms,
     sanitize_mail_slot_references,
+    sanitize_npc_meta_terms,
     station_has_mail_slot,
 )
 from .bgs_powerplay import BgsPowerplayTracker
@@ -30,6 +32,7 @@ from .eddn_sync import EddnUploaderWorker
 from .engineering_shopping import EngineeringShoppingManager, normalize_shopping_item_input
 from .journal_indexer import JournalIndexer
 from .massacre_tracker import MassacreStackTracker, coerce_valid_db_path
+from .mission_tracker import MissionTracker
 from .material_optimizer import (
     optimize_material_trades,
     parse_ship_build_json,
@@ -100,6 +103,50 @@ def is_manifest_scan_hail(raw_event: Any) -> bool:
     sender_blob = f"{str(raw_event.get('From') or '')} {str(raw_event.get('From_Localised') or '')}".lower()
     if any(s in sender_blob for s in _SCAN_SENDER_TOKENS) and ("onstartscan" in msg_low or "startscan" in msg_low):
         return True
+    return False
+
+
+def is_undiscovered_primary_star_scan(
+    raw_event: Any,
+    arrival_body: str = "",
+    arrival_body_id: Optional[int] = None,
+) -> bool:
+    """
+    Returns True when an Elite Dangerous `Scan` event confirms the system's arrival/primary star
+    has never been discovered by another Commander (`WasDiscovered` is explicitly False).
+    Ignores planets, moons, belt clusters, NavBeaconDetail scans, and distant secondary stars.
+    """
+    if not isinstance(raw_event, dict):
+        return False
+    if raw_event.get("WasDiscovered") is not False:
+        return False
+    scan_type = str(raw_event.get("ScanType") or "").strip().lower()
+    if scan_type == "navbeacondetail":
+        return False
+    if not str(raw_event.get("StarType") or "").strip():
+        return False
+
+    body_name = str(raw_event.get("BodyName") or "").strip()
+    if "belt cluster" in body_name.lower():
+        return False
+
+    body_id = raw_event.get("BodyID")
+    dist_ls = raw_event.get("DistanceFromArrivalLS")
+
+    if arrival_body and body_name and body_name.lower() == arrival_body.strip().lower():
+        return True
+    if arrival_body_id is not None and isinstance(body_id, int) and body_id == arrival_body_id:
+        return True
+
+    try:
+        if dist_ls is not None and float(dist_ls) <= 0.05:
+            return True
+    except (TypeError, ValueError):
+        pass
+
+    if isinstance(body_id, int) and body_id == 0 and dist_ls is None:
+        return True
+
     return False
 
 DEFAULT_BOOKMARK_FOLDERS: List[str] = [
@@ -306,6 +353,7 @@ class EliteDangerousExtension(GameExtension):
         self.bgs_powerplay: BgsPowerplayTracker = BgsPowerplayTracker()
         self.surface_nav: SurfaceNavManager = SurfaceNavManager()
         self.massacre_tracker: Optional[MassacreStackTracker] = None
+        self.mission_tracker: Optional[MissionTracker] = None
         self.underworld: Optional[UnderworldManager] = None
         self._profile_extras_cache: Dict[str, Any] = {}
         self._live_carrier_stats: Optional[Dict[str, Any]] = None
@@ -320,6 +368,10 @@ class EliteDangerousExtension(GameExtension):
         self._nav_route_cache_mtime: float = 0.0
         self._nav_route_cache_raw: Optional[List[Dict[str, Any]]] = None
         self._community_goals: Dict[str, Dict[str, Any]] = {}
+        self._arrival_system_key: str = ""
+        self._arrival_body_name: str = ""
+        self._arrival_body_id: Optional[int] = None
+        self._announced_undiscovered_systems: Set[str] = set()
 
     @staticmethod
     def _parse_iso_expiry_ts(raw_expiry: Any) -> Optional[float]:
@@ -461,32 +513,283 @@ class EliteDangerousExtension(GameExtension):
                 pass
         return st_name, st_type
 
+    def get_crew_voice_filter_profile(
+        self,
+        state_snapshot: Optional[Dict[str, Any]] = None,
+        profile: Optional[Dict[str, Any]] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Applies an encrypted ship-to-suit/SRV comms filter to crew voices whenever
+        the Commander is on foot or driving the single-seat SRV, unless disabled
+        via the `secure_comms_remote_filter` profile toggle.
+        """
+        st = state_snapshot if isinstance(state_snapshot, dict) else {}
+        prof = profile if isinstance(profile, dict) else {}
+        if not bool(prof.get("secure_comms_remote_filter", True)):
+            return None
+        if bool(st.get("on_foot")) or bool(st.get("in_srv")):
+            return {
+                "preset": "secure_comms",
+                "low_hz": 220.0,
+                "high_hz": 4200.0,
+                "drive": 1.18,
+                "include_chirps": True,
+            }
+        return None
+
+    def describe_chitchat_context(
+        self,
+        state_snapshot: Optional[Dict[str, Any]] = None,
+        event_type: str = "",
+        profile: Optional[Dict[str, Any]] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Shifts crew chatter perspective when the Commander is away from the ship
+        (on foot or in the single-seat SRV) so the crew speaks over encrypted remote
+        comms instead of talking about docking clamps or empty cargo holds.
+        """
+        st = state_snapshot if isinstance(state_snapshot, dict) else {}
+        star_sys = str(st.get("star_system") or "").strip()
+        stn_name, _ = self._resolve_live_station_context(st)
+        body = str(st.get("body") or "").strip()
+        ship_name = str(
+            st.get("ship_display_name") or st.get("ship_name") or st.get("ship") or "the ship"
+        ).strip()
+
+        if bool(st.get("on_foot")):
+            if bool(st.get("on_foot_social_space")):
+                sub_loc = f"inside the station concourse / social space at {stn_name or star_sys or 'the port'}"
+            elif bool(st.get("on_foot_in_hangar")):
+                sub_loc = f"in the docking hangar at {stn_name or star_sys or 'the port'}"
+            elif bool(st.get("on_foot_exterior")) or bool(st.get("on_foot_on_planet")):
+                sub_loc = f"out on foot at {stn_name or body or star_sys or 'the planetary surface'}"
+            elif bool(st.get("on_foot_in_station")):
+                sub_loc = f"on foot inside {stn_name or star_sys or 'the station'}"
+            else:
+                sub_loc = f"on foot near {stn_name or body or star_sys or 'the landing site'}"
+
+            env_cues: List[str] = []
+            if bool(st.get("low_oxygen")):
+                env_cues.append("low suit oxygen")
+            if bool(st.get("low_health")):
+                env_cues.append("low suit health")
+            if bool(st.get("is_in_danger")) or bool(st.get("in_combat")):
+                env_cues.append("active threat nearby")
+            if bool(st.get("very_cold")):
+                env_cues.append("extreme cold")
+            elif bool(st.get("cold")):
+                env_cues.append("cold environment")
+            if bool(st.get("very_hot")):
+                env_cues.append("extreme heat")
+            elif bool(st.get("hot")):
+                env_cues.append("hot environment")
+            if bool(st.get("breathable_atmosphere")):
+                env_cues.append("breathable atmosphere")
+            env_part = f" ({', '.join(env_cues)})" if env_cues else ""
+
+            bp_consumables = st.get("backpack_consumables")
+            bp_items = st.get("backpack_items")
+            bp_data = st.get("backpack_data")
+            if bp_consumables is None:
+                gm = getattr(self, "game_manager", None)
+                adapter = getattr(gm, "active_telemetry_adapter", None) if gm is not None else None
+                if adapter is not None and hasattr(adapter, "get_state"):
+                    try:
+                        full_st = adapter.get_state() or {}
+                        if isinstance(full_st, dict):
+                            if bp_consumables is None:
+                                bp_consumables = full_st.get("backpack_consumables")
+                            if bp_items is None:
+                                bp_items = full_st.get("backpack_items")
+                            if bp_data is None:
+                                bp_data = full_st.get("backpack_data")
+                    except Exception:
+                        pass
+
+            def _fmt_bp_entries(entries: Any, cap: int) -> List[str]:
+                out: List[str] = []
+                if not isinstance(entries, list):
+                    return out
+                for it in entries:
+                    if not isinstance(it, dict):
+                        continue
+                    nm = str(it.get("name") or "").strip()
+                    try:
+                        cnt = int(it.get("count") or 0)
+                    except (TypeError, ValueError):
+                        cnt = 0
+                    if nm and cnt > 0:
+                        out.append(f"{nm} x{cnt}")
+                        if len(out) >= cap:
+                            break
+                return out
+
+            if isinstance(bp_consumables, list):
+                cons_parts = _fmt_bp_entries(bp_consumables, 10)
+                if cons_parts:
+                    backpack_grounding = (
+                        " LIVE SUIT CONSUMABLES (ground truth from Backpack.json): "
+                        + ", ".join(cons_parts)
+                        + ". STRICT ACCURACY: Never claim the Commander is missing a medkit, energy cell, "
+                        "or grenade listed here, and never invent fake suit telemetry readings."
+                    )
+                else:
+                    backpack_grounding = (
+                        " LIVE SUIT CONSUMABLES (ground truth from Backpack.json): Empty (0 consumables carried). "
+                        "STRICT ACCURACY: Never invent fake suit telemetry readings."
+                    )
+            else:
+                backpack_grounding = (
+                    " STRICT ACCURACY: Do not invent fake suit telemetry readings or claim the Commander forgot "
+                    "medkits, energy cells, or gear."
+                )
+
+            loot_parts = _fmt_bp_entries(bp_items, 6) + _fmt_bp_entries(bp_data, 6)
+            if loot_parts:
+                backpack_grounding += " Carried backpack items/data: " + ", ".join(loot_parts[:6]) + "."
+
+            return {
+                "context_mode": "on_foot",
+                "phase_override": (
+                    f"Commander is ON FOOT {sub_loc}{env_part}; "
+                    f"the crew is back aboard {ship_name} talking over encrypted suit comms"
+                ),
+                "grounding": (
+                    "ON-FOOT ENCRYPTED SUIT COMMS RULE: The Commander is currently ON FOOT away from the ship, "
+                    "while you and the crew remain aboard the parked ship speaking over a secure ship-to-suit radio link. "
+                    "DO NOT talk about ship docking clamps, landing pads, empty cargo holds, cargo racks, ship thrusters, "
+                    "or flying the ship. Focus instead on suit/ground overwatch, settlement/concourse/exobiology vibes, "
+                    "or playful ship-side check-ins (e.g., coffee getting cold on the bridge, keeping the engines warm, "
+                    "holding the ramp ready for a fast dust-off)."
+                    + backpack_grounding
+                ),
+                "suppress_cargo_grounding": True,
+                "suppress_route_grounding": True,
+                "suppress_ship_status_context": True,
+                "prefer_screen_peek": True,
+            }
+
+        if bool(st.get("in_srv")):
+            surf_loc = body or stn_name or star_sys or "the planetary surface"
+            return {
+                "context_mode": "srv",
+                "phase_override": (
+                    f"Commander is driving the single-seat SRV across {surf_loc}; "
+                    f"the crew is back aboard {ship_name} monitoring over encrypted comms"
+                ),
+                "grounding": (
+                    "SINGLE-SEAT SRV ENCRYPTED COMMS RULE: The Commander is driving solo in the single-seat SRV "
+                    "on the planetary surface while you and the crew remain aboard the ship speaking over a secure comms link. "
+                    "DO NOT talk about ship docking clamps, ship cargo holds, mail slots, or flying the main ship. "
+                    "Focus on SRV driving, low-G terrain jumps, turret/wave-scanner prospecting, rough landings, "
+                    "surface geology/exobiology, or ship-side overwatch/recall banter."
+                ),
+                "suppress_cargo_grounding": True,
+                "suppress_route_grounding": True,
+                "suppress_ship_status_context": True,
+                "prefer_screen_peek": False,
+            }
+
+        return None
+
     def describe_chitchat_grounding(
         self,
         state_snapshot: Optional[Dict[str, Any]] = None,
         event_type: str = "",
     ) -> str:
-        st_name, st_type = self._resolve_live_station_context(state_snapshot)
-        if str(event_type or "").strip().lower() == "approachsettlement" and not st_type:
-            st_type = "OnFootSettlement"
-        if station_has_mail_slot(st_type, st_name):
-            return (
-                f" DOCKING FACILITY: {st_name or 'Station'} ({st_type}) is an enclosed starport/asteroid base "
-                "(mail slot present)."
-            )
-        if st_name or st_type:
-            return (
-                f" DOCKING FACILITY RULE: Current/approached facility '{st_name or 'landing site'}' "
-                f"({st_type or 'open-pad facility'}) has EXPOSED OPEN EXTERIOR LANDING PADS — it has "
-                "NO mail slot, NO orbital slot, and NO enclosed access corridor. NEVER mention a mail slot, "
-                "mailslot, orbital slot, toast rack, or docking corridor here."
-            )
-        return (
-            " DOCKING TERMINOLOGY RULE: NEVER mention a mail slot, mailslot, orbital slot, or toast rack "
-            "unless actively at a Large Starport (Coriolis/Orbis/Ocellus) or Asteroid Base. "
-            "Settlements, Planetary Ports, Outposts, Fleet Carriers, Squadron Carriers, and Megaships have "
-            "open exterior pads with NO mail slot."
-        )
+        st_chk = state_snapshot if isinstance(state_snapshot, dict) else {}
+        remote_mode = bool(st_chk.get("on_foot")) or bool(st_chk.get("in_srv"))
+        raid_grounding = ""
+        if str(event_type or "").strip().lower() == "undocked":
+            radio_raid = getattr(self, "ambient_radio", None)
+            if radio_raid is not None and hasattr(radio_raid, "get_departure_raid_grounding"):
+                try:
+                    raid_grounding = str(radio_raid.get_departure_raid_grounding(state_snapshot=st_chk) or "").strip()
+                except Exception:
+                    raid_grounding = ""
+        dock_rule = ""
+        if not remote_mode:
+            st_name, st_type = self._resolve_live_station_context(st_chk)
+            if str(event_type or "").strip().lower() == "approachsettlement" and not st_type:
+                st_type = "OnFootSettlement"
+            if station_has_mail_slot(st_type, st_name):
+                dock_rule = (
+                    f" DOCKING FACILITY: {st_name or 'Station'} ({st_type}) is an enclosed starport/asteroid base "
+                    "(mail slot present)."
+                )
+            elif st_name or st_type:
+                dock_rule = (
+                    f" DOCKING FACILITY RULE: Current/approached facility '{st_name or 'landing site'}' "
+                    f"({st_type or 'open-pad facility'}) has EXPOSED OPEN EXTERIOR LANDING PADS — it has "
+                    "NO mail slot, NO orbital slot, and NO enclosed access corridor. NEVER mention a mail slot, "
+                    "mailslot, orbital slot, toast rack, or docking corridor here."
+                )
+            else:
+                dock_rule = (
+                    " DOCKING TERMINOLOGY RULE: NEVER mention a mail slot, mailslot, orbital slot, or toast rack "
+                    "unless actively at a Large Starport (Coriolis/Orbis/Ocellus) or Asteroid Base. "
+                    "Settlements, Planetary Ports, Outposts, Fleet Carriers, Squadron Carriers, and Megaships have "
+                    "open exterior pads with NO mail slot."
+                )
+
+        star_sys = str(st_chk.get("star_system") or "").strip()
+        if star_sys and star_sys.lower() not in ("unknown", "—", "none"):
+            body_grounding = ""
+            radio = getattr(self, "ambient_radio", None)
+            if radio is not None:
+                matching_ctx = None
+                try:
+                    sys_low = star_sys.lower()
+                    with radio._lock:
+                        for cand_ctx in getattr(radio, "_system_ctx", {}).values():
+                            if isinstance(cand_ctx, dict) and str(cand_ctx.get("star_system") or "").strip().lower() == sys_low:
+                                matching_ctx = cand_ctx
+                                break
+                    sb = radio._get_established_system_bodies(star_sys, ctx=matching_ctx)
+                    body_grounding = AmbientRadioEngine.format_system_bodies_grounding(sb)
+                except Exception:
+                    body_grounding = ""
+            else:
+                try:
+                    from .system_intel import get_ed_system_intel_manager
+                    cached = get_ed_system_intel_manager().get_cached_system_intel(star_sys)
+                    if isinstance(cached, dict):
+                        sb = AmbientRadioEngine.aggregate_system_bodies(star_sys, intel_cached=cached)
+                        body_grounding = AmbientRadioEngine.format_system_bodies_grounding(sb)
+                except Exception:
+                    body_grounding = ""
+            if body_grounding:
+                return f"{dock_rule} {body_grounding} {raid_grounding}".strip()
+
+        return f"{dock_rule} {raid_grounding}".strip()
+
+    def describe_live_telemetry_context(
+        self,
+        game_id: str,
+        state_snapshot: Optional[Dict[str, Any]] = None,
+        profile: Optional[Dict[str, Any]] = None,
+    ) -> str:
+        if not self.matches_game(game_id, profile):
+            return ""
+        tracker = self.mission_tracker
+        if tracker is None and self.game_manager is not None:
+            try:
+                tracker = self._ensure_mission_tracker(self.game_manager)
+            except Exception:
+                tracker = None
+        if tracker is None or not hasattr(tracker, "format_active_missions_for_prompt"):
+            return ""
+        st = state_snapshot if isinstance(state_snapshot, dict) else {}
+        cur_sys = str(st.get("star_system") or "").strip()
+        cur_stn = str(st.get("station") or st.get("settlement") or "").strip()
+        try:
+            return str(tracker.format_active_missions_for_prompt(
+                current_system=cur_sys,
+                current_station=cur_stn,
+                max_items=4,
+            ) or "")
+        except Exception:
+            return ""
 
     def sanitize_proactive_callout(
         self,
@@ -494,7 +797,24 @@ class EliteDangerousExtension(GameExtension):
         state_snapshot: Optional[Dict[str, Any]] = None,
     ) -> str:
         st_name, st_type = self._resolve_live_station_context(state_snapshot)
-        return sanitize_mail_slot_references(text, station_type=st_type, station_name=st_name)
+        out = sanitize_mail_slot_references(text, station_type=st_type, station_name=st_name)
+        out = sanitize_npc_meta_terms(out)
+        return sanitize_anarchy_terms(out)
+
+    def resolve_event_chatter_routing(
+        self,
+        game_id: str,
+        event_type: str,
+        raw_event: Dict[str, Any],
+        state_snapshot: Dict[str, Any],
+    ) -> Optional[str]:
+        prof = self.game_manager.get_profile(game_id) if self.game_manager is not None else None
+        if not self.matches_game(game_id, prof):
+            return None
+        radio = getattr(self, "ambient_radio", None)
+        if radio is None or not hasattr(radio, "consume_event_chatter_routing"):
+            return None
+        return radio.consume_event_chatter_routing(game_id, event_type)
 
     def get_poi_extra_section(self, game_id: str) -> Optional[Dict[str, Any]]:
         prof = self.game_manager.get_profile(game_id) if self.game_manager is not None else None
@@ -552,6 +872,28 @@ class EliteDangerousExtension(GameExtension):
             self.plotter = self.plotter or ElitePlotterManager()
             self.journal_indexer = self.journal_indexer or JournalIndexer()
 
+        if self.plotter is not None and hasattr(self.plotter, "set_route_updated_callback"):
+            def _on_plotter_route_updated(snap: Dict[str, Any]) -> None:
+                gm_ref = self.game_manager
+                ge = getattr(gm_ref, "_game_engine", None) if gm_ref is not None else self.engine
+                if ge and callable(getattr(ge, "on_notify", None)) and isinstance(snap, dict):
+                    try:
+                        ge.on_notify("ed_plotter_update", {"success": True, **snap})
+                    except Exception:
+                        pass
+
+            self.plotter.set_route_updated_callback(_on_plotter_route_updated)
+
+        if self.plotter is not None and hasattr(self.plotter, "set_refuel_injected_callback"):
+            def _on_plotter_refuel_injected(info: Dict[str, Any]) -> None:
+                if self.callouts is not None and hasattr(self.callouts, "emit_neutron_refuel_inserted"):
+                    try:
+                        self.callouts.emit_neutron_refuel_inserted("elite_dangerous", info)
+                    except Exception:
+                        pass
+
+            self.plotter.set_refuel_injected_callback(_on_plotter_refuel_injected)
+
         if self.journal_indexer is not None:
             try:
                 self.journal_indexer.start()
@@ -559,7 +901,15 @@ class EliteDangerousExtension(GameExtension):
                 logger.debug("[ED_EXT] Error starting journal_indexer: %s", e)
 
         self._ensure_massacre_tracker(game_manager)
+        try:
+            m_tracker = self._ensure_mission_tracker(game_manager)
+            jdir_m = self._resolve_journal_dir(game_manager)
+            if jdir_m:
+                m_tracker.rehydrate_from_journals(jdir_m)
+        except Exception as e:
+            logger.debug("[ED_EXT] Error rehydrating mission_tracker: %s", e)
 
+        jdir: Optional[str] = None
         try:
             jdir = self._resolve_journal_dir(game_manager)
             if jdir:
@@ -574,10 +924,20 @@ class EliteDangerousExtension(GameExtension):
                 engine=engine,
                 tts_manager=tts_mgr,
                 journal_indexer=self.journal_indexer,
+                bgs_tracker=self.bgs_powerplay,
             )
             game_manager.ambient_radio = self.ambient_radio
-        elif self.ambient_radio is not None and getattr(self.ambient_radio, "journal_indexer", None) is None:
-            self.ambient_radio.journal_indexer = self.journal_indexer
+        elif self.ambient_radio is not None:
+            if getattr(self.ambient_radio, "journal_indexer", None) is None:
+                self.ambient_radio.journal_indexer = self.journal_indexer
+            if getattr(self.ambient_radio, "bgs_tracker", None) is None:
+                self.ambient_radio.bgs_tracker = self.bgs_powerplay
+        if self.ambient_radio is not None and jdir:
+            for _gid in ("elite_dangerous", "elite_dangerous_64"):
+                try:
+                    self.ambient_radio.seed_commander_and_crime_state(_gid, jdir)
+                except Exception as e:
+                    logger.debug("[ED_EXT] Error seeding ambient_radio state for %s: %s", _gid, e)
 
         if self.callouts is None:
             self.callouts = EliteCalloutsEngine(
@@ -614,6 +974,11 @@ class EliteDangerousExtension(GameExtension):
                 self.massacre_tracker.close()
             except Exception as e:
                 logger.debug("[ED_EXT] Error closing massacre_tracker: %s", e)
+        if self.mission_tracker is not None:
+            try:
+                self.mission_tracker.close()
+            except Exception as e:
+                logger.debug("[ED_EXT] Error closing mission_tracker: %s", e)
 
     def _read_modules_info_capabilities(
         self,
@@ -683,6 +1048,17 @@ class EliteDangerousExtension(GameExtension):
         elif target_db and os.path.abspath(target_db) != os.path.abspath(self.massacre_tracker.db_path):
             self.massacre_tracker.rebind_db(target_db)
         return self.massacre_tracker
+
+    def _ensure_mission_tracker(self, game_manager: Any = None) -> MissionTracker:
+        gm = game_manager or self.game_manager
+        indexer = self.journal_indexer or (getattr(gm, "ed_journal_indexer", None) if gm is not None else None)
+        raw_db = getattr(indexer, "db_path", None) if indexer is not None else None
+        target_db = coerce_valid_db_path(raw_db)
+        if self.mission_tracker is None:
+            self.mission_tracker = MissionTracker(db_path=target_db)
+        elif target_db and os.path.abspath(target_db) != os.path.abspath(self.mission_tracker.db_path):
+            self.mission_tracker.rebind_db(target_db)
+        return self.mission_tracker
 
     def _ensure_underworld(self, game_manager: Any = None) -> UnderworldManager:
         gm = game_manager or self.game_manager
@@ -760,6 +1136,10 @@ class EliteDangerousExtension(GameExtension):
                 self.eddn_worker.handle_journal_event(game_id, event_type, raw_event, state_snapshot)
             except Exception as e:
                 logger.debug("[ED_EXT] eddn_worker.handle_journal_event error: %s", e)
+        try:
+            self.bgs_powerplay.handle_journal_event(event_type, raw_event)
+        except Exception as e:
+            logger.debug("[ED_EXT] bgs_powerplay.handle_journal_event error: %s", e)
         if self.ambient_radio is not None:
             try:
                 self.ambient_radio.handle_telemetry_event(game_id, event_type, raw_event, state_snapshot)
@@ -769,10 +1149,6 @@ class EliteDangerousExtension(GameExtension):
             self.shopping_manager.update_from_journal_event(event_type, raw_event)
         except Exception as e:
             logger.debug("[ED_EXT] shopping_manager.update_from_journal_event error: %s", e)
-        try:
-            self.bgs_powerplay.handle_journal_event(event_type, raw_event)
-        except Exception as e:
-            logger.debug("[ED_EXT] bgs_powerplay.handle_journal_event error: %s", e)
         if self.callouts is not None:
             try:
                 self.callouts.handle_telemetry_event(game_id, event_type, raw_event, state_snapshot)
@@ -790,6 +1166,10 @@ class EliteDangerousExtension(GameExtension):
                     self.callouts.emit_massacre_stack_ready(game_id, ready_stack)
         except Exception as e:
             logger.debug("[ED_EXT] massacre_tracker.handle_journal_event error: %s", e)
+        try:
+            self._ensure_mission_tracker(self.game_manager).handle_journal_event(event_type, raw_event)
+        except Exception as e:
+            logger.debug("[ED_EXT] mission_tracker.handle_journal_event error: %s", e)
 
         ev_name = str(event_type or (raw_event.get("event") if isinstance(raw_event, dict) else "") or "").strip()
         if isinstance(raw_event, dict):
@@ -855,6 +1235,18 @@ class EliteDangerousExtension(GameExtension):
                     pass
             elif ev_name in ("FSDJump", "Location"):
                 self.prune_expired_events(prof)
+                arr_sys = str(raw_event.get("StarSystem") or "").strip()
+                arr_addr = raw_event.get("SystemAddress")
+                self._arrival_system_key = (
+                    str(arr_addr) if isinstance(arr_addr, int) and arr_addr > 0 else arr_sys.lower()
+                )
+                if str(raw_event.get("BodyType") or "").strip().lower() == "star" or ev_name == "FSDJump":
+                    self._arrival_body_name = str(raw_event.get("Body") or "").strip()
+                    raw_bid = raw_event.get("BodyID")
+                    self._arrival_body_id = int(raw_bid) if isinstance(raw_bid, int) else None
+                else:
+                    self._arrival_body_name = ""
+                    self._arrival_body_id = None
                 if ev_name == "FSDJump" and self.underworld is not None:
                     try:
                         adv = self.underworld.handle_live_event(ev_name, raw_event)
@@ -880,6 +1272,46 @@ class EliteDangerousExtension(GameExtension):
                     "message_localised": str(raw_event.get("Message_Localised") or "").strip(),
                 }
                 self._emit_synthetic_event(game_id, "ManifestScanDetected", synth_ev, state_snapshot)
+            elif ev_name == "Scan":
+                scan_sys = str(raw_event.get("StarSystem") or (state_snapshot or {}).get("star_system") or "").strip()
+                scan_addr = raw_event.get("SystemAddress")
+                sys_key = str(scan_addr) if isinstance(scan_addr, int) and scan_addr > 0 else scan_sys.lower()
+                same_arrival = bool(sys_key and sys_key == self._arrival_system_key)
+                arr_body = self._arrival_body_name if same_arrival else ""
+                arr_bid = self._arrival_body_id if same_arrival else None
+                if (
+                    sys_key
+                    and sys_key not in self._announced_undiscovered_systems
+                    and is_undiscovered_primary_star_scan(raw_event, arrival_body=arr_body, arrival_body_id=arr_bid)
+                ):
+                    self._announced_undiscovered_systems.add(sys_key)
+                    if len(self._announced_undiscovered_systems) > 256:
+                        self._announced_undiscovered_systems.pop()
+                    synth_ev = {
+                        "event": "UndiscoveredSystemDetected",
+                        "timestamp": str(raw_event.get("timestamp") or ""),
+                        "star_system": scan_sys or str(raw_event.get("BodyName") or "").strip(),
+                        "StarSystem": scan_sys or str(raw_event.get("BodyName") or "").strip(),
+                        "SystemAddress": scan_addr,
+                        "star_class": str(raw_event.get("StarType") or "").strip(),
+                        "StarType": str(raw_event.get("StarType") or "").strip(),
+                        "body_name": str(raw_event.get("BodyName") or "").strip(),
+                        "BodyName": str(raw_event.get("BodyName") or "").strip(),
+                        "BodyID": raw_event.get("BodyID"),
+                        "WasDiscovered": False,
+                        "WasMapped": bool(raw_event.get("WasMapped", False)),
+                    }
+                    self._emit_synthetic_event(game_id, "UndiscoveredSystemDetected", synth_ev, state_snapshot)
+
+        if ev_name in ("Loadout", "Cargo", "LoadGame"):
+            try:
+                self._compute_live_jump_ranges(
+                    game_id,
+                    state_snapshot if isinstance(state_snapshot, dict) else {},
+                    game_manager=self.game_manager,
+                )
+            except Exception as e:
+                logger.debug("[ED_EXT] _compute_live_jump_ranges on %s error: %s", ev_name, e)
 
         is_hyperspace_start = (
             ev_name == "StartJump"
@@ -1095,7 +1527,11 @@ class EliteDangerousExtension(GameExtension):
         cargo_cnt = _fval(tel.get("cargo_count"), 0.0)
         modules = lo.get("Modules") if isinstance(lo.get("Modules"), list) else self._get_active_loadout_modules(game_id, game_manager=game_manager)
 
-        specs = extract_fsd_loadout_specs(modules) if modules else {"fsd_booster_bonus": 0.0, "fsd_max_fuel": 0.0}
+        specs = (
+            extract_fsd_loadout_specs(modules)
+            if modules
+            else {"fsd_booster_bonus": 0.0, "fsd_max_fuel": 0.0, "fsd_optimal_mass": 0.0, "fsd_fuel_power": 2.5, "has_mkii_fsd": False}
+        )
         ranges = compute_ship_jump_ranges(
             max_jump_range=max_jr,
             unladen_mass=u_mass,
@@ -1106,7 +1542,7 @@ class EliteDangerousExtension(GameExtension):
             fsd_booster_bonus=specs["fsd_booster_bonus"],
             fsd_max_fuel=specs["fsd_max_fuel"],
         )
-        return {
+        out = {
             **ranges,
             "unladen_mass": u_mass,
             "fuel_capacity": f_main,
@@ -1115,7 +1551,72 @@ class EliteDangerousExtension(GameExtension):
             "cargo_count": cargo_cnt,
             "fsd_booster_bonus": specs["fsd_booster_bonus"],
             "fsd_max_fuel": specs["fsd_max_fuel"],
+            "fsd_optimal_mass": specs.get("fsd_optimal_mass", 0.0),
+            "fsd_fuel_power": specs.get("fsd_fuel_power", 2.5),
+            "has_mkii_fsd": bool(specs.get("has_mkii_fsd")),
         }
+        if tel.get("fuel_level") is not None:
+            try:
+                fl = float(tel["fuel_level"])
+                if fl >= 0:
+                    out["fuel_level"] = fl
+            except (TypeError, ValueError):
+                pass
+        if "fsd_supercharged" in tel or "is_supercharged" in tel:
+            out["is_supercharged"] = bool(tel.get("is_supercharged") or tel.get("fsd_supercharged"))
+        if out.get("laden_jump_range", 0.0) > 0 and game_manager is not None:
+            try:
+                adapter = getattr(game_manager, "active_telemetry_adapter", None) or getattr(game_manager, "ed_watcher", None)
+                if adapter is not None and hasattr(adapter, "update_derived_fields"):
+                    adapter.update_derived_fields({
+                        "current_jump_range": out["current_jump_range"],
+                        "laden_jump_range": out["laden_jump_range"],
+                    })
+            except Exception:
+                pass
+        return out
+
+    @staticmethod
+    def _sanitize_llm_jump_range(
+        plotter: Any,
+        raw_jump_range: Any,
+        prefer_laden: bool = True,
+    ) -> Optional[float]:
+        """Prevents LLM tool calls from overriding computed laden/current range with unladen Max Jump."""
+        if raw_jump_range is None:
+            return None
+        try:
+            val = float(raw_jump_range)
+        except (TypeError, ValueError):
+            return None
+        if val <= 0:
+            return None
+        tel = getattr(plotter, "telemetry", None) if plotter is not None else None
+        if not isinstance(tel, dict):
+            return val
+        if prefer_laden:
+            target_jr = float(tel.get("laden_jump_range") or tel.get("current_jump_range") or 0.0)
+        else:
+            target_jr = float(tel.get("current_jump_range") or tel.get("laden_jump_range") or 0.0)
+        unladen_max = float(tel.get("max_jump_range") or 0.0)
+        if target_jr > 0 and unladen_max > target_jr + 0.05 and val > target_jr + 0.05:
+            if prefer_laden:
+                logger.info(
+                    "[ED_EXT] Ignoring LLM jump_range=%.2f LY above computed laden range %.2f LY (unladen max %.2f LY).",
+                    val,
+                    target_jr,
+                    unladen_max,
+                )
+                return None
+            if abs(val - unladen_max) <= 0.25 or abs(val - round(unladen_max, 1)) <= 0.25:
+                logger.info(
+                    "[ED_EXT] Ignoring LLM jump_range=%.2f LY matching unladen max %.2f LY (current %.2f LY).",
+                    val,
+                    unladen_max,
+                    target_jr,
+                )
+                return None
+        return val
 
     _CARRIER_CALLSIGN_RE = re.compile(r"^[A-Za-z0-9]{3}-[A-Za-z0-9]{3}$")
 
@@ -1477,6 +1978,7 @@ class EliteDangerousExtension(GameExtension):
         shopping_payload = self._build_shopping_list_payload(gm)
         ed_material_trades = self._compute_material_trades_payload(shopping_payload)
         ed_massacre_stacks = self._ensure_massacre_tracker(gm).build_snapshot()
+        ed_active_missions = self._ensure_mission_tracker(gm).build_snapshot()
         cur_sys = str(telemetry.get("star_system") or "").strip() if isinstance(telemetry, dict) else ""
         user_nav_route = self._read_user_nav_route(current_system=cur_sys)
         has_carrier_poi = self._has_carrier_poi_or_config(prof, extras, plotter=self.plotter)
@@ -1510,6 +2012,7 @@ class EliteDangerousExtension(GameExtension):
             "shopping_list": shopping_payload,
             "ed_material_trades": ed_material_trades,
             "ed_massacre_stacks": ed_massacre_stacks,
+            "ed_active_missions": ed_active_missions,
             "unsold_data": unsold_data,
             "ed_surface_nav": ed_surface_nav,
             "user_nav_route": user_nav_route,
@@ -1609,10 +2112,11 @@ class EliteDangerousExtension(GameExtension):
             "   - For live Powerplay 2.0 pledge/rank/merits/system stance, BGS faction influences, active conflicts, or BGS "
             "tick countdown, call `get_bgs_powerplay_status`.\n"
             "   - For planetary Lat/Long waypoints, call `manage_surface_waypoint`.\n"
-            "   - For Neutron Superhighway, Cargo Vector trade routes (both A↔B trade loops and multi-hop trade runs), or Xeno-Survey exobiology routes, call `plot_neutron_route`, `plot_cargo_vector`, or `plot_xeno_survey` (they automatically use live ship/system telemetry and populate the Plotter tab & next-hop clipboard). Use `clear_plotter_route` to remove/clear an active or named plotter route.\n"
+            "   - For Neutron Superhighway, Cargo Vector trade routes (both A↔B trade loops and multi-hop trade runs), or Xeno-Survey exobiology routes, call `plot_neutron_route`, `plot_cargo_vector`, or `plot_xeno_survey` (they automatically use live ship/system telemetry and populate the Plotter tab & next-hop clipboard; omit `jump_range` unless the Commander explicitly states a custom jump range number). Use `clear_plotter_route` to remove/clear an active or named plotter route.\n"
+            "   - **20,000 LY Galaxy Map Cap Rule:** Elite's in-game Galaxy Map router (`search_and_route_destination`) cannot plot courses longer than 20,000 LY. Whenever the Commander asks to plot a course to a system, Engineer, station, or POI more than 20,000 LY from their current location (e.g. Bubble <-> Colonia / Sagittarius A* / Beagle Point), use `plot_neutron_route` (Neutron Superhighway) instead of `search_and_route_destination`, and tell the Commander you plotted a Neutron Superhighway due to Elite's 20,000 LY in-game Galaxy Map limit.\n"
             "   - For Fleet Carrier Tritium routing or Cartography Run (formerly Road to Riches) exploration plotting (with optional `max_results` stops 1–100 and `max_ls`), call `plot_carrier_route` or `plot_road_to_riches`.\n"
             "   - For active plotter status (including an active Shadow Run in the plotter/HUD), copying the next hop, skipping/advancing a hop, or toggling Cargo Vector `loop`/`multi_hop` mode, call `manage_active_route`.\n"
-            "   - For star system bodies/stations/biomes or nearest Horizons Material Traders, call `query_system_intel`.\n"
+            "   - For star system bodies/stations/biomes/exobiology worth-scanning questions or nearest Horizons Material Traders, call `query_system_intel`. **Direct System Intel Rule:** `query_system_intel` already merges EDSM, Spansh (EDDN), local Journal scans, and local exobiology species/payout predictions (`bio_summary` and per-body `bio_value_estimate`) — answer directly from its results; do NOT run `execute_game_data_script` to re-query Spansh for the same system or web-search exobiology payouts.\n"
             "   - For Piracy/Underworld overview, Criminal systems (`criminal_systems`), Lawful Black Markets (`black_markets`), Record Cleaners (`record_cleaners`), Smuggling Runs (`corridors` / `start_corridor`), Shadow Runs (`shadow_run` / `start_shadow_run`), and active run control (`run_status` / `advance_run` / `continue_shadow_run` / `clear_run`), call `query_underworld`.\n"
             "   - For active Massacre mission stack counts, lowest-faction Grab Next hints, or stack payout/Cr-per-hour, call `get_massacre_stack_status`.\n"
             "   - For Horizons Material Trader swaps/downgrades needed to cover Engineering Shopping List shortfalls, call `get_material_trader_plan`.\n"
@@ -1996,7 +2500,7 @@ class EliteDangerousExtension(GameExtension):
                 "properties": {
                     "source": {"type": "string", "description": "Optional starting star system (defaults to current system)."},
                     "destination": {"type": "string", "description": "Optional destination system (omit for loop mode)."},
-                    "jump_range": {"type": "number", "description": "Ship jump range in LY (defaults to active ship)."},
+                    "jump_range": {"type": "number", "description": "Optional custom jump range override in LY. OMIT unless the Commander explicitly specifies a custom jump range number — omitting uses the ship's exact computed flyable jump range (never pass Unladen/Max Jump from telemetry)."},
                     "radius": {"type": "integer", "description": "Search radius in LY (default 25)."},
                     "max_results": {"type": "integer", "description": "Number of stops/systems to include (1–100, default 25)."},
                     "min_value": {"type": "integer", "description": "Minimum body scan/map value in Cr (default 500000)."},
@@ -2015,13 +2519,28 @@ class EliteDangerousExtension(GameExtension):
             use_mapping_value: bool = True,
             max_ls: int = 5000,
         ) -> Dict[str, Any]:
+            sanitized_jr = jump_range
+            if jump_range is not None:
+                try:
+                    plotter = ext.plotter or (getattr(game_manager, "ed_plotter", None) if game_manager is not None else None)
+                    adapter = getattr(game_manager, "active_telemetry_adapter", None) or getattr(game_manager, "ed_watcher", None) if game_manager is not None else None
+                    live_tel = adapter.get_state() if (adapter is not None and hasattr(adapter, "get_state")) else {}
+                    if plotter is not None and isinstance(live_tel, dict):
+                        plotter.sync_telemetry_from_state(live_tel)
+                        gid_cur = str(getattr(adapter, "game_id", "") or "elite_dangerous")
+                        jr_info = ext._compute_live_jump_ranges(gid_cur, live_tel, game_manager=game_manager)
+                        if jr_info.get("max_jump_range", 0.0) > 0:
+                            plotter.sync_telemetry_from_state(jr_info)
+                    sanitized_jr = ext._sanitize_llm_jump_range(plotter, jump_range, prefer_laden=False)
+                except Exception:
+                    sanitized_jr = jump_range
             return ext.handle_bridge_action(
                 "plot_spansh_route",
                 {
                     "route_type": "riches",
                     "source": source,
                     "destination": destination,
-                    "jump_range": jump_range,
+                    "jump_range": sanitized_jr,
                     "radius": radius,
                     "max_results": max_results,
                     "min_value": min_value,
@@ -2045,6 +2564,21 @@ class EliteDangerousExtension(GameExtension):
         )
         def get_massacre_stack_status() -> Dict[str, Any]:
             snap = ext._ensure_massacre_tracker(game_manager).build_snapshot()
+            return {"success": True, **snap}
+
+        @dispatcher.register(
+            name="get_active_missions",
+            description=(
+                "Returns all currently active in-game missions (combat, haulage, courier, passenger, Odyssey on-foot, "
+                "mining, salvage, exploration) with destinations, rewards, deadlines, and progress."
+            ),
+            parameters={
+                "type": "object",
+                "properties": {},
+            },
+        )
+        def get_active_missions() -> Dict[str, Any]:
+            snap = ext._ensure_mission_tracker(game_manager).build_snapshot()
             return {"success": True, **snap}
 
         @dispatcher.register(
@@ -2389,7 +2923,8 @@ class EliteDangerousExtension(GameExtension):
         @dispatcher.register(
             name="query_system_intel",
             description=(
-                "Queries Elite Dangerous star system intel (bodies, exobiology/geo signals, orbital stations) "
+                "Queries Elite Dangerous star system intel (bodies, exobiology/geo signals, pre-computed exobiology "
+                "species/credit payout predictions in `bio_summary` and per-body `bio_value_estimate`, orbital stations) "
                 "or nearest Horizons Material Traders (Raw, Manufactured, Encoded) for a system."
             ),
             parameters={
@@ -2411,7 +2946,7 @@ class EliteDangerousExtension(GameExtension):
             query_type: str = "system_summary",
             system_name: str = "",
         ) -> Dict[str, Any]:
-            from .system_intel import get_ed_system_intel_manager
+            from .system_intel import build_system_bio_summary, get_ed_system_intel_manager
             target_sys = str(system_name or "").strip()
             if not target_sys:
                 loc = ext._get_live_location_fields(game_manager)
@@ -2425,6 +2960,9 @@ class EliteDangerousExtension(GameExtension):
                 return {"success": bool(res.get("traders") is not None), "query_type": "material_traders", "system": target_sys, **(res if isinstance(res, dict) else {"result": res})}
             cached = intel_mgr.get_cached_system_intel(target_sys)
             snap = cached if isinstance(cached, dict) and cached.get("bodies") is not None else intel_mgr.build_system_intel_sync(target_sys)
+            if isinstance(snap, dict) and isinstance(snap.get("bodies"), list) and "bio_summary" not in snap:
+                snap = dict(snap)
+                snap["bio_summary"] = build_system_bio_summary(snap["bodies"])
             return {"success": True, "query_type": "system_summary", "system": target_sys, **(snap if isinstance(snap, dict) else {"intel": snap})}
 
         @dispatcher.register(
@@ -2510,7 +3048,9 @@ class EliteDangerousExtension(GameExtension):
             name="plot_neutron_route",
             description=(
                 "Plots an Elite Dangerous Neutron Superhighway route via Spansh using your ship's live "
-                "StarSystem (or StarPos Nearest fallback) and MaxJumpRange, populating the Plotter tab."
+                "StarSystem (or StarPos Nearest fallback) and laden jump range (with a -0.5 LY safety margin) "
+                "via the Rolling Galaxy Plotter for single-jump hops and automatic KGBFOAM refuel stops. "
+                "Use this automatically whenever a requested destination exceeds Elite's 20,000 LY in-game Galaxy Map plotting cap."
             ),
             parameters={
                 "type": "object",
@@ -2525,7 +3065,7 @@ class EliteDangerousExtension(GameExtension):
                     },
                     "jump_range": {
                         "type": "number",
-                        "description": "Optional ship jump range in LY (auto-filled from Loadout telemetry if omitted).",
+                        "description": "Optional custom jump range override in LY. OMIT unless the Commander explicitly specifies a custom jump range number — omitting uses the ship's exact computed laden jump range (never pass Unladen/Max Jump from telemetry).",
                     },
                     "efficiency": {
                         "type": "integer",
@@ -2547,7 +3087,7 @@ class EliteDangerousExtension(GameExtension):
             res = plotter.plot_neutron_route(
                 destination=destination,
                 source=source or None,
-                jump_range=(float(jump_range) if jump_range and float(jump_range) > 0 else None),
+                jump_range=ext._sanitize_llm_jump_range(plotter, jump_range, prefer_laden=True),
                 efficiency=int(efficiency or 60),
                 set_active=True,
             )
@@ -2559,11 +3099,16 @@ class EliteDangerousExtension(GameExtension):
                     ge.on_notify("ed_plotter_update", {"success": True, **plotter.get_snapshot()})
                 except Exception:
                     pass
+            safe_cap_str = ""
+            if res.get("safe_jump_range") and res.get("max_boosted_ly"):
+                safe_cap_str = f", safe cap {res.get('safe_jump_range')} LY / {res.get('max_boosted_ly')} LY boosted"
             return {
                 "status": "success",
                 "route_type": "neutron",
                 "start_system": res.get("start_system"),
                 "destination_system": res.get("destination_system"),
+                "safe_jump_range": res.get("safe_jump_range"),
+                "max_boosted_ly": res.get("max_boosted_ly"),
                 "total_hops": res.get("total_hops"),
                 "total_jumps": res.get("total_jumps"),
                 "remaining_ly": res.get("remaining_ly"),
@@ -2571,7 +3116,7 @@ class EliteDangerousExtension(GameExtension):
                 "clipboard_copied": res.get("clipboard_copied"),
                 "message": (
                     f"Plotted Neutron Superhighway from {res.get('start_system')} to {res.get('destination_system')} "
-                    f"({res.get('total_jumps')} jumps, {res.get('remaining_ly')} LY). "
+                    f"({res.get('total_jumps')} jumps, {res.get('remaining_ly')} LY{safe_cap_str}). "
                     f"Next hop '{res.get('next_hop')}' copied to clipboard."
                 ),
             }
@@ -2611,7 +3156,7 @@ class EliteDangerousExtension(GameExtension):
                     },
                     "jump_range": {
                         "type": "number",
-                        "description": "Optional ship jump range in LY (auto-filled from Loadout telemetry if omitted).",
+                        "description": "Optional custom jump range override in LY. OMIT unless the Commander explicitly specifies a custom jump range number — omitting uses the ship's exact computed laden jump range (never pass Unladen/Max Jump from telemetry).",
                     },
                     "cargo_capacity": {
                         "type": "integer",
@@ -2665,7 +3210,7 @@ class EliteDangerousExtension(GameExtension):
                 source_system=source_system or None,
                 source_station=source_station or None,
                 max_hops=eff_hops,
-                jump_range=(float(jump_range) if jump_range and float(jump_range) > 0 else None),
+                jump_range=ext._sanitize_llm_jump_range(plotter, jump_range, prefer_laden=True),
                 cargo_capacity=(int(cargo_capacity) if cargo_capacity and int(cargo_capacity) > 0 else None),
                 facility_filter=facility_filter or None,
                 max_ls=int(max_ls or 5000),
@@ -2726,7 +3271,7 @@ class EliteDangerousExtension(GameExtension):
                     },
                     "jump_range": {
                         "type": "number",
-                        "description": "Optional ship jump range in LY (auto-filled from Loadout telemetry if omitted).",
+                        "description": "Optional custom jump range override in LY. OMIT unless the Commander explicitly specifies a custom jump range number — omitting uses the ship's exact computed flyable jump range (never pass Unladen/Max Jump from telemetry).",
                     },
                     "high_payout_only": {
                         "type": "boolean",
@@ -2765,7 +3310,7 @@ class EliteDangerousExtension(GameExtension):
             res = plotter.plot_xeno_survey(
                 source_system=source or None,
                 destination_system=destination,
-                jump_range=(float(jump_range) if jump_range and float(jump_range) > 0 else None),
+                jump_range=ext._sanitize_llm_jump_range(plotter, jump_range, prefer_laden=False),
                 radius=float(radius or 50.0),
                 max_systems=int(max_systems or 25),
                 max_ls=int(max_ls or 5000),
@@ -3347,6 +3892,8 @@ class EliteDangerousExtension(GameExtension):
             try:
                 adapter = getattr(gm, "active_telemetry_adapter", None) or getattr(gm, "ed_watcher", None) if gm is not None else None
                 live_tel = adapter.get_state() if (adapter is not None and hasattr(adapter, "get_state")) else (plotter.get_snapshot().get("telemetry") or {})
+                if isinstance(live_tel, dict):
+                    plotter.sync_telemetry_from_state(live_tel)
                 gid_cur = str(getattr(adapter, "game_id", "") or "")
                 gid_cur, _prof_tmp = self._resolve_active_ed_profile(gm, gid_cur)
                 jr_info = self._compute_live_jump_ranges(gid_cur, live_tel if isinstance(live_tel, dict) else {}, game_manager=gm)
@@ -3878,6 +4425,43 @@ class EliteDangerousExtension(GameExtension):
             }
 
         if action == "plot_cg_course":
+            sys_name = str(data.get("system") or data.get("system_name") or "").strip()
+            async_run = bool(data.get("async_run", True))
+            res = self._plot_system_in_galaxy_map(
+                sys_name,
+                game_manager=gm,
+                engine=engine,
+                async_run=async_run,
+            )
+            return {**res, "ext_action": action}
+
+        if action == "refresh_missions":
+            tracker = self._ensure_mission_tracker(gm)
+            jdir_m = self._resolve_journal_dir(gm)
+            replayed = tracker.rehydrate_from_journals(jdir_m) if jdir_m else 0
+            snap = tracker.build_snapshot()
+            return {
+                "success": True,
+                "ok": True,
+                "ext_action": action,
+                "replayed": replayed,
+                "ed_active_missions": snap,
+            }
+
+        if action == "clear_missions":
+            tracker = self._ensure_mission_tracker(gm)
+            expired_only = bool(data.get("expired_only", False))
+            removed = tracker.clear_missions(expired_only=expired_only)
+            snap = tracker.build_snapshot()
+            return {
+                "success": True,
+                "ok": True,
+                "ext_action": action,
+                "removed": removed,
+                "ed_active_missions": snap,
+            }
+
+        if action == "plot_mission_course":
             sys_name = str(data.get("system") or data.get("system_name") or "").strip()
             async_run = bool(data.get("async_run", True))
             res = self._plot_system_in_galaxy_map(

@@ -13,6 +13,11 @@ jobs:
     steps:
       - name: Checkout PR
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch base branch
+        run: git fetch origin "${{ github.base_ref }}"
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -22,8 +27,12 @@ jobs:
       - name: Install validation dependencies
         run: pip install cryptography
 
-      - name: Validate modules and panels
-        run: python scripts/validate_modules.py
+      - name: Validate modules, panels, and author permissions
+        run: |
+          python scripts/validate_modules.py \
+            --pr-author "${{ github.event.pull_request.user.login }}" \
+            --base-ref "origin/${{ github.base_ref }}" \
+            --official-actor "${{ github.repository_owner }}"
 
       - name: Dry-run index build
         run: python scripts/build_index.py

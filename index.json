@@ -3,68 +3,156 @@
   "modules": [
     {
       "id": "crimson_desert",
+      "package_id": "crimson_desert/soleneth",
+      "game_id": "crimson_desert",
+      "author_id": "soleneth",
+      "official": true,
       "name": "Crimson Desert",
       "version": "1.0.0",
       "description": "Vision HUD health/stamina/spirit monitoring, starter keybinds, Pywel map controls, lore resources, and Current Quest Companion Deck tab for Crimson Desert.",
       "author": "Soleneth",
+      "updated_at": "2026-12-05T16:24:48-05:00",
       "process_names": [
         "CrimsonDesert.exe"
       ],
-      "download_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/crimson_desert/module.json",
+      "download_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/crimson_desert/soleneth/module.json",
       "has_panel": false,
       "has_companion_panel": false,
-      "has_extension": false
+      "has_hud": false,
+      "has_extension": false,
+      "features": [
+        "Official",
+        "Vision HUD",
+        "Companion Deck"
+      ],
+      "stats": {
+        "telemetry_provider": "vision_hud",
+        "trigger_count": 0,
+        "keybind_count": 23,
+        "sequence_count": 0,
+        "vr_preset_count": 0,
+        "companion_tab_count": 1,
+        "hud_tab_count": 0,
+        "character_count": 0,
+        "poi_count": 0
+      },
+      "game_ids": [
+        "crimson_desert"
+      ]
     },
     {
       "id": "elite_dangerous",
+      "package_id": "elite_dangerous/soleneth",
+      "game_id": "elite_dangerous",
+      "author_id": "soleneth",
+      "official": true,
       "name": "Elite Dangerous",
       "version": "1.0.0",
       "description": "Live journal and status telemetry, XML keybind scanner, Spansh/Inara/EDSM intel, voice macros, GalNet news, VR presets, and Companion Deck tabs for Elite Dangerous.",
       "author": "Soleneth",
+      "updated_at": "2026-12-13T17:09:37-05:00",
       "process_names": [
         "EliteDangerous64.exe",
         "EDLaunch.exe"
       ],
-      "download_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/module.json",
+      "download_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/module.json",
       "has_panel": true,
       "has_companion_panel": true,
+      "has_hud": true,
       "has_extension": true,
+      "features": [
+        "Official",
+        "Desktop Panel",
+        "Phone Companion",
+        "HUD Overlay",
+        "Signed Extension",
+        "Live Telemetry",
+        "Keybind Scanner",
+        "Voice Triggers",
+        "VR Presets",
+        "Character Roster",
+        "Companion Deck"
+      ],
+      "stats": {
+        "telemetry_provider": "native_file",
+        "trigger_count": 19,
+        "keybind_count": 139,
+        "sequence_count": 16,
+        "vr_preset_count": 4,
+        "companion_tab_count": 6,
+        "hud_tab_count": 3,
+        "character_count": 4,
+        "poi_count": 45
+      },
+      "game_ids": [
+        "elite_dangerous",
+        "elite_dangerous_64"
+      ],
       "panel_label": "Bridge",
-      "panel_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/panel.html",
+      "panel_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/panel.html",
       "companion_panel_label": "Bridge",
-      "companion_panel_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/companion.html",
-      "extension_sig_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/extension.sig.json",
+      "companion_panel_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/companion.html",
+      "hud_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/hud.html",
+      "extension_sig_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/extension.sig.json",
       "extension_files": {
-        "ambient_radio.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/ambient_radio.py",
-        "bgs_powerplay.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/bgs_powerplay.py",
-        "callouts.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/callouts.py",
-        "cargo_classifier.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/cargo_classifier.py",
-        "eddn_sync.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/eddn_sync.py",
-        "engineering_shopping.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/engineering_shopping.py",
-        "extension.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/extension.py",
-        "journal_indexer.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/journal_indexer.py",
-        "massacre_tracker.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/massacre_tracker.py",
-        "material_optimizer.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/material_optimizer.py",
-        "plotter.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/plotter.py",
-        "surface_nav.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/surface_nav.py",
-        "system_intel.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/system_intel.py",
-        "underworld.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/underworld.py"
+        "ambient_radio.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/ambient_radio.py",
+        "bgs_powerplay.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/bgs_powerplay.py",
+        "callouts.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/callouts.py",
+        "cargo_classifier.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/cargo_classifier.py",
+        "eddn_sync.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/eddn_sync.py",
+        "engineering_shopping.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/engineering_shopping.py",
+        "extension.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/extension.py",
+        "journal_indexer.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/journal_indexer.py",
+        "massacre_tracker.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/massacre_tracker.py",
+        "material_optimizer.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/material_optimizer.py",
+        "mission_tracker.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/mission_tracker.py",
+        "plotter.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/plotter.py",
+        "surface_nav.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/surface_nav.py",
+        "system_intel.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/system_intel.py",
+        "underworld.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/underworld.py"
       }
     },
     {
       "id": "msfs",
+      "package_id": "msfs/soleneth",
+      "game_id": "msfs",
+      "author_id": "soleneth",
+      "official": true,
       "name": "Microsoft Flight Simulator",
       "version": "1.0.0",
       "description": "Localhost HTTP flight telemetry (altitude, speed, heading, fuel alerts) and SkyVector/SimBrief companion resources for Microsoft Flight Simulator.",
       "author": "Soleneth",
+      "updated_at": "2026-12-05T16:24:48-05:00",
       "process_names": [
         "FlightSimulator.exe",
         "FlightSimulator2024.exe"
       ],
-      "download_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/msfs/module.json",
+      "download_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/msfs/soleneth/module.json",
       "has_panel": false,
       "has_companion_panel": false,
-      "has_extension": false
+      "has_hud": false,
+      "has_extension": false,
+      "features": [
+        "Official",
+        "HTTP Telemetry"
+      ],
+      "stats": {
+        "telemetry_provider": "localhost_http",
+        "trigger_count": 0,
+        "keybind_count": 0,
+        "sequence_count": 0,
+        "vr_preset_count": 0,
+        "companion_tab_count": 0,
+        "hud_tab_count": 0,
+        "character_count": 0,
+        "poi_count": 0
+      },
+      "game_ids": [
+        "msfs",
+        "msfs_2020",
+        "msfs_2024",
+        "microsoft_flight_simulator"
+      ]
     }
   ]
 }

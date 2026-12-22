@@ -146,6 +146,20 @@ HIGH_VALUE_ORES: Dict[str, str] = {
     "tritium": "Tritium",
 }
 
+_DOCKING_DENIED_REASONS: Dict[str, str] = {
+    "nospace": "no landing pads are available right now",
+    "toofar": "we're outside the 7.5 kilometer request range",
+    "distance": "we're outside the 7.5 kilometer request range",
+    "activefighter": "our fighter is still deployed",
+    "offences": "traffic control flagged active offences or a bounty",
+    "hostile": "the station is hostile",
+    "jumpinprogress": "a carrier jump is in progress",
+    "restrictedaccess": "docking access is restricted",
+    "noreason": "",
+    "unknown": "",
+    "": "",
+}
+
 
 def _clean_token(raw: Any) -> str:
     s = str(raw or "").strip()
@@ -1060,6 +1074,13 @@ class EliteCalloutsEngine:
                 emitted.append(out)
             return emitted
 
+        # 5. Manual Docking Request Denial (surfaces Station + Reason e.g. NoSpace)
+        if ev_low == "dockingdenied":
+            out = self._handle_docking_denied(game_id, ev)
+            if out:
+                emitted.append(out)
+            return emitted
+
         return emitted
 
     # ------------------------------------------------------------------
@@ -1816,4 +1837,59 @@ class EliteCalloutsEngine:
             text=msg,
             dedup_key=f"massacre_ready:{sig}",
             topic_hint=f"tactical combat massacre missions complete {target} {sys_name}".strip(),
+        )
+
+    def emit_neutron_refuel_inserted(
+        self,
+        game_id: str,
+        info: Dict[str, Any],
+    ) -> Optional[Dict[str, Any]]:
+        """Emits a concise Navigation Officer callout when a live-fuel refuel stop is spliced into the Neutron Highway."""
+        if not isinstance(info, dict):
+            return None
+        sys_name = str(info.get("system") or "").strip()
+        if not sys_name:
+            return None
+        star_cls = str(info.get("star_class") or "KGBFOAM").strip()
+        next_hop = str(info.get("next_hop") or "").strip()
+        fuel_pct = info.get("fuel_pct")
+        pct_part = f"Fuel reserves are at {int(round(float(fuel_pct)))}%" if fuel_pct else "Fuel reserves are running low"
+        next_part = f" before continuing to {next_hop}" if next_hop else ""
+        msg = (
+            f"{pct_part}, Commander — I've slotted an on-course Class {star_cls} fuel stop at "
+            f"{sys_name} into your route and copied it to your clipboard{next_part}."
+        )
+        return self._emit_callout(
+            game_id=game_id,
+            category="neutron_refuel",
+            preferred_roles=("navigation", "helmsman", "pilot"),
+            text=msg,
+            dedup_key=f"neutron_refuel:{sys_name.lower()}:{next_hop.lower()}",
+            topic_hint=f"navigation neutron highway fuel scoop refuel {sys_name} {star_cls}".strip(),
+        )
+
+    def _handle_docking_denied(
+        self,
+        game_id: str,
+        ev: Dict[str, Any],
+    ) -> Optional[Dict[str, Any]]:
+        """Emits a crew callout explaining why DockingDenied occurred on manual docking requests."""
+        if self.game_manager is not None:
+            last_macro_ts = float(getattr(self.game_manager, "_last_docking_macro_ts", 0.0) or 0.0)
+            if last_macro_ts > 0.0 and (time.monotonic() - last_macro_ts) < 8.0:
+                return None
+
+        reason_raw = str(ev.get("Reason") or "").strip()
+        stn = str(ev.get("StationName") or "").strip()
+        stn_txt = f" at {stn}" if stn else ""
+        reason_key = re.sub(r"[^a-z0-9]+", "", reason_raw.lower())
+        human = _DOCKING_DENIED_REASONS.get(reason_key, reason_raw)
+        msg = f"Docking denied{stn_txt} — {human}." if human else f"Docking denied{stn_txt}."
+        return self._emit_callout(
+            game_id=game_id,
+            category="docking_denied",
+            preferred_roles=("navigation", "primary"),
+            text=msg,
+            dedup_key=f"docking_denied:{stn.lower()}:{reason_key or 'generic'}",
+            topic_hint="docking station clearance",
         )

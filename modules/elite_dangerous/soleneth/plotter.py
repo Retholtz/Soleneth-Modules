@@ -32,6 +32,24 @@ logger = get_logger("ElitePlotter")
 SPANSH_BASE_URL = "https://spansh.co.uk/api"
 KGBFOAM_CLASSES = {"K", "G", "B", "F", "O", "A", "M"}
 DEFAULT_XENO_MIN_PAYOUT_CR = 7_000_000
+NEUTRON_RANGE_SAFETY_BUFFER_LY = 0.5
+NEUTRON_DIRECT_GALAXY_MAX_LY = 5000.0
+NEUTRON_ROLLING_WINDOW_LY = 4000.0
+NEUTRON_INITIAL_ROLLING_WINDOW_LY = 2500.0
+NEUTRON_ROLLING_EXPAND_THRESHOLD_HOPS = 3
+NEUTRON_CONSTANT_MASS_SCALE = 100.0
+NEUTRON_AUTO_REFUEL_PCT = 28.0
+NEUTRON_AUTO_REFUEL_MIN_JUMPS = 2.5
+NEUTRON_AUTO_REFUEL_RESET_PCT = 50.0
+_KGBFOAM_SPANSH_SUBTYPES = [
+    "O (Blue-White) Star",
+    "B (Blue-White) Star",
+    "A (Blue-White) Star",
+    "F (White) Star",
+    "G (White-Yellow) Star",
+    "K (Yellow-Orange) Star",
+    "M (Red dwarf) Star",
+]
 VALID_ROUTE_TYPES = ("neutron", "cargo", "xeno", "carrier", "riches", "shadow")
 VALID_CARGO_FILTERS = ("ports_only", "ports_and_settlements", "settlements_only")
 VALID_CARGO_ROUTE_MODES = ("loop", "multi_hop")
@@ -47,6 +65,22 @@ ROUTE_LABELS = {
 _ELITE_GAME_IDS = {"elite_dangerous", "elite_dangerous_64"}
 _ELITE_EXECUTABLES = {"elitedangerous64.exe"}
 _TRADE_CARRIER_CALLSIGN_RE = re.compile(r"\b[A-Z0-9]{3}-[A-Z0-9]{3}\b")
+_SPANSH_ORBITAL_PORT_TYPES = [
+    "Coriolis Starport",
+    "Orbis Starport",
+    "Ocellus Starport",
+    "Dodec Starport",
+    "Outpost",
+    "Asteroid base",
+]
+_SPANSH_SURFACE_TRADE_TYPES = [
+    "Settlement",
+    "Surface Settlement",
+    "Planetary Outpost",
+    "Planetary Port",
+    "Dockable Planet Station",
+]
+_SPANSH_ALL_TRADE_TYPES = _SPANSH_ORBITAL_PORT_TYPES + _SPANSH_SURFACE_TRADE_TYPES
 _ILLEGAL_TRADE_KEYS = frozenset({
     "slaves",
     "imperial slaves",
@@ -214,8 +248,10 @@ def _extract_star_type(star_class: str, is_neutron: bool) -> str:
     return "standard"
 
 
-def _detect_supercharge_multiplier(ship_type: str = "", ship_name: str = "") -> int:
-    """Returns 6 for Caspian Explorer (6x neutron boost), otherwise 4."""
+def _detect_supercharge_multiplier(ship_type: str = "", ship_name: str = "", has_mkii_fsd: bool = False) -> int:
+    """Returns 6 for Mk II Overcharge FSD / Caspian Explorer (6x neutron boost), otherwise 4."""
+    if has_mkii_fsd:
+        return 6
     blob = f"{ship_type} {ship_name}".strip().lower()
     if "caspian" in blob or "explorer_nx" in blob:
         return 6
@@ -250,13 +286,32 @@ _SCO_CLASS_A_MAX_FUEL: Dict[int, float] = {
     8: 13.6,
 }
 
+_FSD_FUEL_POWER_TABLE: Dict[int, float] = {
+    2: 2.0,
+    3: 2.15,
+    4: 2.3,
+    5: 2.45,
+    6: 2.6,
+    7: 2.75,
+    8: 2.9,
+}
 
-def extract_fsd_loadout_specs(modules: Optional[List[Dict[str, Any]]]) -> Dict[str, float]:
-    """Extracts Guardian FSD Booster flat LY bonus and FSD max fuel per jump from Loadout Modules."""
+
+def extract_fsd_loadout_specs(modules: Optional[List[Dict[str, Any]]]) -> Dict[str, Any]:
+    """Extracts Guardian FSD Booster flat LY bonus, FSD max fuel, optimal mass, fuel power, and Mk II flag from Loadout Modules."""
     booster_bonus = 0.0
     max_fuel = 0.0
+    opt_mass = 0.0
+    fuel_power = 2.5
+    is_mkii = False
     if not isinstance(modules, list):
-        return {"fsd_booster_bonus": booster_bonus, "fsd_max_fuel": max_fuel}
+        return {
+            "fsd_booster_bonus": booster_bonus,
+            "fsd_max_fuel": max_fuel,
+            "fsd_optimal_mass": opt_mass,
+            "fsd_fuel_power": fuel_power,
+            "has_mkii_fsd": is_mkii,
+        }
 
     for mod in modules:
         if not isinstance(mod, dict):
@@ -276,36 +331,54 @@ def extract_fsd_loadout_specs(modules: Optional[List[Dict[str, Any]]]) -> Dict[s
             mods = eng.get("Modifiers") if isinstance(eng.get("Modifiers"), list) else []
             mod_fuel = 0.0
             for mf in mods:
-                if isinstance(mf, dict) and str(mf.get("Label") or "").strip().lower() == "maxfuelperjump":
+                if not isinstance(mf, dict):
+                    continue
+                lbl_low = str(mf.get("Label") or "").strip().lower()
+                if lbl_low == "maxfuelperjump":
                     try:
                         v = float(mf.get("Value") or 0.0)
                         if v > 0:
                             mod_fuel = v
-                            break
                     except (TypeError, ValueError):
                         pass
-            if mod_fuel > 0:
-                max_fuel = mod_fuel
-                continue
+                elif lbl_low == "fsdoptimalmass":
+                    try:
+                        v = float(mf.get("Value") or 0.0)
+                        if v > 0:
+                            opt_mass = v
+                    except (TypeError, ValueError):
+                        pass
 
             m_sz = re.search(r"size(\d+)", item_low)
             m_cls = re.search(r"class(\d+)", item_low)
             sz = int(m_sz.group(1)) if m_sz else 0
             cls = int(m_cls.group(1)) if m_cls else 5
             if "overchargebooster_mkii" in item_low or ("mkii" in item_low and sz == 8):
+                is_mkii = True
+                fuel_power = 2.5
                 base_fuel = 6.8
             elif "overcharge" in item_low and cls == 5 and sz in _SCO_CLASS_A_MAX_FUEL:
+                fuel_power = float(_FSD_FUEL_POWER_TABLE.get(sz, 2.5))
                 base_fuel = _SCO_CLASS_A_MAX_FUEL[sz]
             else:
+                fuel_power = float(_FSD_FUEL_POWER_TABLE.get(sz, 2.5))
                 base_fuel = float(_FSD_MAX_FUEL_TABLE.get(sz, {}).get(cls, 0.0))
 
-            if base_fuel > 0:
+            if mod_fuel > 0:
+                max_fuel = mod_fuel
+            elif base_fuel > 0:
                 exp_eff = str(eng.get("ExperimentalEffect") or "").strip().lower()
                 if "fsd_fuelcapacity" in exp_eff or "deep" in exp_eff:
                     base_fuel *= 1.10
                 max_fuel = round(base_fuel, 3)
 
-    return {"fsd_booster_bonus": round(booster_bonus, 2), "fsd_max_fuel": round(max_fuel, 3)}
+    return {
+        "fsd_booster_bonus": round(booster_bonus, 2),
+        "fsd_max_fuel": round(max_fuel, 3),
+        "fsd_optimal_mass": round(opt_mass, 2),
+        "fsd_fuel_power": round(fuel_power, 3),
+        "has_mkii_fsd": is_mkii,
+    }
 
 
 def compute_ship_jump_ranges(
@@ -384,6 +457,7 @@ class ElitePlotterManager:
         clipboard_fn: Optional[Callable[[str], bool]] = None,
         http_fn: Optional[Callable[..., Tuple[int, Dict[str, Any]]]] = None,
         poll_interval_sec: float = 1.0,
+        on_route_updated: Optional[Callable[[Dict[str, Any]], None]] = None,
     ):
         self._lock = threading.RLock()
         self._using_default_state_path = not bool(state_path)
@@ -393,8 +467,20 @@ class ElitePlotterManager:
         self._clipboard_fn = clipboard_fn or _default_clipboard_set
         self._http_fn = http_fn or _default_spansh_http
         self._poll_interval_sec = max(0.01, float(poll_interval_sec))
+        self._on_route_updated = on_route_updated
+        self._on_refuel_injected: Optional[Callable[[Dict[str, Any]], None]] = None
+        self._expanding_neutron: bool = False
+        self._injecting_refuel: bool = False
         self.last_copied_hop: str = ""
         self._state: Dict[str, Any] = self._load_state()
+
+    def set_route_updated_callback(self, cb: Optional[Callable[[Dict[str, Any]], None]]) -> None:
+        with self._lock:
+            self._on_route_updated = cb
+
+    def set_refuel_injected_callback(self, cb: Optional[Callable[[Dict[str, Any]], None]]) -> None:
+        with self._lock:
+            self._on_refuel_injected = cb
 
     def _migrate_legacy_state_file(self) -> None:
         """One-time move out of data/games/ so GameManager never loads plotter state as a game profile."""
@@ -444,6 +530,11 @@ class ElitePlotterManager:
                 "cargo_count": 0.0,
                 "fsd_booster_bonus": 0.0,
                 "fsd_max_fuel": 0.0,
+                "fsd_optimal_mass": 0.0,
+                "fsd_fuel_power": 2.5,
+                "fuel_level": 0.0,
+                "is_supercharged": False,
+                "has_mkii_fsd": False,
                 "cargo_capacity": 0,
                 "ship_pad_size": "M",
                 "ship_type": None,
@@ -626,6 +717,32 @@ class ElitePlotterManager:
                         t["fsd_max_fuel"] = mf
                 except (TypeError, ValueError):
                     pass
+            if tel_state.get("fsd_optimal_mass") is not None:
+                try:
+                    om = float(tel_state["fsd_optimal_mass"])
+                    if om >= 0:
+                        t["fsd_optimal_mass"] = om
+                except (TypeError, ValueError):
+                    pass
+            if tel_state.get("fsd_fuel_power") is not None:
+                try:
+                    fp = float(tel_state["fsd_fuel_power"])
+                    if fp > 0:
+                        t["fsd_fuel_power"] = fp
+                except (TypeError, ValueError):
+                    pass
+            if tel_state.get("fuel_level") is not None:
+                try:
+                    fl = float(tel_state["fuel_level"])
+                    if fl >= 0:
+                        t["fuel_level"] = fl
+                except (TypeError, ValueError):
+                    pass
+            if "is_supercharged" in tel_state or "fsd_supercharged" in tel_state:
+                sc_val = tel_state["is_supercharged"] if "is_supercharged" in tel_state else tel_state.get("fsd_supercharged")
+                t["is_supercharged"] = bool(sc_val)
+            if "has_mkii_fsd" in tel_state:
+                t["has_mkii_fsd"] = bool(tel_state.get("has_mkii_fsd"))
             if tel_state.get("current_jump_range") is not None:
                 try:
                     cjr = float(tel_state["current_jump_range"])
@@ -640,7 +757,6 @@ class ElitePlotterManager:
                         t["laden_jump_range"] = round(ljr, 2)
                 except (TypeError, ValueError):
                     pass
-            self._recompute_telemetry_jump_ranges(t)
             if tel_state.get("cargo_capacity") is not None:
                 try:
                     cap = int(tel_state["cargo_capacity"])
@@ -648,6 +764,7 @@ class ElitePlotterManager:
                         t["cargo_capacity"] = cap
                 except (TypeError, ValueError):
                     pass
+            self._recompute_telemetry_jump_ranges(t)
             if tel_state.get("ship_pad_size"):
                 t["ship_pad_size"] = _normalize_pad_size(tel_state["ship_pad_size"])
             if tel_state.get("ship_type"):
@@ -844,6 +961,519 @@ class ElitePlotterManager:
 
     # --- Plotter 1: Neutron Superhighway ---
 
+    @staticmethod
+    def _count_remaining_resolved_neutron_hops(route: Optional[Dict[str, Any]]) -> int:
+        if not isinstance(route, dict):
+            return 999
+        hops = route.get("hops") or []
+        spine_idx = None
+        for idx, h in enumerate(hops):
+            if isinstance(h, dict) and h.get("is_macro_spine"):
+                spine_idx = idx
+                break
+        if spine_idx is None:
+            return 999
+        return sum(1 for h in hops[:spine_idx] if isinstance(h, dict) and h.get("status") != "completed")
+
+    def _build_galaxy_plotter_params(
+        self,
+        source: str,
+        destination: str,
+        safe_laden_range: float,
+        supercharge_multiplier: int,
+        tel: Dict[str, Any],
+        is_supercharged: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Builds Spansh /api/generic/route parameters using constant-laden-mass scaling so every
+        planned jump stays strictly within the ship's full-tank laden range while preserving real
+        fuel tank consumption and automatic KGBFOAM refuel stops.
+        """
+        r_safe = max(5.0, float(safe_laden_range))
+        tank_real = float(tel.get("fuel_capacity") or 0.0)
+        if tank_real <= 0:
+            tank_real = 32.0
+        res_real = max(0.0, float(tel.get("fuel_reserve_capacity") or 0.63))
+        f_max = float(tel.get("fsd_max_fuel") or 0.0)
+        if f_max <= 0:
+            f_max = min(tank_real, 5.0)
+        booster = max(0.0, float(tel.get("fsd_booster_bonus") or 0.0))
+        if booster >= r_safe * 0.85:
+            booster = 0.0
+        p = float(tel.get("fsd_fuel_power") or 2.5)
+        p = max(1.5, min(3.5, p))
+
+        u_mass = float(tel.get("unladen_mass") or 0.0)
+        c_cap = max(0.0, float(tel.get("cargo_capacity") or 0.0))
+        m_laden = (u_mass + c_cap + tank_real + res_real) if u_mass > 0 else 500.0
+        opt_mass = float(tel.get("fsd_optimal_mass") or 0.0)
+        if opt_mass <= 0:
+            opt_mass = m_laden * 4.0
+
+        m_virt = m_laden * NEUTRON_CONSTANT_MASS_SCALE
+        opt_virt = opt_mass * NEUTRON_CONSTANT_MASS_SCALE
+        m_full_virt = m_virt + tank_real + res_real
+        base_safe = max(1.0, r_safe - booster)
+        ratio = base_safe / (opt_virt / m_full_virt)
+        fuel_mult = f_max / (ratio ** p)
+
+        return {
+            "source": source,
+            "destination": destination,
+            "cargo": 0,
+            "is_supercharged": 1 if is_supercharged else 0,
+            "use_supercharge": 1,
+            "use_injections": 0,
+            "exclude_secondary": 1,
+            "refuel_every_scoopable": 0,
+            "fuel_power": round(p, 4),
+            "fuel_multiplier": round(fuel_mult, 8),
+            "optimal_mass": round(opt_virt, 2),
+            "base_mass": round(m_virt, 2),
+            "tank_size": round(tank_real, 2),
+            "internal_tank_size": round(res_real, 3),
+            "max_fuel_per_jump": round(f_max, 3),
+            "range_boost": round(booster, 2),
+            "supercharge_multiplier": int(supercharge_multiplier),
+            "algorithm": "optimistic",
+        }
+
+    @staticmethod
+    def _parse_galaxy_plotter_jumps(
+        raw_jumps: List[Dict[str, Any]],
+        remaining_offset_ly: float = 0.0,
+    ) -> List[Dict[str, Any]]:
+        hops: List[Dict[str, Any]] = []
+        for idx, j in enumerate(raw_jumps):
+            if not isinstance(j, dict):
+                continue
+            sys_name = str(j.get("name") or j.get("system") or "").strip()
+            if not sys_name:
+                continue
+            dist_ly = round(float(j.get("distance") or j.get("distance_jumped") or 0.0), 2)
+            rem_raw = j.get("distance_to_destination")
+            if rem_raw is None:
+                rem_raw = j.get("distance_left")
+            rem_ly = round(max(0.0, float(rem_raw or 0.0) + float(remaining_offset_ly or 0.0)), 2)
+
+            has_n = bool(j.get("has_neutron") or j.get("is_neutron") or j.get("neutron_star"))
+            must_ref = bool(j.get("must_refuel"))
+            is_scoop = bool(j.get("is_scoopable"))
+            if has_n:
+                star_type = "neutron"
+                star_cls = "Neutron"
+            elif must_ref or is_scoop:
+                star_type = "fuel"
+                star_cls = "Fuel (Refuel)" if must_ref else "Fuel (KGBFOAM)"
+            else:
+                star_type = "standard"
+                star_cls = "Standard"
+
+            fuel_in_tank = None
+            if j.get("fuel_in_tank") is not None:
+                try:
+                    fuel_in_tank = round(float(j["fuel_in_tank"]), 2)
+                except (TypeError, ValueError):
+                    pass
+            fuel_used = None
+            if j.get("fuel_used") is not None:
+                try:
+                    fuel_used = round(float(j["fuel_used"]), 2)
+                except (TypeError, ValueError):
+                    pass
+
+            hops.append({
+                "index": len(hops) + 1,
+                "system": sys_name,
+                "status": "pending",
+                "star_type": star_type,
+                "star_class": star_cls,
+                "is_neutron": star_type == "neutron",
+                "is_fuel_star": star_type == "fuel",
+                "is_scoopable": is_scoop,
+                "must_refuel": must_ref,
+                "is_macro_spine": False,
+                "fuel_in_tank": fuel_in_tank,
+                "fuel_used": fuel_used,
+                "distance_ly": dist_ly,
+                "remaining_ly": rem_ly,
+                "jumps_to_next": 0 if idx == 0 else 1,
+            })
+        return hops
+
+    @staticmethod
+    def _recompute_neutron_totals(route_obj: Dict[str, Any]) -> None:
+        hops = route_obj.get("hops") or []
+        route_obj["total_jumps"] = sum(int(h.get("jumps_to_next") or 1) for h in hops[1:]) if len(hops) > 1 else 0
+        resolved_cnt = sum(1 for h in hops if not h.get("is_macro_spine"))
+        spine_cnt = sum(1 for h in hops if h.get("is_macro_spine"))
+        route_obj["resolved_hop_count"] = resolved_cnt
+        route_obj["macro_spine_remaining"] = spine_cnt
+        if spine_cnt == 0 and route_obj.get("routing_mode") == "galaxy_rolling":
+            route_obj["routing_mode"] = "galaxy_exact"
+
+    def expand_neutron_window(self, sync: bool = False) -> Dict[str, Any]:
+        """Expands the next ~4,000 LY macro-spine segment of a rolling Neutron route via /api/generic/route."""
+        with self._lock:
+            n_route = self._state["routes"].get("neutron")
+            if not isinstance(n_route, dict) or not n_route.get("hops"):
+                return {"success": False, "reason": "no_neutron_route"}
+            if n_route.get("routing_mode") != "galaxy_rolling":
+                return {"success": False, "reason": "not_rolling"}
+            if self._expanding_neutron:
+                return {"success": False, "reason": "already_expanding"}
+
+            hops = n_route["hops"]
+            spine_start_idx = None
+            for idx, h in enumerate(hops):
+                if isinstance(h, dict) and h.get("is_macro_spine"):
+                    spine_start_idx = idx
+                    break
+            if spine_start_idx is None or spine_start_idx < 1:
+                return {"success": False, "reason": "no_macro_spine"}
+
+            anchor_hop = hops[spine_start_idx - 1]
+            rem_total = sum(float(h.get("distance_ly") or 0.0) for h in hops[spine_start_idx:])
+            if rem_total <= NEUTRON_DIRECT_GALAXY_MAX_LY:
+                next_anchor_idx = len(hops) - 1
+            else:
+                acc_ly = 0.0
+                next_anchor_idx = spine_start_idx
+                for idx in range(spine_start_idx, len(hops)):
+                    step_d = float(hops[idx].get("distance_ly") or 0.0)
+                    if idx > spine_start_idx and (acc_ly + step_d) > NEUTRON_DIRECT_GALAXY_MAX_LY:
+                        break
+                    acc_ly += step_d
+                    next_anchor_idx = idx
+                    if acc_ly >= NEUTRON_ROLLING_WINDOW_LY:
+                        break
+
+            next_anchor_hop = hops[next_anchor_idx]
+            is_final_segment = next_anchor_idx >= len(hops) - 1
+            anchor_rem = 0.0 if is_final_segment else float(next_anchor_hop.get("remaining_ly") or 0.0)
+            anchor_sys = str(anchor_hop.get("system") or "").strip()
+            next_anchor_sys = str(next_anchor_hop.get("system") or "").strip()
+            anchor_is_neutron = bool(anchor_hop.get("is_neutron"))
+            next_anchor_is_neutron = bool(next_anchor_hop.get("is_neutron"))
+            route_stamp = n_route.get("updated_at")
+            safe_rng = float(n_route.get("safe_jump_range") or (n_route.get("query_params") or {}).get("range") or 35.0)
+            mult = int(n_route.get("supercharge_multiplier") or (n_route.get("query_params") or {}).get("supercharge_multiplier") or 4)
+            tel_copy = dict(self._state["telemetry"])
+            self._expanding_neutron = True
+
+        def _worker() -> Dict[str, Any]:
+            snap_to_notify = None
+            try:
+                g_params = self._build_galaxy_plotter_params(
+                    source=anchor_sys,
+                    destination=next_anchor_sys,
+                    safe_laden_range=safe_rng,
+                    supercharge_multiplier=mult,
+                    tel=tel_copy,
+                    is_supercharged=anchor_is_neutron,
+                )
+                g_res = self._submit_and_poll_spansh("generic/route", g_params, timeout_sec=35.0)
+                g_jumps = g_res.get("jumps") or []
+                if not isinstance(g_jumps, list) or len(g_jumps) < 2:
+                    return {"success": False, "reason": "empty_galaxy_response"}
+
+                new_resolved = self._parse_galaxy_plotter_jumps(g_jumps, remaining_offset_ly=anchor_rem)
+                if len(new_resolved) < 2:
+                    return {"success": False, "reason": "insufficient_hops"}
+                if not is_final_segment and next_anchor_is_neutron:
+                    new_resolved[-1]["is_neutron"] = True
+                    new_resolved[-1]["star_type"] = "neutron"
+                    new_resolved[-1]["star_class"] = "Neutron"
+
+                with self._lock:
+                    cur_route = self._state["routes"].get("neutron")
+                    if not isinstance(cur_route, dict) or cur_route.get("updated_at") != route_stamp:
+                        return {"success": False, "reason": "route_changed"}
+                    cur_hops = cur_route.get("hops") or []
+                    cur_spine_idx = None
+                    for idx, h in enumerate(cur_hops):
+                        if isinstance(h, dict) and h.get("is_macro_spine"):
+                            cur_spine_idx = idx
+                            break
+                    if cur_spine_idx is None:
+                        return {"success": False, "reason": "no_macro_spine"}
+                    if cur_spine_idx < 1 or str(cur_hops[cur_spine_idx - 1].get("system") or "").strip().lower() != anchor_sys.lower():
+                        return {"success": False, "reason": "anchor_moved"}
+                    prev_cur_hop = self._get_current_hop(cur_route)
+                    prev_cur_sys = str((prev_cur_hop or {}).get("system") or "").strip().lower()
+                    cur_next_idx = None
+                    for idx in range(cur_spine_idx, len(cur_hops)):
+                        if str(cur_hops[idx].get("system") or "").strip().lower() == next_anchor_sys.lower():
+                            cur_next_idx = idx
+                            break
+                    if cur_next_idx is None:
+                        cur_next_idx = min(next_anchor_idx, len(cur_hops) - 1)
+
+                    cur_route["hops"] = cur_hops[:cur_spine_idx] + new_resolved[1:] + cur_hops[cur_next_idx + 1:]
+                    self._recompute_neutron_totals(cur_route)
+                    self._recompute_route_progress(cur_route)
+                    new_cur_hop = self._get_current_hop(cur_route)
+                    new_cur_sys = str((new_cur_hop or {}).get("system") or "").strip().lower()
+                    should_copy_hop = (
+                        self._state.get("active_route_type") == "neutron"
+                        and bool(new_cur_sys)
+                        and new_cur_sys != prev_cur_sys
+                    )
+                    self._save_state()
+                    cb = self._on_route_updated
+                if should_copy_hop:
+                    self._push_hop_to_clipboard("neutron")
+                if cb is not None:
+                    snap_to_notify = self.get_snapshot()
+                    try:
+                        cb(snap_to_notify)
+                    except Exception as cb_exc:
+                        logger.debug("Neutron expansion callback failed: %s", cb_exc)
+                return {"success": True, "added_hops": len(new_resolved) - 1}
+            except Exception as exc:
+                logger.warning("Rolling Neutron window expansion failed (%s -> %s): %s", anchor_sys, next_anchor_sys, exc)
+                return {"success": False, "error": str(exc)}
+            finally:
+                with self._lock:
+                    self._expanding_neutron = False
+
+        if sync:
+            return _worker()
+        threading.Thread(target=_worker, daemon=True, name="NeutronWindowExpand").start()
+        return {"success": True, "started": True}
+
+    def _find_on_course_refuel_star(
+        self,
+        target_next_sys: str,
+        current_sys: str,
+        current_star_pos: Optional[List[float]],
+        max_first_leg_ly: float,
+        max_unboosted_ly: float,
+    ) -> Optional[Dict[str, Any]]:
+        """Finds the closest KGBFOAM primary star to `target_next_sys` reachable in 1 jump from `current_star_pos`."""
+        payload = {
+            "filters": {
+                "distance": {"min": 1, "max": round(max(10.0, float(max_unboosted_ly)), 2)},
+                "is_main_star": {"value": True},
+                "subtype": {"value": list(_KGBFOAM_SPANSH_SUBTYPES)},
+            },
+            "sort": [{"distance": {"direction": "asc"}}],
+            "size": 15,
+            "reference_system": target_next_sys,
+        }
+        try:
+            code, body = self._http_fn("POST", f"{SPANSH_BASE_URL}/bodies/search", payload, 10.0)
+        except Exception as exc:
+            logger.warning("Spansh /bodies/search refuel lookup failed for '%s': %s", target_next_sys, exc)
+            return None
+        if code >= 400 or not isinstance(body, dict):
+            return None
+        results = body.get("results") or []
+        if not isinstance(results, list):
+            return None
+
+        cur_low = str(current_sys or "").strip().lower()
+        nxt_low = str(target_next_sys or "").strip().lower()
+        has_pos = isinstance(current_star_pos, list) and len(current_star_pos) == 3
+        if has_pos:
+            try:
+                cx, cy, cz = float(current_star_pos[0]), float(current_star_pos[1]), float(current_star_pos[2])
+            except (TypeError, ValueError):
+                has_pos = False
+
+        for row in results:
+            if not isinstance(row, dict):
+                continue
+            sys_name = str(row.get("system_name") or row.get("name") or "").strip()
+            if not sys_name:
+                continue
+            sys_low = sys_name.lower()
+            if sys_low in (cur_low, nxt_low):
+                continue
+            try:
+                d_to_next = float(row.get("distance") or 0.0)
+            except (TypeError, ValueError):
+                continue
+            if d_to_next < 0.5 or d_to_next > float(max_unboosted_ly):
+                continue
+
+            d_from_cur: Optional[float] = None
+            if has_pos and row.get("system_x") is not None and row.get("system_y") is not None and row.get("system_z") is not None:
+                try:
+                    dx = float(row["system_x"]) - cx
+                    dy = float(row["system_y"]) - cy
+                    dz = float(row["system_z"]) - cz
+                    d_from_cur = math.sqrt(dx * dx + dy * dy + dz * dz)
+                except (TypeError, ValueError):
+                    d_from_cur = None
+            if d_from_cur is not None and d_from_cur > float(max_first_leg_ly):
+                continue
+
+            subtype = str(row.get("subtype") or "").strip()
+            sc_char = subtype[:1].upper() if subtype else ""
+            star_cls = sc_char if sc_char in KGBFOAM_CLASSES else "Fuel"
+            return {
+                "system": sys_name,
+                "star_class": star_cls,
+                "subtype": subtype or f"Class {star_cls}",
+                "distance_from_current": round(d_from_cur if d_from_cur is not None else float(max_unboosted_ly), 2),
+                "distance_to_next": round(d_to_next, 2),
+            }
+        return None
+
+    def inject_live_refuel_stop(self, sync: bool = False) -> Dict[str, Any]:
+        """Injects an on-course KGBFOAM refuel stop immediately ahead of the next hop when live fuel is low."""
+        with self._lock:
+            if self._state.get("active_route_type") != "neutron":
+                return {"success": False, "reason": "neutron_not_active"}
+            n_route = self._state["routes"].get("neutron")
+            if not isinstance(n_route, dict) or not n_route.get("hops"):
+                return {"success": False, "reason": "no_neutron_route"}
+            if self._injecting_refuel:
+                return {"success": False, "reason": "already_injecting"}
+
+            hops = n_route["hops"]
+            cur_idx = None
+            for idx, h in enumerate(hops):
+                if isinstance(h, dict) and h.get("status") != "completed":
+                    cur_idx = idx
+                    break
+            if cur_idx is None:
+                return {"success": False, "reason": "route_completed"}
+            upcoming_chk = hops[cur_idx:]
+            f_lvl_chk = float(self._state["telemetry"].get("fuel_level") or 0.0)
+            f_max_chk = float(self._state["telemetry"].get("fsd_max_fuel") or 5.0)
+            has_fuel_soon = bool(upcoming_chk[0].get("must_refuel") or upcoming_chk[0].get("is_fuel_star")) or (
+                len(upcoming_chk) >= 2
+                and bool(upcoming_chk[1].get("must_refuel"))
+                and (f_lvl_chk <= 0 or f_lvl_chk >= f_max_chk * 1.5)
+            )
+            if has_fuel_soon:
+                return {"success": False, "reason": "fuel_stop_already_upcoming"}
+
+            tel = dict(self._state["telemetry"])
+            next_hop = hops[cur_idx]
+            next_sys = str(next_hop.get("system") or "").strip()
+            if not next_sys:
+                return {"success": False, "reason": "missing_next_system"}
+            current_sys = str(tel.get("star_system") or "").strip()
+            current_star_pos = list(tel["star_pos"]) if isinstance(tel.get("star_pos"), list) and len(tel["star_pos"]) == 3 else None
+            safe_rng = float(
+                n_route.get("safe_jump_range")
+                or (n_route.get("query_params") or {}).get("range")
+                or tel.get("laden_jump_range")
+                or tel.get("current_jump_range")
+                or 35.0
+            )
+            mult = int(n_route.get("supercharge_multiplier") or (n_route.get("query_params") or {}).get("supercharge_multiplier") or 4)
+            current_is_neutron = bool(tel.get("is_supercharged")) or (cur_idx > 0 and bool(hops[cur_idx - 1].get("is_neutron")))
+            max_first_leg_ly = (safe_rng * mult) if current_is_neutron else safe_rng
+            fuel_level = float(tel.get("fuel_level") or 0.0)
+            fuel_cap = float(tel.get("fuel_capacity") or 0.0)
+            fuel_pct = round((fuel_level / fuel_cap) * 100.0, 1) if fuel_cap > 0 else 0.0
+            route_stamp = n_route.get("updated_at")
+            self._injecting_refuel = True
+
+        def _worker() -> Dict[str, Any]:
+            injected_info: Optional[Dict[str, Any]] = None
+            cb_route = None
+            cb_refuel = None
+            try:
+                cand = self._find_on_course_refuel_star(
+                    target_next_sys=next_sys,
+                    current_sys=current_sys,
+                    current_star_pos=current_star_pos,
+                    max_first_leg_ly=max_first_leg_ly,
+                    max_unboosted_ly=safe_rng,
+                )
+                if not cand:
+                    return {"success": False, "reason": "no_reachable_refuel_star"}
+
+                with self._lock:
+                    cur_route = self._state["routes"].get("neutron")
+                    if not isinstance(cur_route, dict) or cur_route.get("updated_at") != route_stamp:
+                        return {"success": False, "reason": "route_changed"}
+                    cur_hops = cur_route.get("hops") or []
+                    insert_idx = None
+                    for idx, h in enumerate(cur_hops):
+                        if (
+                            isinstance(h, dict)
+                            and h.get("status") != "completed"
+                            and str(h.get("system") or "").strip().lower() == next_sys.lower()
+                        ):
+                            insert_idx = idx
+                            break
+                    if insert_idx is None:
+                        return {"success": False, "reason": "next_hop_already_passed"}
+                    chk_slice = cur_hops[insert_idx:]
+                    if bool(chk_slice[0].get("must_refuel") or chk_slice[0].get("is_fuel_star")) or (
+                        len(chk_slice) >= 2 and bool(chk_slice[1].get("must_refuel"))
+                    ):
+                        return {"success": False, "reason": "fuel_stop_already_upcoming"}
+
+                    target_hop = cur_hops[insert_idx]
+                    rem_after = round(float(target_hop.get("remaining_ly") or 0.0) + float(cand["distance_to_next"]), 2)
+                    refuel_hop = {
+                        "index": insert_idx + 1,
+                        "system": cand["system"],
+                        "status": "current",
+                        "star_type": "fuel",
+                        "star_class": f"Fuel ({cand['star_class']} — Refuel)",
+                        "is_neutron": False,
+                        "is_fuel_star": True,
+                        "is_scoopable": True,
+                        "must_refuel": True,
+                        "auto_refuel_inserted": True,
+                        "is_macro_spine": False,
+                        "distance_ly": cand["distance_from_current"],
+                        "remaining_ly": rem_after,
+                        "jumps_to_next": 1,
+                    }
+                    target_hop["status"] = "pending"
+                    target_hop["distance_ly"] = cand["distance_to_next"]
+                    cur_hops.insert(insert_idx, refuel_hop)
+                    cur_route["auto_refuel_active"] = True
+                    self._recompute_neutron_totals(cur_route)
+                    self._recompute_route_progress(cur_route)
+                    self._save_state()
+                    cb_route = self._on_route_updated
+                    cb_refuel = self._on_refuel_injected
+                    injected_info = {
+                        "system": cand["system"],
+                        "star_class": cand["star_class"],
+                        "subtype": cand["subtype"],
+                        "distance_ly": cand["distance_from_current"],
+                        "distance_to_next": cand["distance_to_next"],
+                        "next_hop": next_sys,
+                        "fuel_level": fuel_level,
+                        "fuel_capacity": fuel_cap,
+                        "fuel_pct": fuel_pct,
+                    }
+
+                self._push_hop_to_clipboard("neutron")
+                if cb_route is not None:
+                    try:
+                        cb_route(self.get_snapshot())
+                    except Exception as cb_exc:
+                        logger.debug("Refuel route update callback failed: %s", cb_exc)
+                if cb_refuel is not None and injected_info is not None:
+                    try:
+                        cb_refuel(injected_info)
+                    except Exception as rf_exc:
+                        logger.debug("Refuel callout callback failed: %s", rf_exc)
+                return {"success": True, **injected_info}
+            except Exception as exc:
+                logger.warning("Live refuel stop injection failed: %s", exc)
+                return {"success": False, "error": str(exc)}
+            finally:
+                with self._lock:
+                    self._injecting_refuel = False
+
+        if sync:
+            return _worker()
+        threading.Thread(target=_worker, daemon=True, name="NeutronAutoRefuel").start()
+        return {"success": True, "started": True}
+
     def plot_neutron_route(
         self,
         destination: str,
@@ -865,7 +1495,14 @@ class ElitePlotterManager:
         if not src_clean:
             return {"success": False, "error": "Current star system is unknown; please provide a source system."}
 
-        rng = float(jump_range or tel.get("current_jump_range") or tel.get("max_jump_range") or 35.0)
+        rng = float(
+            jump_range
+            or tel.get("laden_jump_range")
+            or tel.get("current_jump_range")
+            or tel.get("max_jump_range")
+            or 35.0
+        )
+        safe_rng = round(max(5.0, rng - NEUTRON_RANGE_SAFETY_BUFFER_LY), 2)
         eff = max(1, min(100, int(efficiency or 60)))
         try:
             explicit_mult = int(supercharge_multiplier) if supercharge_multiplier is not None else 0
@@ -874,12 +1511,13 @@ class ElitePlotterManager:
         mult = explicit_mult if explicit_mult > 0 else _detect_supercharge_multiplier(
             str(tel.get("ship_type") or ""),
             str(tel.get("ship_name") or ""),
+            has_mkii_fsd=bool(tel.get("has_mkii_fsd")),
         )
 
         params = {
             "from": src_clean,
             "to": dest_clean,
-            "range": round(rng, 2),
+            "range": safe_rng,
             "efficiency": eff,
             "supercharge_multiplier": mult,
         }
@@ -897,7 +1535,7 @@ class ElitePlotterManager:
             total_dist = sum(float(j.get("distance_jumped") or j.get("distance") or 0.0) for j in raw_jumps if isinstance(j, dict))
 
         cur_sys_low = str(tel.get("star_system") or resolved_source).strip().lower()
-        hops: List[Dict[str, Any]] = []
+        spine_hops: List[Dict[str, Any]] = []
         total_jump_count = 0
         for idx, j in enumerate(raw_jumps):
             if not isinstance(j, dict):
@@ -906,7 +1544,7 @@ class ElitePlotterManager:
             dist_ly = round(float(j.get("distance_jumped") or j.get("distance") or 0.0), 2)
             rem_ly = j.get("distance_left")
             if rem_ly is None:
-                rem_ly = max(0.0, total_dist - sum(h["distance_ly"] for h in hops) - dist_ly)
+                rem_ly = max(0.0, total_dist - sum(h["distance_ly"] for h in spine_hops) - dist_ly)
             rem_ly = round(float(rem_ly), 2)
             is_neutron = bool(j.get("neutron_star") or j.get("is_neutron"))
             star_cls = str(j.get("star_class") or j.get("type") or "").strip()
@@ -917,24 +1555,108 @@ class ElitePlotterManager:
             status = "pending"
             if idx == 0 and sys_name.lower() == cur_sys_low:
                 status = "completed"
-            hops.append({
-                "index": len(hops) + 1,
+            spine_hops.append({
+                "index": len(spine_hops) + 1,
                 "system": sys_name,
                 "status": status,
                 "star_type": star_type,
                 "star_class": star_cls or ("Neutron" if is_neutron else "Standard"),
                 "is_neutron": star_type == "neutron",
                 "is_fuel_star": star_type == "fuel",
+                "must_refuel": False,
+                "is_macro_spine": True,
                 "distance_ly": dist_ly,
                 "remaining_ly": rem_ly,
                 "jumps_to_next": jumps_step,
             })
 
+        hops: List[Dict[str, Any]] = []
+        routing_mode = "spansh_spine"
+        timed_out_refinement = False
+        if len(spine_hops) >= 2:
+            if total_dist <= NEUTRON_DIRECT_GALAXY_MAX_LY:
+                anchor_idx = len(spine_hops) - 1
+            else:
+                acc_ly = 0.0
+                anchor_idx = 1
+                for idx in range(1, len(spine_hops)):
+                    step_d = float(spine_hops[idx].get("distance_ly") or 0.0)
+                    if idx > 1 and (acc_ly + step_d) > NEUTRON_DIRECT_GALAXY_MAX_LY:
+                        break
+                    acc_ly += step_d
+                    anchor_idx = idx
+                    if acc_ly >= NEUTRON_INITIAL_ROLLING_WINDOW_LY:
+                        break
+
+            anchor_hop = spine_hops[anchor_idx]
+            is_full_route = anchor_idx >= len(spine_hops) - 1
+            anchor_rem = 0.0 if is_full_route else float(anchor_hop.get("remaining_ly") or 0.0)
+            start_supercharged = bool(tel.get("is_supercharged")) or bool(spine_hops[0].get("is_neutron"))
+            try:
+                g_params = self._build_galaxy_plotter_params(
+                    source=spine_hops[0]["system"],
+                    destination=anchor_hop["system"],
+                    safe_laden_range=safe_rng,
+                    supercharge_multiplier=mult,
+                    tel=tel,
+                    is_supercharged=start_supercharged,
+                )
+                g_res = self._submit_and_poll_spansh("generic/route", g_params, timeout_sec=18.0)
+                g_jumps = g_res.get("jumps") or []
+                if isinstance(g_jumps, list) and len(g_jumps) >= 2:
+                    resolved_hops = self._parse_galaxy_plotter_jumps(g_jumps, remaining_offset_ly=anchor_rem)
+                    if len(resolved_hops) >= 2:
+                        if spine_hops[0].get("is_neutron"):
+                            resolved_hops[0]["is_neutron"] = True
+                            resolved_hops[0]["star_type"] = "neutron"
+                            resolved_hops[0]["star_class"] = "Neutron"
+                        if not is_full_route and anchor_hop.get("is_neutron"):
+                            resolved_hops[-1]["is_neutron"] = True
+                            resolved_hops[-1]["star_type"] = "neutron"
+                            resolved_hops[-1]["star_class"] = "Neutron"
+                        if resolved_hops[0]["system"].lower() == cur_sys_low:
+                            resolved_hops[0]["status"] = "completed"
+                        hops = resolved_hops + copy.deepcopy(spine_hops[anchor_idx + 1:])
+                        routing_mode = "galaxy_exact" if is_full_route else "galaxy_rolling"
+            except TimeoutError as exc:
+                logger.info("Initial Galaxy Plotter refinement timed out; retrying in background (%s)", exc)
+                timed_out_refinement = True
+            except Exception as exc:
+                logger.info("Galaxy Plotter refinement unavailable, using Spansh spine (%s)", exc)
+
+        if not hops:
+            if timed_out_refinement and len(spine_hops) >= 2:
+                spine_hops[0]["is_macro_spine"] = False
+                for sh in spine_hops[1:]:
+                    sh["is_macro_spine"] = True
+                hops = spine_hops
+                routing_mode = "galaxy_rolling"
+            else:
+                for sh in spine_hops:
+                    sh["is_macro_spine"] = False
+                hops = spine_hops
+                routing_mode = "spansh_spine"
+
+        resolved_cnt = sum(1 for h in hops if not h.get("is_macro_spine"))
+        spine_cnt = sum(1 for h in hops if h.get("is_macro_spine"))
+        calc_total_jumps = (
+            sum(int(h.get("jumps_to_next") or 1) for h in hops[1:])
+            if routing_mode != "spansh_spine"
+            else (total_jump_count or max(0, len(hops) - 1))
+        )
+
         route_obj = {
             "route_type": "neutron",
+            "routing_mode": routing_mode,
             "start_system": resolved_source or (hops[0]["system"] if hops else src_clean),
             "destination_system": dest_clean,
-            "total_jumps": total_jump_count or max(0, len(hops) - 1),
+            "input_jump_range": round(rng, 2),
+            "safe_jump_range": safe_rng,
+            "supercharge_multiplier": mult,
+            "max_boosted_ly": round(safe_rng * mult, 1),
+            "resolved_hop_count": resolved_cnt,
+            "macro_spine_remaining": spine_cnt,
+            "total_jumps": calc_total_jumps,
             "total_hops": len(hops),
             "total_distance_ly": round(total_dist, 2),
             "remaining_ly": round(total_dist, 2),
@@ -952,13 +1674,18 @@ class ElitePlotterManager:
             self._save_state()
         if set_active:
             copied_sys = self._push_hop_to_clipboard("neutron")
+        if timed_out_refinement:
+            self.expand_neutron_window(sync=False)
 
         cur_hop = self._get_current_hop(route_obj)
         return {
             "success": True,
             "route_type": "neutron",
+            "routing_mode": routing_mode,
             "start_system": route_obj["start_system"],
             "destination_system": route_obj["destination_system"],
+            "safe_jump_range": safe_rng,
+            "max_boosted_ly": route_obj["max_boosted_ly"],
             "total_hops": len(hops),
             "total_jumps": route_obj["total_jumps"],
             "remaining_ly": route_obj["remaining_ly"],
@@ -1111,6 +1838,8 @@ class ElitePlotterManager:
             self._save_state()
         if set_active:
             copied_sys = self._push_hop_to_clipboard("neutron")
+        if timed_out_refinement:
+            self.expand_neutron_window(sync=False)
 
         cur_hop = self._get_current_hop(route_obj)
         return {
@@ -1280,15 +2009,25 @@ class ElitePlotterManager:
         ship_pad: str,
         facility_filter: str,
         pages: int = 1,
+        allow_nearest_fallback: bool = True,
     ) -> List[Dict[str, Any]]:
         out: List[Dict[str, Any]] = []
         seen_keys = set()
         req_pad = _normalize_pad_size(ship_pad or "M")
+        active_ref = reference_system
+        used_nearest_fallback = False
         for page_idx in range(max(1, int(pages))):
+            if facility_filter == "ports_only":
+                allowed_types = _SPANSH_ORBITAL_PORT_TYPES
+            elif facility_filter == "settlements_only":
+                allowed_types = _SPANSH_SURFACE_TRADE_TYPES
+            else:
+                allowed_types = _SPANSH_ALL_TRADE_TYPES
             filters: Dict[str, Any] = {
                 "distance": {"min": 0, "max": round(float(max_distance_ly), 2)},
                 "distance_to_arrival": {"min": 0, "max": max(100, int(max_ls or 5000))},
                 "has_market": {"value": True},
+                "type": {"value": list(allowed_types)},
             }
             if req_pad == "L":
                 filters["has_large_pad"] = {"value": True}
@@ -1297,13 +2036,37 @@ class ElitePlotterManager:
                 "sort": [{"distance": {"direction": "asc"}}],
                 "size": 80,
                 "page": page_idx,
-                "reference_system": reference_system,
+                "reference_system": active_ref,
             }
             try:
                 code, body = self._http_fn("POST", f"{SPANSH_BASE_URL}/stations/search", payload, 15.0)
             except Exception as exc:
-                logger.warning("Spansh /stations/search trade fetch failed for '%s': %s", reference_system, exc)
+                logger.warning("Spansh /stations/search trade fetch failed for '%s': %s", active_ref, exc)
                 break
+            if (
+                page_idx == 0
+                and allow_nearest_fallback
+                and not used_nearest_fallback
+                and (code == 400 or (code >= 400 and isinstance(body, dict) and body.get("error")))
+            ):
+                star_pos = self.telemetry.get("star_pos")
+                if isinstance(star_pos, list) and len(star_pos) == 3:
+                    nearest = self.resolve_nearest_system(star_pos)
+                    if nearest and nearest.lower() != active_ref.lower():
+                        logger.info(
+                            "Spansh /stations/search fallback: '%s' -> nearest mapped system '%s' (HTTP %s)",
+                            active_ref,
+                            nearest,
+                            code,
+                        )
+                        active_ref = nearest
+                        used_nearest_fallback = True
+                        payload["reference_system"] = active_ref
+                        try:
+                            code, body = self._http_fn("POST", f"{SPANSH_BASE_URL}/stations/search", payload, 15.0)
+                        except Exception as exc:
+                            logger.warning("Spansh /stations/search trade fetch failed for '%s': %s", active_ref, exc)
+                            break
             if code >= 400 or not isinstance(body, dict):
                 break
             results = body.get("results") or []
@@ -1455,38 +2218,65 @@ class ElitePlotterManager:
         max_ls: int,
         params: Dict[str, Any],
         set_active: bool = True,
+        allow_nearest_fallback: bool = True,
     ) -> Optional[Dict[str, Any]]:
-        search_rad = max(25.0, min(75.0, float(rng) * 1.4))
-        pool = self._fetch_trade_market_stations(src_sys, search_rad, max_ls, ship_pad, chosen_filter, pages=1)
+        search_rad = max(35.0, min(85.0, float(rng) * 1.8))
+        pool = self._fetch_trade_market_stations(
+            src_sys,
+            search_rad,
+            max_ls,
+            ship_pad,
+            chosen_filter,
+            pages=1,
+            allow_nearest_fallback=allow_nearest_fallback,
+        )
+        if len(pool) < 6:
+            wider_rad = max(65.0, min(120.0, float(rng) * 2.5))
+            extra = self._fetch_trade_market_stations(
+                src_sys,
+                wider_rad,
+                max_ls,
+                ship_pad,
+                chosen_filter,
+                pages=2,
+                allow_nearest_fallback=allow_nearest_fallback,
+            )
+            seen = {s["key"] for s in pool}
+            for ex in extra:
+                if ex["key"] not in seen:
+                    seen.add(ex["key"])
+                    pool.append(ex)
         if len(pool) < 2:
             return None
-        pool = pool[:45]
+        pool = pool[:50]
 
         best_pair: Optional[Tuple[float, Dict[str, Any], Dict[str, Any], Dict[str, Any], Dict[str, Any], float]] = None
         src_stn_low = str(src_stn or "").strip().lower()
-        for max_pair_dist in (float(rng), float(rng) * 1.75):
-            for i in range(len(pool)):
-                a = pool[i]
-                for j in range(i + 1, len(pool)):
-                    b = pool[j]
-                    if a["key"] == b["key"]:
-                        continue
-                    d_ab = self._station_distance_ly(a, b)
-                    if d_ab > max_pair_dist:
-                        continue
-                    leg1 = self._best_trade_leg(a, b, cap, capital, allow_zero_demand_fallback=False)
-                    if not leg1:
-                        continue
-                    leg2 = self._best_trade_leg(b, a, cap, capital + leg1["profit"], allow_zero_demand_fallback=True)
-                    if not leg2:
-                        continue
-                    # Also check reverse direction B->A first in case starting at B yields better round trip
-                    rt_profit = int(leg1["profit"]) + int(leg2["profit"])
-                    avg_ref = (float(a["distance_ref"]) + float(b["distance_ref"])) / 2.0
-                    docked_bonus = 1.08 if (src_stn_low and (a["station"].lower() == src_stn_low or b["station"].lower() == src_stn_low)) else 1.0
-                    score = (rt_profit * docked_bonus) / (1.0 + avg_ref * 0.015)
-                    if best_pair is None or score > best_pair[0]:
-                        best_pair = (score, a, b, leg1, leg2, d_ab)
+        for allow_zd_leg1 in (False, True):
+            for max_pair_dist in (float(rng), float(rng) * 1.8, float(rng) * 2.5):
+                for i in range(len(pool)):
+                    a = pool[i]
+                    for j in range(i + 1, len(pool)):
+                        b = pool[j]
+                        if a["key"] == b["key"]:
+                            continue
+                        d_ab = self._station_distance_ly(a, b)
+                        if d_ab > max_pair_dist:
+                            continue
+                        leg1 = self._best_trade_leg(a, b, cap, capital, allow_zero_demand_fallback=allow_zd_leg1)
+                        if not leg1:
+                            continue
+                        leg2 = self._best_trade_leg(b, a, cap, capital + leg1["profit"], allow_zero_demand_fallback=True)
+                        if not leg2:
+                            continue
+                        rt_profit = int(leg1["profit"]) + int(leg2["profit"])
+                        avg_ref = (float(a["distance_ref"]) + float(b["distance_ref"])) / 2.0
+                        docked_bonus = 1.08 if (src_stn_low and (a["station"].lower() == src_stn_low or b["station"].lower() == src_stn_low)) else 1.0
+                        score = (rt_profit * docked_bonus) / (1.0 + avg_ref * 0.015)
+                        if best_pair is None or score > best_pair[0]:
+                            best_pair = (score, a, b, leg1, leg2, d_ab)
+                if best_pair is not None:
+                    break
             if best_pair is not None:
                 break
 
@@ -1522,7 +2312,7 @@ class ElitePlotterManager:
                 "distance_ly": leg_ly,
                 "remaining_ly": 0.0,
                 "buy_manifest": [leg1],
-                "buy_manifest_text": f"Buy {leg1['amount']}t {leg1['commodity']} → {stn_b['station']}",
+                "buy_manifest_text": f"Buy {leg1['amount']}t {leg1['commodity']}",
                 "is_final_destination": False,
                 "est_profit": int(leg1["profit"]),
                 "status": "pending",
@@ -1538,7 +2328,7 @@ class ElitePlotterManager:
                 "distance_ly": leg_ly,
                 "remaining_ly": 0.0,
                 "buy_manifest": [leg2],
-                "buy_manifest_text": f"Sell {leg1['commodity']} · Buy {leg2['amount']}t {leg2['commodity']} → {stn_a['station']}",
+                "buy_manifest_text": f"Sell {leg1['commodity']} · Buy {leg2['amount']}t {leg2['commodity']}",
                 "is_final_destination": False,
                 "est_profit": int(leg2["profit"]),
                 "status": "pending",
@@ -1553,9 +2343,10 @@ class ElitePlotterManager:
                 "distance_ls": stn_a["distance_ls"],
                 "distance_ly": 0.0,
                 "remaining_ly": 0.0,
-                "buy_manifest": [],
-                "buy_manifest_text": f"SELL {leg2['commodity']} & Repeat Loop (A ↔ B)",
-                "is_final_destination": True,
+                "buy_manifest": [leg1],
+                "buy_manifest_text": f"Sell {leg2['commodity']} · Buy {leg1['amount']}t {leg1['commodity']} (Repeat A ↔ B)",
+                "is_final_destination": False,
+                "is_loop_repeat": True,
                 "est_profit": 0,
                 "status": "pending",
             },
@@ -1588,22 +2379,65 @@ class ElitePlotterManager:
         max_ls: int,
         params: Dict[str, Any],
         set_active: bool = True,
+        allow_nearest_fallback: bool = True,
     ) -> Optional[Dict[str, Any]]:
-        search_rad = max(30.0, min(80.0, float(rng) * 1.5))
-        pages = 2 if max_hops >= 8 else 1
-        pool = self._fetch_trade_market_stations(src_sys, search_rad, max_ls, ship_pad, chosen_filter, pages=pages)
+        search_rad = max(40.0, min(90.0, float(rng) * 1.8))
+        pages = 2 if max_hops >= 6 else 1
+        pool = self._fetch_trade_market_stations(
+            src_sys,
+            search_rad,
+            max_ls,
+            ship_pad,
+            chosen_filter,
+            pages=pages,
+            allow_nearest_fallback=allow_nearest_fallback,
+        )
+        if len(pool) < 4:
+            wider_rad = max(65.0, min(120.0, float(rng) * 2.5))
+            extra = self._fetch_trade_market_stations(
+                src_sys,
+                wider_rad,
+                max_ls,
+                ship_pad,
+                chosen_filter,
+                pages=2,
+                allow_nearest_fallback=allow_nearest_fallback,
+            )
+            seen = {s["key"] for s in pool}
+            for ex in extra:
+                if ex["key"] not in seen:
+                    seen.add(ex["key"])
+                    pool.append(ex)
         if len(pool) < 2:
             return None
 
         src_sys_low = src_sys.strip().lower()
         src_stn_low = str(src_stn or "").strip().lower()
         pool_map: Dict[Tuple[str, str], Dict[str, Any]] = {s["key"]: s for s in pool}
+        target_legs = max(1, int(max_hops))
+
+        def _best_continuation_profit(
+            node: Dict[str, Any],
+            blocked_keys: set,
+            max_d: float,
+            run_cap: int,
+        ) -> int:
+            best_p = 0
+            for nxt in pool:
+                if nxt["key"] in blocked_keys:
+                    continue
+                if self._station_distance_ly(node, nxt) > max_d:
+                    continue
+                leg = self._best_trade_leg(node, nxt, cap, run_cap, allow_zero_demand_fallback=True)
+                if leg and int(leg["profit"]) > best_p:
+                    best_p = int(leg["profit"])
+            return best_p
 
         start_node: Optional[Dict[str, Any]] = None
         if src_stn_low and (src_sys_low, src_stn_low) in pool_map:
             cand = pool_map[(src_sys_low, src_stn_low)]
             if any(
-                self._station_distance_ly(cand, other) <= rng * 1.5
+                self._station_distance_ly(cand, other) <= rng * 1.65
                 and self._best_trade_leg(cand, other, cap, capital, allow_zero_demand_fallback=False) is not None
                 for other in pool
                 if other["key"] != cand["key"]
@@ -1612,16 +2446,24 @@ class ElitePlotterManager:
 
         if start_node is None:
             best_start_score = -1.0
-            for cand in pool[:25]:
-                for other in pool[:40]:
+            for cand in pool[:30]:
+                for other in pool[:50]:
                     if other["key"] == cand["key"]:
                         continue
-                    if self._station_distance_ly(cand, other) > rng * 1.5:
+                    if self._station_distance_ly(cand, other) > rng * 1.65:
                         continue
                     leg = self._best_trade_leg(cand, other, cap, capital, allow_zero_demand_fallback=False)
                     if not leg:
                         continue
-                    score = float(leg["profit"]) / (1.0 + float(cand["distance_ref"]) * 0.05)
+                    cont = (
+                        _best_continuation_profit(other, {cand["key"], other["key"]}, rng * 1.65, capital + int(leg["profit"]))
+                        if target_legs >= 2
+                        else 0
+                    )
+                    base_val = float(leg["profit"]) + 0.35 * float(cont)
+                    if target_legs >= 2 and cont <= 0:
+                        base_val *= 0.05
+                    score = base_val / (1.0 + float(cand["distance_ref"]) * 0.04)
                     if score > best_start_score:
                         best_start_score = score
                         start_node = cand
@@ -1630,48 +2472,116 @@ class ElitePlotterManager:
             return None
 
         visited_keys = {start_node["key"]}
+        last_visit_step: Dict[Tuple[str, str], int] = {start_node["key"]: 0}
         cur = start_node
+        prev_key: Optional[Tuple[str, str]] = None
         running_capital = int(capital)
         legs_out: List[Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any], float]] = []
         expanded_systems = {src_sys_low}
 
-        for _ in range(max(1, int(max_hops))):
-            def _find_next_from(node: Dict[str, Any]) -> Optional[Tuple[Dict[str, Any], Dict[str, Any], float]]:
-                best_choice: Optional[Tuple[float, Dict[str, Any], Dict[str, Any], float]] = None
-                for max_d in (float(rng), float(rng) * 1.65):
+        for step_idx in range(target_legs):
+            need_more_legs = (step_idx < target_legs - 1)
+
+            def _find_next_from(
+                node: Dict[str, Any],
+                allow_revisit: bool = False,
+            ) -> Optional[Tuple[Dict[str, Any], Dict[str, Any], float]]:
+                for max_d in (float(rng), float(rng) * 1.65, float(rng) * 2.5):
                     for allow_zd in (False, True):
+                        cands: List[Tuple[float, Dict[str, Any], Dict[str, Any], float]] = []
                         for cand in pool:
-                            if cand["key"] in visited_keys:
+                            ck = cand["key"]
+                            if ck == node["key"]:
                                 continue
+                            if not allow_revisit:
+                                if ck in visited_keys:
+                                    continue
+                            else:
+                                if prev_key is not None and ck == prev_key and len(pool) >= 3:
+                                    continue
                             d = self._station_distance_ly(node, cand)
                             if d > max_d:
                                 continue
                             leg = self._best_trade_leg(node, cand, cap, running_capital, allow_zero_demand_fallback=allow_zd)
                             if not leg:
                                 continue
-                            score = float(leg["profit"]) / (1.0 + d * 0.02)
-                            if best_choice is None or score > best_choice[0]:
-                                best_choice = (score, cand, leg, d)
-                        if best_choice is not None:
-                            return best_choice[1], best_choice[2], best_choice[3]
+                            base_profit = float(leg["profit"])
+                            if allow_revisit:
+                                # Strongly favor least-recently-visited stations when wrapping in a small cluster
+                                age = max(1, step_idx + 1 - int(last_visit_step.get(ck, -10)))
+                                score = (base_profit * (0.5 + 0.15 * min(age, 10))) / (1.0 + d * 0.02)
+                            else:
+                                score = base_profit / (1.0 + d * 0.02)
+                            cands.append((score, cand, leg, d))
+                        if not cands:
+                            continue
+                        cands.sort(key=lambda t: t[0], reverse=True)
+                        if need_more_legs:
+                            # 1-step lookahead across top candidates to avoid dead-end sink stations
+                            best_la: Optional[Tuple[float, Dict[str, Any], Dict[str, Any], float]] = None
+                            for raw_sc, cand, leg, d in cands[:12]:
+                                blocked = ({cand["key"]} if allow_revisit else (visited_keys | {cand["key"]}))
+                                cont = _best_continuation_profit(
+                                    cand,
+                                    blocked,
+                                    max(float(rng) * 1.65, max_d),
+                                    running_capital + int(leg["profit"]),
+                                )
+                                la_profit = float(leg["profit"]) + 0.35 * float(cont)
+                                if cont <= 0:
+                                    la_profit *= 0.05
+                                if allow_revisit:
+                                    age = max(1, step_idx + 1 - int(last_visit_step.get(cand["key"], -10)))
+                                    la_profit *= (0.5 + 0.15 * min(age, 10))
+                                la_sc = la_profit / (1.0 + d * 0.02)
+                                if best_la is None or la_sc > best_la[0]:
+                                    best_la = (la_sc, cand, leg, d)
+                            if best_la is not None:
+                                if not allow_revisit and best_la[0] > 0:
+                                    # Check if chosen candidate is a dead-end when more legs are still needed
+                                    la_blocked = visited_keys | {best_la[1]["key"]}
+                                    if _best_continuation_profit(
+                                        best_la[1],
+                                        la_blocked,
+                                        max(float(rng) * 1.65, max_d),
+                                        running_capital + int(best_la[2]["profit"]),
+                                    ) <= 0:
+                                        continue
+                                return best_la[1], best_la[2], best_la[3]
+                        return cands[0][1], cands[0][2], cands[0][3]
                 return None
 
-            picked = _find_next_from(cur)
+            picked = _find_next_from(cur, allow_revisit=False)
             if picked is None and cur["system"].lower() not in expanded_systems:
                 expanded_systems.add(cur["system"].lower())
-                extra = self._fetch_trade_market_stations(cur["system"], search_rad, max_ls, ship_pad, chosen_filter, pages=1)
+                extra = self._fetch_trade_market_stations(cur["system"], search_rad, max_ls, ship_pad, chosen_filter, pages=1, allow_nearest_fallback=False)
+                added = 0
                 for ex in extra:
                     if ex["key"] not in pool_map:
                         pool_map[ex["key"]] = ex
                         pool.append(ex)
-                picked = _find_next_from(cur)
+                        added += 1
+                if added == 0:
+                    wider = max(65.0, min(120.0, float(rng) * 2.4))
+                    extra_w = self._fetch_trade_market_stations(cur["system"], wider, max_ls, ship_pad, chosen_filter, pages=1, allow_nearest_fallback=False)
+                    for ex in extra_w:
+                        if ex["key"] not in pool_map:
+                            pool_map[ex["key"]] = ex
+                            pool.append(ex)
+                picked = _find_next_from(cur, allow_revisit=False)
+
+            if picked is None:
+                # Region exhausted of unvisited profitable stops (e.g. Colonia 10-20 hops); allow clean revisits
+                picked = _find_next_from(cur, allow_revisit=True)
 
             if picked is None:
                 break
 
             nxt, leg, d_ly = picked
             legs_out.append((cur, nxt, leg, d_ly))
+            prev_key = cur["key"]
             visited_keys.add(nxt["key"])
+            last_visit_step[nxt["key"]] = step_idx + 1
             running_capital += int(leg["profit"])
             cur = nxt
 
@@ -1685,6 +2595,11 @@ class ElitePlotterManager:
             leg_ly = round(d_ly, 2)
             total_profit += int(leg["profit"])
             total_distance += d_ly
+            if idx == 0:
+                manifest_txt = f"Buy {leg['amount']}t {leg['commodity']}"
+            else:
+                prev_comm = legs_out[idx - 1][2]["commodity"]
+                manifest_txt = f"Sell {prev_comm} · Buy {leg['amount']}t {leg['commodity']}"
             raw_hops.append({
                 "index": len(raw_hops) + 1,
                 "system": s_node["system"],
@@ -1696,7 +2611,7 @@ class ElitePlotterManager:
                 "distance_ly": leg_ly,
                 "remaining_ly": 0.0,
                 "buy_manifest": [leg],
-                "buy_manifest_text": f"Buy {leg['amount']}t {leg['commodity']}",
+                "buy_manifest_text": manifest_txt,
                 "is_final_destination": False,
                 "est_profit": int(leg["profit"]),
                 "status": "pending",
@@ -1713,7 +2628,7 @@ class ElitePlotterManager:
                     "distance_ly": 0.0,
                     "remaining_ly": 0.0,
                     "buy_manifest": [],
-                    "buy_manifest_text": "SELL ALL (Final Destination)",
+                    "buy_manifest_text": f"SELL ALL ({leg['commodity']} — Final Destination)",
                     "is_final_destination": True,
                     "est_profit": 0,
                     "status": "pending",
@@ -1757,11 +2672,13 @@ class ElitePlotterManager:
         )
 
         chosen_filter = facility_filter if facility_filter in VALID_CARGO_FILTERS else pref_filter
+        explicit_src = str(source_system or "").strip()
         src_sys = str(source_system or tel.get("star_system") or "").strip()
         if not src_sys and isinstance(tel.get("star_pos"), list) and len(tel["star_pos"]) == 3:
             src_sys = self.resolve_nearest_system(tel["star_pos"]) or ""
         if not src_sys:
             return {"success": False, "error": "Current star system is unknown; please provide a source system."}
+        use_nearest_fb = (not explicit_src) or (src_sys.lower() == str(tel.get("star_system") or "").strip().lower())
 
         src_stn = str(source_station or tel.get("station") or "").strip()
         rng = float(jump_range or tel.get("laden_jump_range") or tel.get("current_jump_range") or tel.get("max_jump_range") or 30.0)
@@ -1804,9 +2721,15 @@ class ElitePlotterManager:
                 max_ls=max_ls,
                 params=params,
                 set_active=set_active,
+                allow_nearest_fallback=use_nearest_fb,
             )
             if isinstance(loop_res, dict) and loop_res.get("success"):
                 return loop_res
+            if not src_stn:
+                return {
+                    "success": False,
+                    "error": f"No profitable A ↔ B trade loop found near '{src_sys}' with the selected filters.",
+                }
         elif self._http_fn is _default_spansh_http and resolved_max_hops >= 4:
             fast_res = self._plot_cargo_multihop_via_stations(
                 src_sys=src_sys,
@@ -1820,6 +2743,7 @@ class ElitePlotterManager:
                 max_ls=max_ls,
                 params=params,
                 set_active=set_active,
+                allow_nearest_fallback=use_nearest_fb,
             )
             if isinstance(fast_res, dict) and fast_res.get("success"):
                 return fast_res
@@ -1845,6 +2769,7 @@ class ElitePlotterManager:
                     max_ls=max_ls,
                     params=params,
                     set_active=set_active,
+                    allow_nearest_fallback=use_nearest_fb,
                 )
                 if isinstance(loop_fb, dict) and loop_fb.get("success"):
                     return loop_fb
@@ -1861,6 +2786,7 @@ class ElitePlotterManager:
                     max_ls=max_ls,
                     params=params,
                     set_active=set_active,
+                    allow_nearest_fallback=use_nearest_fb,
                 )
                 if isinstance(multi_fb, dict) and multi_fb.get("success"):
                     return multi_fb
@@ -1881,6 +2807,7 @@ class ElitePlotterManager:
                     max_ls=max_ls,
                     params=params,
                     set_active=set_active,
+                    allow_nearest_fallback=use_nearest_fb,
                 )
                 if isinstance(multi_fb, dict) and multi_fb.get("success"):
                     return multi_fb
@@ -2543,6 +3470,8 @@ class ElitePlotterManager:
         ev_name = str(event_type or ev.get("event") or "").strip()
         changed = False
         advanced_types: List[str] = []
+        should_expand_neutron = False
+        should_inject_refuel = False
 
         with self._lock:
             if state_snapshot:
@@ -2561,9 +3490,19 @@ class ElitePlotterManager:
                 if ev_name == "FSDJump":
                     tel["docked"] = False
                     tel["station"] = None
+                    tel["is_supercharged"] = False
+                    if ev.get("FuelLevel") is not None:
+                        try:
+                            fl = float(ev["FuelLevel"])
+                            if fl >= 0:
+                                tel["fuel_level"] = fl
+                        except (TypeError, ValueError):
+                            pass
+                    changed = True
 
                 # Advance Neutron Superhighway on matching StarSystem arrival
                 n_route = self._state["routes"].get("neutron")
+                arrived_is_fuel = False
                 if isinstance(n_route, dict) and n_route.get("hops") and ev_sys:
                     ev_sys_low = ev_sys.lower()
                     matched_idx = None
@@ -2572,11 +3511,43 @@ class ElitePlotterManager:
                             matched_idx = idx
                             break
                     if matched_idx is not None:
+                        arrived_is_fuel = bool(n_route["hops"][matched_idx].get("must_refuel") or n_route["hops"][matched_idx].get("is_fuel_star"))
                         for i in range(matched_idx + 1):
                             n_route["hops"][i]["status"] = "completed"
                         self._recompute_route_progress(n_route)
                         changed = True
                         advanced_types.append("neutron")
+                        if (
+                            n_route.get("routing_mode") == "galaxy_rolling"
+                            and self._count_remaining_resolved_neutron_hops(n_route) <= NEUTRON_ROLLING_EXPAND_THRESHOLD_HOPS
+                            and not self._expanding_neutron
+                        ):
+                            should_expand_neutron = True
+
+                # Live fuel monitor: auto-insert an on-course KGBFOAM refuel stop when tank drops low
+                if (
+                    ev_name == "FSDJump"
+                    and self._state.get("active_route_type") == "neutron"
+                    and isinstance(n_route, dict)
+                    and n_route.get("hops")
+                    and not n_route.get("auto_refuel_active")
+                    and not self._injecting_refuel
+                    and not arrived_is_fuel
+                ):
+                    f_cap = float(tel.get("fuel_capacity") or 0.0)
+                    f_lvl = float(tel.get("fuel_level") or 0.0)
+                    f_max = float(tel.get("fsd_max_fuel") or 5.0)
+                    if f_cap > 0 and f_lvl > 0:
+                        f_pct = (f_lvl / f_cap) * 100.0
+                        is_low_fuel = (f_pct <= NEUTRON_AUTO_REFUEL_PCT) or (f_max > 0 and f_lvl <= f_max * NEUTRON_AUTO_REFUEL_MIN_JUMPS)
+                        upcoming = [h for h in n_route["hops"] if isinstance(h, dict) and h.get("status") != "completed"]
+                        has_fuel_soon = bool(upcoming) and (
+                            bool(upcoming[0].get("must_refuel") or upcoming[0].get("is_fuel_star"))
+                            or (len(upcoming) >= 2 and bool(upcoming[1].get("must_refuel")) and f_lvl >= f_max * 1.5)
+                        )
+                        needs_refuel_hop = len(upcoming) >= 2 or (len(upcoming) == 1 and f_lvl < f_max * 1.25)
+                        if is_low_fuel and not has_fuel_soon and needs_refuel_hop:
+                            should_inject_refuel = True
 
                 # Advance Fleet Carrier Router on matching CarrierJump / Location arrival
                 if ev_name in ("CarrierJump", "Location") and ev_sys:
@@ -2634,8 +3605,19 @@ class ElitePlotterManager:
                             matched_idx = idx
                             break
                     if matched_idx is not None:
-                        for i in range(matched_idx + 1):
-                            c_route["hops"][i]["status"] = "completed"
+                        if (
+                            c_route.get("cargo_route_mode") == "loop"
+                            and matched_idx == len(c_route["hops"]) - 1
+                            and len(c_route["hops"]) >= 3
+                        ):
+                            # Endless A <-> B loop repeat: keep A (hop #1) completed, cycle to B (hop #2)
+                            c_route["hops"][0]["status"] = "completed"
+                            for i in range(1, len(c_route["hops"])):
+                                c_route["hops"][i]["status"] = "pending"
+                            c_route["loop_cycles_completed"] = int(c_route.get("loop_cycles_completed") or 0) + 1
+                        else:
+                            for i in range(matched_idx + 1):
+                                c_route["hops"][i]["status"] = "completed"
                         self._recompute_route_progress(c_route)
                         changed = True
                         advanced_types.append("cargo")
@@ -2660,6 +3642,43 @@ class ElitePlotterManager:
                         self._recompute_route_progress(s_route)
                         changed = True
                         advanced_types.append("shadow")
+
+            elif ev_name == "JetConeBoost":
+                tel["is_supercharged"] = True
+                changed = True
+
+            elif ev_name == "FuelScoop":
+                if ev.get("Total") is not None:
+                    try:
+                        fl = float(ev["Total"])
+                        if fl >= 0:
+                            tel["fuel_level"] = fl
+                            changed = True
+                            n_route = self._state["routes"].get("neutron")
+                            f_cap = float(tel.get("fuel_capacity") or 0.0)
+                            if (
+                                isinstance(n_route, dict)
+                                and n_route.get("auto_refuel_active")
+                                and f_cap > 0
+                                and (fl / f_cap) * 100.0 >= NEUTRON_AUTO_REFUEL_RESET_PCT
+                            ):
+                                n_route["auto_refuel_active"] = False
+                    except (TypeError, ValueError):
+                        pass
+
+            elif ev_name in ("LoadGame", "RefuelAll"):
+                if ev.get("FuelLevel") is not None:
+                    try:
+                        fl = float(ev["FuelLevel"])
+                        if fl >= 0:
+                            tel["fuel_level"] = fl
+                            changed = True
+                            if ev_name == "RefuelAll":
+                                n_route = self._state["routes"].get("neutron")
+                                if isinstance(n_route, dict) and n_route.get("auto_refuel_active"):
+                                    n_route["auto_refuel_active"] = False
+                    except (TypeError, ValueError):
+                        pass
 
             elif ev_name == "Undocked":
                 tel["docked"] = False
@@ -2697,6 +3716,9 @@ class ElitePlotterManager:
                     specs = extract_fsd_loadout_specs(ev["Modules"])
                     tel["fsd_booster_bonus"] = specs["fsd_booster_bonus"]
                     tel["fsd_max_fuel"] = specs["fsd_max_fuel"]
+                    tel["fsd_optimal_mass"] = specs["fsd_optimal_mass"]
+                    tel["fsd_fuel_power"] = specs["fsd_fuel_power"]
+                    tel["has_mkii_fsd"] = bool(specs.get("has_mkii_fsd"))
                 self._recompute_telemetry_jump_ranges(tel)
                 changed = True
 
@@ -2794,6 +3816,10 @@ class ElitePlotterManager:
         copied = None
         if active_rt and active_rt in advanced_types:
             copied = self._push_hop_to_clipboard(active_rt)
+        if should_expand_neutron:
+            self.expand_neutron_window(sync=False)
+        if should_inject_refuel:
+            self.inject_live_refuel_stop(sync=False)
         return {"changed": changed, "advanced": advanced_types, "clipboard_copied": copied}
 
     # --- UI & Quick Actions ---
@@ -2841,6 +3867,7 @@ class ElitePlotterManager:
         return {"success": ok, "system": sys_clean}
 
     def skip_hop(self, route_type: Optional[str] = None) -> Dict[str, Any]:
+        should_expand_neutron = False
         with self._lock:
             rt = (str(route_type).strip().lower() if route_type else None) or self._state.get("active_route_type")
             if not rt or rt not in VALID_ROUTE_TYPES:
@@ -2853,8 +3880,17 @@ class ElitePlotterManager:
                 return {"success": False, "error": "All hops already completed."}
             cur["status"] = "completed"
             self._recompute_route_progress(route)
+            if (
+                rt == "neutron"
+                and route.get("routing_mode") == "galaxy_rolling"
+                and self._count_remaining_resolved_neutron_hops(route) <= NEUTRON_ROLLING_EXPAND_THRESHOLD_HOPS
+                and not self._expanding_neutron
+            ):
+                should_expand_neutron = True
             self._save_state()
         copied = self._push_hop_to_clipboard(rt)
+        if should_expand_neutron:
+            self.expand_neutron_window(sync=False)
         return {"success": True, "clipboard_copied": copied, **self.get_snapshot()}
 
     def clear_route(self, route_type: Optional[str] = None) -> Dict[str, Any]:

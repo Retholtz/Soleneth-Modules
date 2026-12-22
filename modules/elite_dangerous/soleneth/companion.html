@@ -1252,6 +1252,15 @@
       flex-direction: column;
       gap: 8px;
     }
+    .phone-acc-chev {
+      display: inline-block;
+      transition: transform 0.16s ease;
+      font-size: 0.85rem;
+      opacity: 0.8;
+    }
+    .phone-accordion[open] > summary .phone-acc-chev {
+      transform: rotate(180deg);
+    }
     .bm-select {
       background: var(--inset);
       color: var(--text);
@@ -1435,6 +1444,7 @@
       <button type="button" class="subtab-btn" data-subtab="construction">🏗️ Construction</button>
       <button type="button" class="subtab-btn" data-subtab="shopping">🛒 Cart</button>
       <button type="button" class="subtab-btn" data-subtab="bgs_pp">⚔️ BGS / PP</button>
+      <button type="button" class="subtab-btn" data-subtab="missions">📋 Missions</button>
       <button type="button" class="subtab-btn" data-subtab="piracy">🏴‍☠️ Piracy</button>
       <button type="button" class="subtab-btn" data-subtab="career">🏅 Career</button>
       <button type="button" class="subtab-btn" data-subtab="chatter">🎙️ Chatter</button>
@@ -1557,6 +1567,10 @@
       <div id="phoneInlinePlotCard" class="card hidden" style="margin-bottom:8px;">
         <datalist id="phoneEdPoiDatalist"></datalist>
         <div class="plot-form-grid" data-phone-plot-mode="neutron">
+          <div id="phoneNeutronEduBanner" style="grid-column:1 / -1;display:block;padding:6px 8px;border-radius:6px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);font-size:0.71rem;line-height:1.4;color:var(--text);">
+            <div style="font-weight:700;color:var(--tone-cyan-text);margin-bottom:2px;">Galaxy Map:</div>
+            <div>Enable <strong>Fastest Routes</strong> and <strong>Jet Cone Boost</strong>. Max Jump is calculated with ~0.5LY safety ratio. Auto Refill on route enabled.</div>
+          </div>
           <label class="plot-field">
             <span>Source System</span>
             <input type="text" id="phonePlotSourceInput" class="plot-input" placeholder="Current system" />
@@ -1729,6 +1743,17 @@
       <!-- === END ROUTE PLOTTER FORM === -->
       <div id="routeNextCard" class="card"></div>
       <div id="routeSummary" style="font-size:0.76rem;color:var(--dim);padding:0 2px;"></div>
+      <details id="phoneCompletedHopsDetails" class="card phone-accordion hidden" style="padding:8px 10px;">
+        <summary>
+          <span>✓ Completed Systems</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;">
+            <span id="phoneCompletedHopsCount" class="sys-mini-tag">0 DONE</span>
+            <span class="phone-acc-chev" aria-hidden="true">▾</span>
+          </span>
+        </summary>
+        <div id="phoneCompletedHopsList" class="phone-acc-body item-list"></div>
+      </details>
+      <div id="routeUpcomingHeader" class="hidden" style="font-size:0.68rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--dim);padding:2px 2px 0;">Upcoming Jumps</div>
       <div id="routeHops" class="item-list"></div>
 
       <details id="phoneRouteBookmarksDetails" class="card phone-accordion">
@@ -1797,20 +1822,6 @@
     </section>
 
     <section id="pane-bgs_pp" class="deck-pane hidden">
-      <div class="card" id="phoneCgCard">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span class="card-title" style="margin:0;">🏆 Community Goals</span>
-            <span id="phoneCgCountPill" class="sys-mini-tag">0 ACTIVE</span>
-          </span>
-          <button type="button" id="btnPhoneRefreshCg" class="btn-sm">Refresh</button>
-        </div>
-        <div id="phoneCgStatusMsg" class="hidden" style="font-size:0.72rem;color:var(--tone-sky-text);margin-bottom:6px;"></div>
-        <div id="phoneBgsCommunityGoals" class="item-list">
-          <div class="empty-state">Loading active Community Goals...</div>
-        </div>
-      </div>
-
       <div class="card">
         <div class="card-title">Powerplay 2.0 Pledge</div>
         <div id="phonePpPledgeBody"><div class="empty-state">Not pledged to a Powerplay figure yet.</div></div>
@@ -1838,8 +1849,34 @@
       </div>
     </section>
 
-    <!-- === CAREER TAB === -->
-    <section id="pane-career" class="deck-pane hidden">
+    <!-- === MISSIONS TAB === -->
+    <section id="pane-missions" class="deck-pane hidden">
+      <div class="card" id="phoneMissionsCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="card-title" style="margin:0;">📋 Active Missions</span>
+            <span id="phoneMissionsCountPill" class="sys-mini-tag">0 / 20</span>
+          </span>
+          <span style="display:inline-flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" id="btnPhoneRefreshMissions" class="btn-sm">Refresh</button>
+            <button type="button" id="btnPhoneClearExpiredMissions" class="shop-rm-btn">Clear Expired</button>
+          </span>
+        </div>
+        <div id="phoneMissionsSummary" style="font-size:0.72rem;color:var(--dim);margin-bottom:6px;"></div>
+        <div id="phoneMissionsStatusMsg" class="hidden" style="font-size:0.72rem;color:var(--tone-sky-text);margin-bottom:6px;"></div>
+        <div class="pir-filter-row" id="phoneMissionsFilterBar" style="margin-bottom:8px;">
+          <button type="button" class="pir-pill-btn active" data-phone-mission-filter="all">All</button>
+          <button type="button" class="pir-pill-btn" data-phone-mission-filter="ready">Ready</button>
+          <button type="button" class="pir-pill-btn" data-phone-mission-filter="combat">Combat</button>
+          <button type="button" class="pir-pill-btn" data-phone-mission-filter="haulage">Haulage</button>
+          <button type="button" class="pir-pill-btn" data-phone-mission-filter="on_foot">On-Foot</button>
+          <button type="button" class="pir-pill-btn" data-phone-mission-filter="other">Other</button>
+        </div>
+        <div id="phoneMissionsBody" class="item-list">
+          <div class="empty-state">No active missions indexed. Accept a mission or tap Refresh to scan journals.</div>
+        </div>
+      </div>
+
       <!-- === MASSACRE STACK TRACKER === -->
       <details id="phoneMassacreStackDetails" class="card phone-accordion">
         <summary>
@@ -1857,6 +1894,24 @@
       </details>
       <!-- === END MASSACRE STACK TRACKER === -->
 
+      <div class="card" id="phoneCgCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="card-title" style="margin:0;">🏆 Community Goals</span>
+            <span id="phoneCgCountPill" class="sys-mini-tag">0 ACTIVE</span>
+          </span>
+          <button type="button" id="btnPhoneRefreshCg" class="btn-sm">Refresh</button>
+        </div>
+        <div id="phoneCgStatusMsg" class="hidden" style="font-size:0.72rem;color:var(--tone-sky-text);margin-bottom:6px;"></div>
+        <div id="phoneBgsCommunityGoals" class="item-list">
+          <div class="empty-state">Loading active Community Goals...</div>
+        </div>
+      </div>
+    </section>
+    <!-- === END MISSIONS TAB === -->
+
+    <!-- === CAREER TAB === -->
+    <section id="pane-career" class="deck-pane hidden">
       <div class="card" id="phoneCareerStatsCard">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <span class="card-title" style="margin:0;">Commander Career &amp; Codex</span>
@@ -2032,6 +2087,13 @@
           <div class="empty-state">Loading module callout toggles…</div>
         </div>
       </div>
+
+      <div class="card" id="phoneChatterVoiceCard">
+        <div class="card-title">Module Voice</div>
+        <div id="phoneChatterVoiceBody">
+          <div class="empty-state">Loading module voice toggles…</div>
+        </div>
+      </div>
     </section>
     <!-- === END CHATTER TAB === -->
   </main>
@@ -2095,8 +2157,15 @@
         cmdr: 'career',
         history: 'career',
         stats: 'career',
-        missions: 'career',
-        massacre: 'career',
+        missions: 'missions',
+        mission: 'missions',
+        contracts: 'missions',
+        massacre: 'missions',
+        massacres: 'missions',
+        cg: 'missions',
+        cgs: 'missions',
+        'community goal': 'missions',
+        'community goals': 'missions',
         reputation: 'career',
         ranks: 'career',
         codex: 'career',
@@ -2202,7 +2271,7 @@
         } catch (_) {}
       }
 
-      const SUBTAB_ORDER = ['controls', 'ship', 'cargo', 'system', 'route', 'construction', 'shopping', 'bgs_pp', 'piracy', 'career', 'chatter'];
+      const SUBTAB_ORDER = ['controls', 'ship', 'cargo', 'system', 'route', 'construction', 'shopping', 'bgs_pp', 'missions', 'piracy', 'career', 'chatter'];
 
       function requestPhonePiracyOverview() {
         const gid = deckState.latestMsg.game_id || 'elite_dangerous';
@@ -2615,11 +2684,88 @@
 
       function renderCareer() {
         const t = deckState.latestMsg.telemetry || {};
-        renderPhoneMassacreStacks(t);
         renderPhoneStatsCard(deckState.historyStatsCache, t.unsold_data);
         renderPhoneRanksAndRep(deckState.historyStatsCache, t);
       }
       /* === END CAREER TAB === */
+
+      let phoneMissionFilter = 'all';
+      function formatPhoneMissionCountdown(remSec, isExpired, isFailed) {
+        if (isFailed) return 'FAILED';
+        if (isExpired) return 'EXPIRED';
+        if (remSec === null || remSec === undefined) return '';
+        const s = Math.max(0, Number(remSec) || 0);
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        if (d > 0) return `${d}d ${h}h`;
+        if (h > 0) return `${h}h ${m}m`;
+        return `${m}m`;
+      }
+
+      function renderPhoneActiveMissions(t) {
+        const snap = (t && t.ed_active_missions) || {};
+        const missions = Array.isArray(snap.missions) ? snap.missions : [];
+        const sum = snap.summary || {};
+        const cntPill = document.getElementById('phoneMissionsCountPill');
+        const sumEl = document.getElementById('phoneMissionsSummary');
+        const body = document.getElementById('phoneMissionsBody');
+        if (cntPill) cntPill.textContent = `${Number(sum.total_count || missions.length)} / ${Number(sum.max_slots || 20)}`;
+        if (sumEl) {
+          const bits = [];
+          const rew = Number(sum.total_reward_cr || 0);
+          if (rew > 0) bits.push(`${rew.toLocaleString()} Cr pending`);
+          if (Number(sum.ready_count || 0) > 0) bits.push(`${Number(sum.ready_count)} ready`);
+          if (Number(sum.total_remaining_tons || 0) > 0) bits.push(`${Number(sum.total_remaining_tons)}t left`);
+          sumEl.textContent = bits.join(' • ');
+        }
+        if (!body) return;
+        const filtered = missions.filter((m) => {
+          if (phoneMissionFilter === 'all') return true;
+          if (phoneMissionFilter === 'ready') return Boolean(m.ready);
+          if (phoneMissionFilter === 'other') return !['combat', 'haulage', 'on_foot'].includes(String(m.category || ''));
+          return String(m.category || '') === phoneMissionFilter;
+        });
+        if (!filtered.length) {
+          setHtmlIfChanged(body, `<div class="empty-state">${missions.length ? 'No missions match this filter.' : 'No active missions indexed. Accept a mission or tap Refresh to scan journals.'}</div>`);
+          return;
+        }
+        const html = filtered.map((m) => {
+          const destParts = [m.destination_system, m.destination_settlement || m.destination_station].filter(Boolean);
+          const destText = destParts.length ? destParts.join(' • ') : '';
+          const cd = formatPhoneMissionCountdown(m.remaining_sec, m.is_expired, m.is_failed);
+          const chips = [`<span class="sys-mini-tag">${esc(String(m.category || 'other').replace('_', '-').toUpperCase())}</span>`];
+          if (m.is_wing) chips.push('<span class="sys-mini-tag">WING</span>');
+          if (m.ready) chips.push('<span class="sys-mini-tag" style="color:var(--tone-emerald-text);">READY</span>');
+          if (m.expiring_soon) chips.push('<span class="sys-mini-tag" style="color:var(--tone-amber-text);">SOON</span>');
+          if (cd) chips.push(`<span class="sys-mini-tag" style="${(m.is_expired || m.is_failed) ? 'color:var(--tone-crimson-text);' : ''}">${esc(cd)}</span>`);
+          const progHtml = (m.progress_pct !== null && m.progress_pct !== undefined)
+            ? `<div style="margin-top:4px;"><div style="display:flex;justify-content:space-between;font-size:0.68rem;color:var(--dim);"><span>${esc(m.progress_label || '')}</span><span>${Number(m.progress_pct)}%</span></div><div style="height:4px;border-radius:3px;background:rgba(148,163,184,0.18);overflow:hidden;margin-top:2px;"><div style="height:100%;width:${Math.min(100, Math.max(0, Number(m.progress_pct)))}%;background:${m.ready ? 'var(--emerald,#34d399)' : 'var(--cyan,#38bdf8)'};"></div></div></div>`
+            : '';
+          const actionsHtml = m.destination_system
+            ? `<div style="display:flex;gap:6px;margin-top:6px;"><button type="button" class="btn-sm" data-mission-plot="${esc(m.destination_system)}">Plot</button><button type="button" class="btn-sm" data-mission-copy="${esc(m.destination_system)}">Copy</button></div>`
+            : '';
+          return `
+            <div style="border:1px solid rgba(148,163,184,0.2);border-radius:8px;padding:8px 10px;background:rgba(15,23,42,0.45);">
+              <div style="font-weight:600;font-size:0.82rem;">${esc(m.title || 'Mission')}</div>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${chips.join('')}</div>
+              <div style="font-size:0.72rem;color:var(--dim);margin-top:4px;">${esc(m.issuing_faction || 'Unknown Faction')}${destText ? ` → <strong style="color:var(--text,#e2e8f0);">${esc(destText)}</strong>` : ''}</div>
+              ${m.reward_cr ? `<div style="font-size:0.74rem;color:var(--tone-emerald-text);font-weight:600;margin-top:2px;">${Number(m.reward_cr).toLocaleString()} Cr</div>` : ''}
+              ${progHtml}
+              ${actionsHtml}
+            </div>`;
+        }).join('');
+        setHtmlIfChanged(body, html);
+      }
+
+      function renderMissions() {
+        const t = deckState.latestMsg.telemetry || {};
+        renderPhoneActiveMissions(t);
+        renderPhoneMassacreStacks(t);
+        const bp = t.bgs_powerplay || {};
+        if (bp.community_goals) deckState.cgOverride = bp.community_goals;
+        renderPhoneCommunityGoalsCard(bp.community_goals || deckState.cgOverride);
+      }
 
       function renderPhoneBookmarks() {
         const listEl = document.getElementById('phoneBmList');
@@ -2937,6 +3083,10 @@
         });
         const nextCard = document.getElementById('routeNextCard');
         const sumEl = document.getElementById('routeSummary');
+        const completedDetailsEl = document.getElementById('phoneCompletedHopsDetails');
+        const completedCountEl = document.getElementById('phoneCompletedHopsCount');
+        const completedListEl = document.getElementById('phoneCompletedHopsList');
+        const upcomingHeaderEl = document.getElementById('routeUpcomingHeader');
         const hopsEl = document.getElementById('routeHops');
         const isUserMode = deckState.selectedRouteType === 'user';
         syncPhonePlotFormFields(t);
@@ -2946,6 +3096,9 @@
             nextCard.innerHTML = `<div class="empty-state">${isUserMode ? 'No in-game route plotted in Galaxy Map.' : 'No plotted route in this mode. Use Plan Route above or ask Soleneth.'}</div>`;
           }
           if (sumEl) sumEl.textContent = '';
+          if (completedDetailsEl) completedDetailsEl.classList.add('hidden');
+          if (completedListEl) completedListEl.innerHTML = '';
+          if (upcomingHeaderEl) upcomingHeaderEl.classList.add('hidden');
           if (hopsEl) hopsEl.innerHTML = '';
           renderPhoneBookmarks();
           return;
@@ -3072,26 +3225,30 @@
           }
         }
         if (hopsEl) {
-          const hopHtmlParts = [];
+          const completedHtmlParts = [];
+          const upcomingHtmlParts = [];
+          let completedCount = 0;
           if (matchInfo && matchInfo.isDetour && isActive && matchInfo.subHops.length) {
-            hopHtmlParts.push(`<div class="hop-row current"><span>🧭 In-Game Detour → ${esc(matchInfo.destSystem || '')}</span><span style="color:var(--dim);font-size:0.74rem;">${matchInfo.remUserJumps}j</span></div>`);
-            hopHtmlParts.push(renderPhoneSubList(matchInfo.subHops));
+            upcomingHtmlParts.push(`<div class="hop-row current"><span>🧭 In-Game Detour → ${esc(matchInfo.destSystem || '')}</span><span style="color:var(--dim);font-size:0.74rem;">${matchInfo.remUserJumps}j</span></div>`);
+            upcomingHtmlParts.push(renderPhoneSubList(matchInfo.subHops));
           }
           hops.forEach((h, idx) => {
-            const cls = idx < curIdx ? 'passed' : idx === curIdx ? 'current' : '';
+            const isPast = idx < curIdx || h.status === 'completed' || h.status === 'passed';
+            const isCur = !isPast && (idx === curIdx || h.status === 'current');
+            const cls = isPast ? 'passed' : isCur ? 'current' : '';
+            const targetArr = isPast ? completedHtmlParts : upcomingHtmlParts;
+            if (isPast) completedCount += 1;
             if (deckState.selectedRouteType === 'carrier') {
               const dist = h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)} ly` : '';
               const trit = h.fuel_used != null ? `${Number(h.fuel_used)}t` : '';
               const badges = (h.restock_tritium ? ' ⛽' : '') + (h.has_icy_ring ? ' 🧊' : '');
-              hopHtmlParts.push(`<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}${esc(badges)}</span><span style="color:var(--dim);font-size:0.74rem;">${esc([trit, dist].filter(Boolean).join(' • '))}</span></div>`);
+              targetArr.push(`<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}${esc(badges)}</span><span style="color:var(--dim);font-size:0.74rem;">${esc([trit, dist].filter(Boolean).join(' • '))}</span></div>`);
             } else if (deckState.selectedRouteType === 'riches') {
               const rBodies = Array.isArray(h.bodies) ? h.bodies : [];
               const valStr = h.est_system_value != null ? `${Math.round(Number(h.est_system_value) / 1000).toLocaleString()}k Cr` : '';
               const bTxt = rBodies.length ? `${rBodies.length}b` : '';
-              hopHtmlParts.push(`<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}</span><span style="color:var(--dim);font-size:0.74rem;">${esc([bTxt, valStr].filter(Boolean).join(' • '))}</span></div>`);
+              targetArr.push(`<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}</span><span style="color:var(--dim);font-size:0.74rem;">${esc([bTxt, valStr].filter(Boolean).join(' • '))}</span></div>`);
             } else if (deckState.selectedRouteType === 'cargo') {
-              const isPast = idx < curIdx || h.status === 'completed' || h.status === 'passed';
-              const isCur = !isPast && (idx === curIdx || h.status === 'current');
               const stTag = isPast ? '✓ DONE' : (isCur ? '▶ CURRENT' : `#${idx + 1}`);
               const facTag = h.is_final_destination
                 ? '🏁 FINAL SELL'
@@ -3101,7 +3258,7 @@
               const distLyTxt = h.distance_ly != null ? ` · ${Number(h.distance_ly).toFixed(1)} ly` : '';
               const profTxt = formatTradeProfitShort(h.est_profit);
               const cInfo = buildCargoTradeSummary(hops, idx);
-              hopHtmlParts.push(`
+              targetArr.push(`
                 <div class="hop-row ${cls}" style="flex-direction:column;align-items:stretch;gap:3px;">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
                     <span><strong>${stTag}</strong> ${esc(h.system || '')}${h.station ? ` (${esc(h.station)})` : ''}</span>
@@ -3115,8 +3272,6 @@
                 </div>
               `);
             } else if (deckState.selectedRouteType === 'shadow') {
-              const isPast = idx < curIdx || h.status === 'completed' || h.status === 'passed';
-              const isCur = !isPast && (idx === curIdx || h.status === 'current');
               const stTag = isPast ? '✓ DONE' : (isCur ? '▶ CURRENT' : `#${idx + 1}`);
               const legTag = h.is_final_destination
                 ? '🏁 FINAL SELL'
@@ -3127,7 +3282,7 @@
               const hints = [h.sell_hint, h.buy_hint].filter(Boolean).map(esc).join(' • ');
               const sDest = resolveShadowDestination(hops, idx);
               const destTxt = sDest ? `${hints ? ' ' : ''}→ ${esc(sDest)}` : '';
-              hopHtmlParts.push(`
+              targetArr.push(`
                 <div class="hop-row ${cls}" style="flex-direction:column;align-items:stretch;gap:3px;">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
                     <span><strong>${stTag}</strong> ${esc(h.system || '')}${h.station ? ` (${esc(h.station)})` : ''}</span>
@@ -3144,15 +3299,23 @@
               const dist = h.distance_ly != null ? `${Number(h.distance_ly).toFixed(1)} ly` : '';
               const sc = String(h.star_class || '').trim();
               const isNeut = Boolean(h.is_neutron || h.neutron || String(h.star_type || '').toLowerCase() === 'neutron');
-              const isFuel = !isNeut && Boolean(sc) && ['K', 'G', 'B', 'F', 'O', 'A', 'M'].includes(sc.charAt(0).toUpperCase());
-              const tag = isNeut ? ' ⚡' : (isFuel ? ` ⛽${sc}` : '');
-              hopHtmlParts.push(`<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}${esc(tag)}</span><span style="color:var(--dim);font-size:0.74rem;">${esc(dist)}</span></div>`);
+              const isMustRefuel = Boolean(h.must_refuel);
+              const isFuel = !isNeut && (isMustRefuel || Boolean(h.is_fuel_star) || Boolean(h.is_scoopable) || (Boolean(sc) && ['K', 'G', 'B', 'F', 'O', 'A', 'M'].includes(sc.charAt(0).toUpperCase())));
+              const tag = isNeut ? ' ⚡' : (isMustRefuel ? ' ⛽ REFUEL' : (isFuel ? ` ⛽${sc}` : '')) + (h.is_macro_spine ? ' • Corridor' : '');
+              targetArr.push(`<div class="hop-row ${cls}"><span>${idx + 1}. ${esc(h.system || '')}${esc(tag)}</span><span style="color:var(--dim);font-size:0.74rem;">${esc(dist)}</span></div>`);
             }
             if (matchInfo && !matchInfo.isDetour && matchInfo.matchedAbsIdx === idx && matchInfo.subHops.length) {
-              hopHtmlParts.push(renderPhoneSubList(matchInfo.subHops));
+              targetArr.push(renderPhoneSubList(matchInfo.subHops));
             }
           });
-          setHtmlIfChanged(hopsEl, hopHtmlParts.join(''));
+          if (completedDetailsEl) completedDetailsEl.classList.toggle('hidden', completedCount === 0);
+          if (completedCountEl) completedCountEl.textContent = `${completedCount} DONE`;
+          if (completedListEl) setHtmlIfChanged(completedListEl, completedHtmlParts.join(''));
+          if (upcomingHeaderEl) {
+            upcomingHeaderEl.classList.toggle('hidden', upcomingHtmlParts.length === 0);
+            upcomingHeaderEl.textContent = isTradeStopsMode ? 'Upcoming Stops' : 'Upcoming Jumps';
+          }
+          setHtmlIfChanged(hopsEl, upcomingHtmlParts.join(''));
         }
         renderPhoneBookmarks();
       }
@@ -3226,7 +3389,13 @@
             const lbl = p.name ? `${p.name} (${psys})` : psys;
             opts.push(`<option value="${esc(psys)}">${esc(lbl)}</option>`);
           });
-          phonePoiDl.innerHTML = opts.join('');
+          const nextHtml = opts.join('');
+          const actEl = document.activeElement;
+          const listFocused = Boolean(actEl && actEl.getAttribute && actEl.getAttribute('list') === phonePoiDl.id);
+          if (!listFocused && phonePoiDl.dataset.lastHtml !== nextHtml) {
+            phonePoiDl.innerHTML = nextHtml;
+            phonePoiDl.dataset.lastHtml = nextHtml;
+          }
         }
 
         const maxJr = Number(tel.max_jump_range || 0);
@@ -3235,10 +3404,12 @@
         const unladenJr = curJr || maxJr;
         const cargoJr = ladenJr || curJr || maxJr;
         if (unladenJr > 0) {
-          setSyncedVal('phonePlotJumpInput', unladenJr.toFixed(2));
           setSyncedVal('phonePlotXenoJumpInput', unladenJr.toFixed(2));
         }
-        if (cargoJr > 0) setSyncedVal('phonePlotCargoJumpInput', cargoJr.toFixed(2));
+        if (cargoJr > 0) {
+          setSyncedVal('phonePlotJumpInput', cargoJr.toFixed(2));
+          setSyncedVal('phonePlotCargoJumpInput', cargoJr.toFixed(2));
+        }
         if (Number(tel.cargo_capacity || 0) > 0) setIfClean('phonePlotCargoInput', tel.cargo_capacity);
 
         const fc = tel.ed_carrier || {};
@@ -3983,8 +4154,6 @@
       function renderBgsPp() {
         const t = deckState.latestMsg.telemetry || {};
         const bp = t.bgs_powerplay || {};
-        if (bp.community_goals) deckState.cgOverride = bp.community_goals;
-        renderPhoneCommunityGoalsCard(bp.community_goals || deckState.cgOverride);
         const pledge = bp.pledge || {};
         const sysPp = bp.system_powerplay || {};
         const bgs = bp.bgs || {};
@@ -4137,6 +4306,7 @@
         else if (deckState.activeTab === 'construction') renderConstruction();
         else if (deckState.activeTab === 'shopping') renderShopping();
         else if (deckState.activeTab === 'bgs_pp') renderBgsPp();
+        else if (deckState.activeTab === 'missions') renderMissions();
         else if (deckState.activeTab === 'career') renderCareer();
         else if (deckState.activeTab === 'piracy') renderPiracy();
         else if (deckState.activeTab === 'chatter') renderChatter();
@@ -4500,6 +4670,7 @@
           ['topic_jokes', '😂 Jokes'],
           ['topic_facts', '📚 Facts'],
           ['topic_relevant', '🧭 Relevant'],
+          ['topic_pop_culture', '🎬 Pop Culture'],
         ];
         const ccChats = [
           ['chat_player', '👤 Player'],
@@ -4530,9 +4701,9 @@
 
         const arFreqs = [
           ['off', 'Off'],
-          ['quiet', 'Quiet (4-8m)'],
+          ['rare', 'Rare (4-8m)'],
           ['moderate', 'Moderate (2-5m)'],
-          ['busy', 'Busy (1-3m)'],
+          ['lively', 'Lively (1-3m)'],
         ];
         const arSubs = [
           ['station_enabled', '🛰️ Station / Settlement'],
@@ -4564,6 +4735,29 @@
             }).join('')}
           </div>
         `;
+
+        const voiceBody = document.getElementById('phoneChatterVoiceBody');
+        if (voiceBody) {
+          const voiceToggles = Array.isArray(snap.voice_toggles) ? snap.voice_toggles : [];
+          const fallbackVoiceToggles = [
+            {
+              key: 'secure_comms_remote_filter',
+              label: 'Secure Comms Audio Filter (On-Foot & SRV)',
+              icon: '🎧',
+              enabled: true,
+              tooltip: 'Applies an encrypted ship-to-suit/SRV comms audio filter to crew banter and PTT replies whenever you are on foot or driving an SRV.',
+            },
+          ];
+          const useVoice = voiceToggles.length ? voiceToggles : fallbackVoiceToggles;
+          voiceBody.innerHTML = `
+            <div class="flag-chips">
+              ${useVoice.map((t) => {
+                const on = t.enabled !== false;
+                return `<button type="button" class="chatter-toggle-chip ${on ? 'active' : ''}" data-vf-toggle="${esc(t.key)}" title="${esc(t.tooltip || '')}">${esc(t.icon || '🎧')} ${esc(t.label || t.key)}</button>`;
+              }).join('')}
+            </div>
+          `;
+        }
       }
 
       function sendChatterUpdate(patch) {
@@ -4601,6 +4795,14 @@
         if (mcToggle) {
           const cur = Boolean(((snap.module_callouts || {}).settings || {})[mcToggle]);
           sendChatterUpdate({ module_callouts: { [mcToggle]: !cur } });
+          return;
+        }
+        const vfToggle = btn.getAttribute('data-vf-toggle');
+        if (vfToggle) {
+          const vList = Array.isArray(snap.voice_toggles) ? snap.voice_toggles : [];
+          const hit = vList.find((t) => t && t.key === vfToggle);
+          const cur = hit ? (hit.enabled !== false) : true;
+          sendChatterUpdate({ profile_flags: { [vfToggle]: !cur } });
           return;
         }
         if (btn.id === 'btnPhoneCalloutsAllOn' || btn.id === 'btnPhoneCalloutsAllOff') {
@@ -4962,13 +5164,15 @@
         const gid = deckState.latestMsg.game_id || 'elite_dangerous';
         sendAction('extension_action', { game_id: gid, ext_action: 'clear_active_route', data: { route_type: deckState.selectedRouteType } });
       });
-      document.getElementById('routeHops')?.addEventListener('click', (ev) => {
-        const btn = ev.target && ev.target.closest ? ev.target.closest('[data-pir-copy]') : null;
-        if (!btn) return;
-        const sysName = btn.getAttribute('data-pir-copy') || '';
-        if (sysName) {
-          sendAction('copy_next_system', { system_name: sysName, route_type: deckState.selectedRouteType });
-        }
+      ['routeHops', 'phoneCompletedHopsList'].forEach((listId) => {
+        document.getElementById(listId)?.addEventListener('click', (ev) => {
+          const btn = ev.target && ev.target.closest ? ev.target.closest('[data-pir-copy]') : null;
+          if (!btn) return;
+          const sysName = btn.getAttribute('data-pir-copy') || '';
+          if (sysName) {
+            sendAction('copy_next_system', { system_name: sysName, route_type: deckState.selectedRouteType });
+          }
+        });
       });
       /* === END ROUTE PLOTTER FORM === */
 
@@ -5010,9 +5214,53 @@
         });
       }
 
+      /* === MISSIONS TAB CONTROLS === */
+      document.getElementById('btnPhoneRefreshMissions')?.addEventListener('click', (e) => {
+        const btn = e.currentTarget;
+        if (btn) { btn.disabled = true; btn.textContent = 'Scanning...'; }
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        sendAction('extension_action', { game_id: gid, ext_action: 'refresh_missions', data: {} });
+      });
+      document.getElementById('btnPhoneClearExpiredMissions')?.addEventListener('click', () => {
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        sendAction('extension_action', { game_id: gid, ext_action: 'clear_missions', data: { expired_only: true } });
+      });
+      document.getElementById('phoneMissionsFilterBar')?.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('[data-phone-mission-filter]') : null;
+        if (!btn) return;
+        phoneMissionFilter = btn.getAttribute('data-phone-mission-filter') || 'all';
+        document.querySelectorAll('#phoneMissionsFilterBar [data-phone-mission-filter]').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        renderPhoneActiveMissions(deckState.latestMsg.telemetry || {});
+      });
+      document.getElementById('phoneMissionsBody')?.addEventListener('click', (e) => {
+        const plotBtn = e.target && e.target.closest ? e.target.closest('[data-mission-plot]') : null;
+        if (plotBtn) {
+          const sysName = plotBtn.getAttribute('data-mission-plot') || '';
+          if (!sysName) return;
+          const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+          sendAction('extension_action', { game_id: gid, ext_action: 'plot_mission_course', data: { system: sysName } });
+          const prev = plotBtn.textContent;
+          plotBtn.textContent = 'Plotting...';
+          setTimeout(() => { plotBtn.textContent = prev; }, 2200);
+          return;
+        }
+        const copyBtn = e.target && e.target.closest ? e.target.closest('[data-mission-copy]') : null;
+        if (!copyBtn) return;
+        const sysName = copyBtn.getAttribute('data-mission-copy') || '';
+        if (!sysName) return;
+        const gid = deckState.latestMsg.game_id || 'elite_dangerous';
+        sendAction('extension_action', { game_id: gid, ext_action: 'piracy_copy_system', data: { system: sysName } });
+        const prev = copyBtn.textContent;
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => { copyBtn.textContent = prev; }, 1200);
+      });
+      /* === END MISSIONS TAB CONTROLS === */
+
       /* === MASSACRE STACK TRACKER === */
       document.getElementById('phoneShipMassacrePill')?.addEventListener('click', () => {
-        switchSubTab('career', { manual: true });
+        switchSubTab('missions', { manual: true });
       });
       document.getElementById('phoneMassacreStackDetails')?.addEventListener('toggle', () => {
         if (!_progPhoneMassacreToggle) deckState.massacreUserToggled = true;
@@ -5410,7 +5658,21 @@
               if (!deckState.latestMsg.telemetry) deckState.latestMsg.telemetry = {};
               deckState.latestMsg.telemetry.ed_massacre_stacks = res.ed_massacre_stacks;
               renderShip();
-              if (deckState.activeTab === 'career') renderCareer();
+              if (deckState.activeTab === 'missions') renderMissions();
+            }
+          } else if (extAct === 'refresh_missions' || extAct === 'clear_missions') {
+            const btn = document.getElementById('btnPhoneRefreshMissions');
+            if (btn) { btn.disabled = false; btn.textContent = 'Refresh'; }
+            if (res.ed_active_missions) {
+              if (!deckState.latestMsg.telemetry) deckState.latestMsg.telemetry = {};
+              deckState.latestMsg.telemetry.ed_active_missions = res.ed_active_missions;
+              renderPhoneActiveMissions(deckState.latestMsg.telemetry);
+            }
+          } else if (extAct === 'plot_mission_course') {
+            const stEl = document.getElementById('phoneMissionsStatusMsg');
+            if (stEl) {
+              stEl.textContent = res.message || res.error || '';
+              stEl.classList.toggle('hidden', !stEl.textContent);
             }
           } else if (extAct === 'piracy_get_overview' && res.success) {
             deckState.piracyOverview = res;

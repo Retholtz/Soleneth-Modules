@@ -3,20 +3,21 @@
   "module_id": "elite_dangerous",
   "algorithm": "ed25519",
   "files": {
-    "ambient_radio.py": "28de74941f1fd2f0da63bf7a24b67661bf5592905a33e3207a407c0a12e52fec",
+    "ambient_radio.py": "b7a4b4c36399b1b98f4a83b8c02f638a4e3746a2edbf9e993c86b08e0491f813",
     "bgs_powerplay.py": "cef2439ab7eac6ddd74fd249c53daff790df89e773a535aa75a2e7e81fafeeb5",
-    "callouts.py": "4822e49382560d79de96f8931b2e204f6ee41896d16b5d30fcb5dde916761518",
+    "callouts.py": "8eaadb1f7e5677a52b3e9d86c7eb9ed83f8429651c85017a6a1e325bbdac63cd",
     "cargo_classifier.py": "412cd18e3cbde909c82080231ddce2eb557db0b34059cfcd00ec42c2c06923d1",
     "eddn_sync.py": "bcf1d5f14d09cb103ff899e8a5e0cbf0e209a45e378fef2c5ce1fd2f3bc822da",
     "engineering_shopping.py": "d28274314d90e6e345ff068eec7ca5956d8df25429effea41ddc36c3350f919d",
-    "extension.py": "4903a38eaba1b90fdd07ffd4c068e0db7fc8f7b20fed17a65ce092786738c4e4",
+    "extension.py": "33db5e30915b32968dd1be4b6abb001905866de90a1c5ca8fb447130474b6550",
     "journal_indexer.py": "6cb8953fc75e75be32bcbc53486b100b84c5c6e43f1569e036b4dcad5f82bcf1",
     "massacre_tracker.py": "d0b68136a9ce7536e61b52a477bb3a4c2b1e78a26d9e30407e2ca5eb480328d9",
     "material_optimizer.py": "c9f86df7b6181713af9ed4790de99c96479da0c2dd5904859624f5081f6f52f7",
-    "plotter.py": "2f61af7fd49eb568cd222a06a1562433b9c5b254b05c928bff5b43b42cb8c641",
+    "mission_tracker.py": "2ef79cfb6c67e99059e22a08129641c9dbf71362c1784ee3bbbf0ec91478c0a3",
+    "plotter.py": "56a281c3a68ac38faa671787d5d9b7ba8dce6b9e93001cce837b4bf948a0f135",
     "surface_nav.py": "6d02e88349e8d86fcbcf03f02e604c4dbb08c9a8389ad8b9f646681d7e67f345",
-    "system_intel.py": "6486e86e005cc9dd66686d6dd4d8e171ebb87a9caf411bd2a520a8a3385cced5",
+    "system_intel.py": "528c82a791ca1cad299803627037271d77cc28121e30ad706dfcc08f8902237c",
     "underworld.py": "dd78baeab802872c8992954b38d1bf62649894e94cee48c0f44e5e4fdf83a8ff"
   },
-  "signature": "jhPfAoGYccSLdbCRb7oqpSD+puuHbhZXUHPyq07HZ6yHJ9PuBLMcMn5DT1r9ObuA9188YfVhQYRT1PbhT9YtBA=="
+  "signature": "dlXqK96NzTlrWWt92D+Es8eOu1cfUtkNJODnQUiRyOhSKY9zu8YWdK+E1YeC1o0NL4n1qDdoS0cedzgg8Dm5Cw=="
 }

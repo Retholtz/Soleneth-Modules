@@ -10,6 +10,7 @@ import hashlib
 import json
 import math
 import re
+import subprocess
 import sys
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -23,6 +24,26 @@ MODULES_DIR = REPO_ROOT / "modules"
 
 OFFICIAL_PUBLIC_KEY_B64 = "nT55d1N3glNDCj/HGS4QciGaMcRVgSa13tuf5vOQn5A="
 OFFICIAL_KEY_PLACEHOLDER = "REPLACE_WITH_PUBLIC_KEY_FROM_INIT_KEY"
+
+OFFICIAL_AUTHOR_ID = "soleneth"
+OFFICIAL_GITHUB_ACTORS = frozenset({"retholtz"})
+RESERVED_AUTHOR_IDS = frozenset(
+    {
+        "soleneth",
+        "official",
+        "soleneth_official",
+        "soleneth_team",
+        "soleneth_dev",
+        "soleneth_admin",
+        "retholtz",
+        "admin",
+        "staff",
+        "moderator",
+        "system",
+    }
+)
+RESERVED_AUTHOR_DISPLAY_RE = re.compile(r"\b(?:soleneth|retholtz)\b", re.IGNORECASE)
+RESERVED_AUTHOR_DISPLAY_EXACT = frozenset({"official", "admin", "staff", "system"})
 
 MODULE_FILENAME = "module.json"
 PANEL_FILENAME = "panel.html"
@@ -743,33 +764,34 @@ def validate_module_json(
     expected_id: str,
     panel_path: Path | None = None,
     companion_path: Path | None = None,
-) -> tuple[str | None, list[str], list[str]]:
+    author_id: str | None = None,
+) -> tuple[str | None, list[str], list[str], dict[str, Any] | None]:
     errors: list[str] = []
     warnings: list[str] = []
     rel = _display_path(file_path)
 
     size = file_path.stat().st_size
     if size == 0:
-        return None, [f"{rel}: file is empty"], []
+        return None, [f"{rel}: file is empty"], [], None
     if size > MAX_MODULE_BYTES:
-        return None, [f"{rel}: exceeds 2 MB limit ({size:,} bytes)"], []
+        return None, [f"{rel}: exceeds 2 MB limit ({size:,} bytes)"], [], None
 
     try:
         raw_text = file_path.read_text(encoding="utf-8")
         data, raw_dup_keys = _loads_checking_duplicate_keys(raw_text)
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        return None, [f"{rel}: invalid UTF-8 JSON ({exc})"], []
+        return None, [f"{rel}: invalid UTF-8 JSON ({exc})"], [], None
 
     if not isinstance(data, dict):
-        return None, [f"{rel}: top-level JSON value must be an object"], []
+        return None, [f"{rel}: top-level JSON value must be an object"], [], None
 
     module_id = extract_module_id(data)
-    mod_label = module_id or expected_id
+    mod_label = f"{module_id or expected_id}/{author_id}" if author_id else (module_id or expected_id)
     if not module_id:
         errors.append(f"{rel}: missing required 'module_id' (or 'id') field")
     elif module_id != expected_id:
         errors.append(
-            f"{rel}: module_id '{module_id}' must match folder name '{expected_id}'"
+            f"{rel}: module_id '{module_id}' must match game folder name '{expected_id}'"
         )
 
     if not extract_module_name(data):
@@ -779,6 +801,33 @@ def validate_module_json(
         val = str(data.get(field) or "").strip()
         if not val:
             errors.append(f"{rel}: missing required non-empty string '{field}'")
+
+    if author_id is not None:
+        if "author_id" in data and data["author_id"] is not None:
+            declared_author_id = str(data["author_id"]).strip()
+            if declared_author_id != author_id:
+                errors.append(
+                    f"{rel}: author_id '{declared_author_id}' must match author folder name '{author_id}'"
+                )
+
+        author_display = str(data.get("author") or "").strip()
+        if author_id == OFFICIAL_AUTHOR_ID:
+            if author_display and author_display.lower() != OFFICIAL_AUTHOR_ID:
+                errors.append(
+                    f"{rel}: official module under '{OFFICIAL_AUTHOR_ID}/' must use author 'Soleneth' (got '{author_display}')"
+                )
+        else:
+            if author_display and (
+                RESERVED_AUTHOR_DISPLAY_RE.search(author_display)
+                or author_display.lower() in RESERVED_AUTHOR_DISPLAY_EXACT
+            ):
+                errors.append(
+                    f"{rel}: community module cannot spoof reserved official author name '{author_display}'"
+                )
+            if bool(data.get("official")):
+                errors.append(
+                    f"{rel}: only modules/<game_id>/{OFFICIAL_AUTHOR_ID}/ may be marked official"
+                )
 
     version = str(data.get("version") or "").strip()
     if not version:
@@ -825,7 +874,7 @@ def validate_module_json(
         check_manifest_hygiene(data, mod_label, resolved_panel, resolved_companion)
     )
 
-    return mod_label, errors, warnings
+    return mod_label, errors, warnings, data
 
 
 def validate_html_panel(file_path: Path) -> list[str]:
@@ -904,7 +953,10 @@ def find_forbidden_artifacts(
                     f"{rel}: '__pycache__' directory present in dev target (clean before syncing)"
                 )
             else:
-                errors.append(f"{rel}: '__pycache__' directories are not allowed inside modules/")
+                errors.append(
+                    f"{rel}: '__pycache__' directories are not allowed inside modules/ "
+                    "(delete '__pycache__' before validating/committing)"
+                )
         elif path.is_file() and path.suffix.lower() in FORBIDDEN_BINARY_EXTENSIONS:
             if is_external and path.suffix.lower() == ".pyc" and "__pycache__" in rel_parts:
                 continue
@@ -1036,23 +1088,119 @@ def validate_signed_extension(
     return errors
 
 
+def collect_changed_paths(base_ref: str, explicit_files: list[str]) -> tuple[list[str], list[str]]:
+    """Collect changed file paths from explicit flags and/or `git diff --name-status <base_ref>...HEAD`."""
+    paths: list[str] = [p for p in explicit_files if str(p).strip()]
+    errors: list[str] = []
+
+    if base_ref:
+        cmd = ["git", "diff", "--name-status", f"{base_ref}...HEAD"]
+        try:
+            proc = subprocess.run(
+                cmd,
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+        except OSError as exc:
+            return paths, [f"PR author check failed: unable to invoke git ({exc})"]
+
+        if proc.returncode != 0:
+            stderr = (proc.stderr or "").strip() or f"exit code {proc.returncode}"
+            return paths, [
+                f"PR author check failed: `{' '.join(cmd)}` failed ({stderr})"
+            ]
+
+        for line in proc.stdout.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            cols = line.split("\t")
+            # Status is cols[0]; subsequent columns are every affected path (old + new for renames/copies).
+            for path_col in cols[1:]:
+                if path_col.strip():
+                    paths.append(path_col.strip())
+
+    return paths, errors
+
+
+def normalize_github_username(login: str) -> str:
+    """Normalize a GitHub login to lowercase snake_case (e.g. 'Joe-Pilot' -> 'joe_pilot')."""
+    cleaned = re.sub(r"[^a-z0-9]+", "_", login.strip().lower()).strip("_")
+    return cleaned
+
+
+def check_pr_author_permissions(
+    pr_author: str,
+    changed_paths: list[str],
+    allowed_actors: set[str],
+) -> list[str]:
+    """Enforce that non-maintainers may only touch their own `modules/<game_id>/<github_login>/` folder."""
+    actor = pr_author.strip()
+    if not actor:
+        return []
+    if actor.lower() in {a.strip().lower() for a in allowed_actors if a.strip()}:
+        return []
+
+    expected_author_id = normalize_github_username(actor)
+    errors: list[str] = []
+    seen_flagged: set[str] = set()
+    for raw_path in changed_paths:
+        norm = raw_path.replace("\\", "/").lstrip("./")
+        parts = [p for p in norm.split("/") if p]
+        if len(parts) >= 3 and parts[0].lower() == "modules" and norm not in seen_flagged:
+            folder_author = parts[2].lower()
+            if folder_author == OFFICIAL_AUTHOR_ID:
+                seen_flagged.add(norm)
+                errors.append(
+                    f"{norm}: unauthorized change to official '{OFFICIAL_AUTHOR_ID}/' module by '@{actor}'. "
+                    f"Only repository maintainer(s) ({', '.join(sorted(allowed_actors))}) may modify "
+                    f"modules/<game_id>/{OFFICIAL_AUTHOR_ID}/."
+                )
+            elif not expected_author_id or folder_author != expected_author_id:
+                seen_flagged.add(norm)
+                errors.append(
+                    f"{norm}: unauthorized change to folder 'modules/{parts[1]}/{parts[2]}/' by '@{actor}'. "
+                    f"Community contributors may only create or modify files under "
+                    f"'modules/<game_id>/{expected_author_id}/' (matching your GitHub username)."
+                )
+    return errors
+
+
 def _validate_module_directory(
     entry: Path,
     *,
     is_external: bool,
     require_signature: bool,
-    seen_ids: dict[str, str],
+    seen_packages: dict[tuple[str, str], str],
+    seen_exes: dict[str, tuple[str, str]],
+    seen_game_aliases: dict[str, tuple[str, str]],
+    game_id: str | None = None,
+    author_id: str | None = None,
 ) -> tuple[bool, bool, bool, bool, list[str], list[str]]:
     """Validate one module folder and return (counted, has_panel, has_comp, signed_ext, errors, warnings)."""
     errors: list[str] = []
     warnings: list[str] = []
     rel_entry = _display_path(entry)
-    folder_id = entry.name
+    resolved_game_id = game_id or entry.name
+    resolved_author_id = author_id
 
-    if not SNAKE_CASE_RE.match(folder_id):
+    if not SNAKE_CASE_RE.match(resolved_game_id):
         errors.append(
-            f"{rel_entry}: folder name '{folder_id}' must be lowercase snake_case"
+            f"{rel_entry}: game folder name '{resolved_game_id}' must be lowercase snake_case"
         )
+
+    if resolved_author_id is not None:
+        if not SNAKE_CASE_RE.match(resolved_author_id):
+            errors.append(
+                f"{rel_entry}: author folder name '{resolved_author_id}' must be lowercase snake_case"
+            )
+        elif resolved_author_id in RESERVED_AUTHOR_IDS and resolved_author_id != OFFICIAL_AUTHOR_ID:
+            errors.append(
+                f"{rel_entry}: reserved author folder name '{resolved_author_id}' is not allowed"
+            )
 
     art_errs, art_warns = find_forbidden_artifacts(entry, is_external=is_external)
     errors.extend(art_errs)
@@ -1061,6 +1209,12 @@ def _validate_module_directory(
     py_files = discover_python_files(entry)
     has_sig_file = (entry / EXTENSION_SIG_FILENAME).exists()
     is_extension_module = bool(py_files) or has_sig_file
+
+    if is_extension_module and resolved_author_id is not None and resolved_author_id != OFFICIAL_AUTHOR_ID:
+        errors.append(
+            f"{rel_entry}: Python (.py) extensions and '{EXTENSION_SIG_FILENAME}' are only allowed in "
+            f"official modules/<game_id>/{OFFICIAL_AUTHOR_ID}/ folders. {EXTENSION_POLICY_NOTE}"
+        )
 
     if is_extension_module:
         for item in sorted(entry.rglob("*")):
@@ -1108,18 +1262,53 @@ def _validate_module_directory(
     desktop_panel = entry / PANEL_FILENAME
     companion_panel = entry / COMPANION_FILENAME
 
-    mod_id, errs, mod_warns = validate_module_json(
-        module_json, folder_id, panel_path=desktop_panel, companion_path=companion_panel
+    _mod_label, errs, mod_warns, mod_data = validate_module_json(
+        module_json,
+        resolved_game_id,
+        panel_path=desktop_panel,
+        companion_path=companion_panel,
+        author_id=resolved_author_id,
     )
     errors.extend(errs)
     warnings.extend(mod_warns)
 
-    if mod_id:
-        if mod_id in seen_ids:
-            errors.append(
-                f"{rel_entry}: duplicate module_id '{mod_id}' (already defined in {seen_ids[mod_id]})"
-            )
-        seen_ids[mod_id] = rel_entry
+    pkg_key = (resolved_game_id, resolved_author_id or "")
+    if pkg_key in seen_packages:
+        errors.append(
+            f"{rel_entry}: duplicate module package '{resolved_game_id}/{resolved_author_id or ''}' "
+            f"(already defined in {seen_packages[pkg_key]})"
+        )
+    seen_packages[pkg_key] = rel_entry
+
+    if isinstance(mod_data, dict):
+        for proc in extract_process_names(mod_data):
+            exe_key = proc.replace("\\", "/").split("/")[-1].strip().lower()
+            if not exe_key:
+                continue
+            if exe_key in seen_exes:
+                prev_game, prev_path = seen_exes[exe_key]
+                if prev_game != resolved_game_id:
+                    warnings.append(
+                        f"{rel_entry}: executable '{proc}' is already claimed by game '{prev_game}' ({prev_path}); "
+                        "check for typo or mismatched game_id folder"
+                    )
+            else:
+                seen_exes[exe_key] = (resolved_game_id, rel_entry)
+
+        game_ids = mod_data.get("game_ids")
+        if isinstance(game_ids, list):
+            for raw_alias in game_ids:
+                alias_norm = str(raw_alias or "").strip().lower()
+                if not alias_norm:
+                    continue
+                if alias_norm in seen_game_aliases:
+                    prev_game, prev_path = seen_game_aliases[alias_norm]
+                    if prev_game != resolved_game_id:
+                        warnings.append(
+                            f"{rel_entry}: game_ids alias '{alias_norm}' is already claimed by game '{prev_game}' ({prev_path})"
+                        )
+                else:
+                    seen_game_aliases[alias_norm] = (resolved_game_id, rel_entry)
 
     has_panel = desktop_panel.is_file()
     if has_panel:
@@ -1140,8 +1329,8 @@ def _validate_module_directory(
                 f"{rel_entry}: unsigned dev extension ({len(py_files)} .py file(s) without '{EXTENSION_SIG_FILENAME}'); "
                 "sign with sign_extension.py before syncing to Soleneth-Modules"
             )
-        else:
-            ext_errs = validate_signed_extension(entry, folder_id, py_files)
+        elif resolved_author_id is None or resolved_author_id == OFFICIAL_AUTHOR_ID:
+            ext_errs = validate_signed_extension(entry, resolved_game_id, py_files)
             errors.extend(ext_errs)
             if not ext_errs:
                 signed_ext = True
@@ -1170,6 +1359,28 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Require valid extension.sig.json even for external --target folders with .py files.",
     )
+    parser.add_argument(
+        "--pr-author",
+        default="",
+        help="GitHub login of the pull request author for official module authorization checks.",
+    )
+    parser.add_argument(
+        "--base-ref",
+        default="",
+        help="Git base ref (e.g. origin/main) used with --pr-author to inspect changed files.",
+    )
+    parser.add_argument(
+        "--official-actor",
+        action="append",
+        default=[],
+        help="Allowed GitHub login for modifying modules/<game_id>/soleneth/ (repeatable).",
+    )
+    parser.add_argument(
+        "--changed-file",
+        action="append",
+        default=[],
+        help="Explicit changed file path for --pr-author permission checking (repeatable).",
+    )
     return parser
 
 
@@ -1179,11 +1390,26 @@ def main(argv: list[str] | None = None) -> int:
 
     all_errors: list[str] = []
     all_warnings: list[str] = []
-    seen_ids: dict[str, str] = {}
+    seen_packages: dict[tuple[str, str], str] = {}
+    seen_exes: dict[str, tuple[str, str]] = {}
+    seen_game_aliases: dict[str, tuple[str, str]] = {}
     module_count = 0
     desktop_panel_count = 0
     companion_panel_count = 0
     signed_extension_count = 0
+
+    if args.pr_author or args.changed_file or args.base_ref:
+        allowed_actors = (
+            {a.strip().lower() for a in args.official_actor if a.strip()}
+            if args.official_actor
+            else set(OFFICIAL_GITHUB_ACTORS)
+        )
+        changed_paths, diff_errors = collect_changed_paths(args.base_ref, args.changed_file)
+        all_errors.extend(diff_errors)
+        if args.pr_author:
+            all_errors.extend(
+                check_pr_author_permissions(args.pr_author, changed_paths, allowed_actors)
+            )
 
     if args.target:
         for raw_target in args.target:
@@ -1193,11 +1419,21 @@ def main(argv: list[str] | None = None) -> int:
                     f"{raw_target}: --target path does not exist or is not a directory"
                 )
                 continue
+            if target_dir.parent.parent.name == "modules":
+                target_game_id = target_dir.parent.name
+                target_author_id: str | None = target_dir.name
+            else:
+                target_game_id = target_dir.name
+                target_author_id = None
             counted, has_panel, has_comp, signed_ext, errs, warns = _validate_module_directory(
                 target_dir,
                 is_external=True,
                 require_signature=args.require_signature,
-                seen_ids=seen_ids,
+                seen_packages=seen_packages,
+                seen_exes=seen_exes,
+                seen_game_aliases=seen_game_aliases,
+                game_id=target_game_id,
+                author_id=target_author_id,
             )
             if counted:
                 module_count += 1
@@ -1214,45 +1450,90 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[ERROR] Missing directory: {MODULES_DIR}", file=sys.stderr)
             return 1
 
-        for entry in sorted(MODULES_DIR.iterdir()):
-            if entry.name == "__pycache__":
-                rel_entry = _display_path(entry)
+        for game_dir in sorted(MODULES_DIR.iterdir()):
+            if game_dir.name == "__pycache__":
+                rel_entry = _display_path(game_dir)
                 all_errors.append(
-                    f"{rel_entry}: '__pycache__' directories are not allowed inside modules/"
+                    f"{rel_entry}: '__pycache__' directories are not allowed inside modules/ "
+                    "(delete '__pycache__' before validating/committing)"
                 )
                 continue
-            if entry.name.startswith("."):
+            if game_dir.name.startswith("."):
                 continue
 
-            rel_entry = _display_path(entry)
-            if not entry.is_dir():
-                if entry.suffix.lower() in FORBIDDEN_BINARY_EXTENSIONS:
+            rel_game = _display_path(game_dir)
+            if not game_dir.is_dir():
+                if game_dir.suffix.lower() in FORBIDDEN_BINARY_EXTENSIONS:
                     all_errors.append(
-                        f"{rel_entry}: forbidden compiled/binary file '{entry.suffix}' inside modules/"
+                        f"{rel_game}: forbidden compiled/binary file '{game_dir.suffix}' inside modules/"
                     )
                 else:
                     all_errors.append(
-                        f"{rel_entry}: loose files are not allowed in modules/; "
-                        f"place each game inside modules/<game_id>/{MODULE_FILENAME}"
+                        f"{rel_game}: loose files are not allowed in modules/; "
+                        f"place each pack inside modules/<game_id>/<author_id>/{MODULE_FILENAME}"
                     )
                 continue
 
-            counted, has_panel, has_comp, signed_ext, errs, warns = _validate_module_directory(
-                entry,
-                is_external=False,
-                require_signature=True,
-                seen_ids=seen_ids,
-            )
-            if counted:
-                module_count += 1
-            if has_panel:
-                desktop_panel_count += 1
-            if has_comp:
-                companion_panel_count += 1
-            if signed_ext:
-                signed_extension_count += 1
-            all_errors.extend(errs)
-            all_warnings.extend(warns)
+            game_id = game_dir.name
+            if not SNAKE_CASE_RE.match(game_id):
+                all_errors.append(
+                    f"{rel_game}: game folder name '{game_id}' must be lowercase snake_case"
+                )
+
+            author_dirs: list[Path] = []
+            for child in sorted(game_dir.iterdir()):
+                if child.name == "__pycache__":
+                    rel_child = _display_path(child)
+                    all_errors.append(
+                        f"{rel_child}: '__pycache__' directories are not allowed inside modules/ "
+                        "(delete '__pycache__' before validating/committing)"
+                    )
+                    continue
+                if child.name.startswith("."):
+                    continue
+
+                rel_child = _display_path(child)
+                if not child.is_dir():
+                    if child.suffix.lower() in FORBIDDEN_BINARY_EXTENSIONS:
+                        all_errors.append(
+                            f"{rel_child}: forbidden compiled/binary file '{child.suffix}' inside modules/"
+                        )
+                    else:
+                        all_errors.append(
+                            f"{rel_child}: loose files are not allowed directly inside {rel_game}/; "
+                            f"place each pack inside modules/{game_id}/<author_id>/{MODULE_FILENAME}"
+                        )
+                    continue
+                author_dirs.append(child)
+
+            if not author_dirs:
+                all_errors.append(
+                    f"{rel_game}: game folder must contain at least one <author_id> subfolder "
+                    f"(e.g. modules/{game_id}/<author_id>/{MODULE_FILENAME})"
+                )
+                continue
+
+            for author_dir in author_dirs:
+                counted, has_panel, has_comp, signed_ext, errs, warns = _validate_module_directory(
+                    author_dir,
+                    is_external=False,
+                    require_signature=True,
+                    seen_packages=seen_packages,
+                    seen_exes=seen_exes,
+                    seen_game_aliases=seen_game_aliases,
+                    game_id=game_id,
+                    author_id=author_dir.name,
+                )
+                if counted:
+                    module_count += 1
+                if has_panel:
+                    desktop_panel_count += 1
+                if has_comp:
+                    companion_panel_count += 1
+                if signed_ext:
+                    signed_extension_count += 1
+                all_errors.extend(errs)
+                all_warnings.extend(warns)
 
         if module_count == 0:
             all_warnings.append("modules/: no module folders found")
