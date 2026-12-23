@@ -2973,7 +2973,12 @@ class ElitePlotterManager:
     ) -> Tuple[List[Dict[str, Any]], int]:
         filtered: List[Dict[str, Any]] = []
         total_val = 0
+        pending_sys_dist: Dict[str, float] = {}
         for h in raw_hops:
+            sys_key = str(h.get("system") or "").strip().lower()
+            h_dist_ly = float(h.get("distance_ly") or 0.0)
+            if h_dist_ly > 0.0:
+                pending_sys_dist[sys_key] = h_dist_ly
             h_copy = copy.deepcopy(h)
             targets = h_copy.get("targets") or []
             if high_payout_only:
@@ -2984,6 +2989,10 @@ class ElitePlotterManager:
                 h_copy["est_payout"] = sum(int(t.get("value") or 0) for t in kept_targets)
             else:
                 h_copy["est_payout"] = sum(int(t.get("value") or 0) for t in targets) if targets else int(h_copy.get("est_payout") or 0)
+            if sys_key in pending_sys_dist:
+                h_copy["distance_ly"] = round(pending_sys_dist.pop(sys_key), 2)
+            else:
+                h_copy["distance_ly"] = 0.0
             total_val += int(h_copy["est_payout"] or 0)
             h_copy["index"] = len(filtered) + 1
             filtered.append(h_copy)
@@ -3022,7 +3031,7 @@ class ElitePlotterManager:
             "radius": round(float(radius or 50.0), 1),
             "max_results": max(1, min(100, int(max_systems or 25))),
             "max_distance": max(100, int(max_ls or 5000)),
-            "min_value": 1_000_000,  # Fetch broad set so toggling High Payout Only locally can show/hide low-tier bio
+            "min_value": max(1_000_000, int(min_cr)) if hp_only else 1_000_000,
             "avoid_thargoids": 1,
             "loop": 1 if allow_loop else 0,
         }
@@ -3052,7 +3061,8 @@ class ElitePlotterManager:
             if not isinstance(bodies, list):
                 continue
 
-            for body_idx, b in enumerate(bodies):
+            sys_hops: List[Dict[str, Any]] = []
+            for b in bodies:
                 if not isinstance(b, dict):
                     continue
                 body_full = str(b.get("name") or b.get("body") or "").strip()
@@ -3093,8 +3103,9 @@ class ElitePlotterManager:
                     or (b.get("footfalled") is False)
                 )
                 est_payout = sum(t["value"] for t in targets)
-                raw_hops.append({
-                    "index": len(raw_hops) + 1,
+                dist_ls = int(round(float(b.get("distance_to_arrival") or b.get("distance_ls") or 0)))
+                sys_hops.append({
+                    "index": 0,
                     "system": sys_name,
                     "body": body_short or body_full,
                     "body_full": body_full or f"{sys_name} {body_short}".strip(),
@@ -3103,11 +3114,23 @@ class ElitePlotterManager:
                     "est_payout": est_payout,
                     "samples_done": 0,
                     "samples_required": 3,
-                    "distance_ls": int(round(float(b.get("distance_to_arrival") or b.get("distance_ls") or 0))),
-                    "distance_ly": round(sys_dist if body_idx == 0 else 0.0, 2),
+                    "distance_ls": dist_ls,
+                    "distance_ly": 0.0,
                     "remaining_ly": 0.0,
                     "status": "pending",
                 })
+
+            sys_hops.sort(
+                key=lambda h: (
+                    -sum(int(t.get("value") or 0) for t in (h.get("targets") or []) if (not hp_only or int(t.get("value") or 0) >= min_cr)),
+                    -int(h.get("est_payout") or 0),
+                    int(h.get("distance_ls") or 0),
+                )
+            )
+            for s_idx, sh in enumerate(sys_hops):
+                sh["distance_ly"] = round(sys_dist if s_idx == 0 else 0.0, 2)
+                sh["index"] = len(raw_hops) + 1
+                raw_hops.append(sh)
 
         if not raw_hops:
             return {"success": False, "error": "No biological bodies found in Spansh response."}
@@ -3157,6 +3180,11 @@ class ElitePlotterManager:
             "est_survey_value": est_survey_value,
             "high_payout_only": hp_only,
             "next_hop": cur_hop["system"] if cur_hop else None,
+            "next_body": cur_hop.get("body") if cur_hop else None,
+            "next_body_full": cur_hop.get("body_full") if cur_hop else None,
+            "next_targets": cur_hop.get("targets") if cur_hop else [],
+            "next_est_payout": cur_hop.get("est_payout") if cur_hop else 0,
+            "next_distance_ls": cur_hop.get("distance_ls") if cur_hop else 0,
             "clipboard_copied": bool(copied_sys),
             "route": route_obj,
         }
@@ -3744,15 +3772,23 @@ class ElitePlotterManager:
 
             elif ev_name == "Scan":
                 if ev.get("WasFootfalled") is False:
-                    x_route = self._state["routes"].get("xeno")
-                    scan_body = str(ev.get("BodyName") or "").strip().lower()
-                    if isinstance(x_route, dict) and scan_body:
-                        for h in (x_route.get("hops") or []) + (x_route.get("raw_hops") or []):
-                            hb_full = str(h.get("body_full") or "").strip().lower()
-                            hb_short = str(h.get("body") or "").strip().lower()
-                            if scan_body in (hb_full, hb_short) or (ev_sys and scan_body == f"{ev_sys.lower()} {hb_short}"):
-                                h["first_footfall_bonus"] = True
-                                changed = True
+                    pop_raw = tel.get("system_population")
+                    sys_populated = False
+                    if pop_raw is not None:
+                        try:
+                            sys_populated = int(pop_raw) > 0
+                        except (TypeError, ValueError):
+                            sys_populated = False
+                    if not sys_populated:
+                        x_route = self._state["routes"].get("xeno")
+                        scan_body = str(ev.get("BodyName") or "").strip().lower()
+                        if isinstance(x_route, dict) and scan_body:
+                            for h in (x_route.get("hops") or []) + (x_route.get("raw_hops") or []):
+                                hb_full = str(h.get("body_full") or "").strip().lower()
+                                hb_short = str(h.get("body") or "").strip().lower()
+                                if scan_body in (hb_full, hb_short) or (ev_sys and scan_body == f"{ev_sys.lower()} {hb_short}"):
+                                    h["first_footfall_bonus"] = True
+                                    changed = True
 
             elif ev_name == "ScanOrganic":
                 x_route = self._state["routes"].get("xeno")

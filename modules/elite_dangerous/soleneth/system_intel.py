@@ -421,7 +421,7 @@ def _normalize_body_record(b: Dict[str, Any], source: str = "edsm") -> Optional[
     }
 
 
-def annotate_body_bio_value(body: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+def annotate_body_bio_value(body: Dict[str, Any], system_population: Optional[int] = None) -> Optional[Dict[str, Any]]:
     """
     Computes local exobiology species candidates and Vista Genomics base / First Footfall
     payout estimates for a normalized body dict without any network calls.
@@ -493,7 +493,16 @@ def annotate_body_bio_value(body: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     )
     tier = "high_value" if worth_scanning else "low_to_moderate"
     raw_wf = body.get("was_footfalled")
-    first_footfall_eligible: Optional[bool] = (not raw_wf) if isinstance(raw_wf, bool) else None
+    sys_populated = False
+    if system_population is not None:
+        try:
+            sys_populated = int(system_population) > 0
+        except (TypeError, ValueError):
+            sys_populated = False
+    if sys_populated:
+        first_footfall_eligible: Optional[bool] = False
+    else:
+        first_footfall_eligible = (not raw_wf) if isinstance(raw_wf, bool) else None
 
     if worth_scanning:
         high_cands = [c for c in predicted_high_value if c["base_cr"] >= MIN_HIGH_VALUE_BIO_CR][:2]
@@ -502,13 +511,17 @@ def annotate_body_bio_value(body: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                 {"species": c["name"], "base_display": c["base_display"], "ff_display": c["ff_display"]}
                 for c in confirmed_species_values if c["base_cr"] >= MIN_HIGH_VALUE_BIO_CR
             ][:2]
-        cand_parts = [f"{c['species']} (~{c['base_display']} base / ~{c['ff_display']} w/ First Footfall)" for c in high_cands]
+        if first_footfall_eligible is True:
+            cand_parts = [f"{c['species']} (~{c['base_display']} base / ~{c['ff_display']} w/ First Footfall)" for c in high_cands]
+        else:
+            cand_parts = [f"{c['species']} (~{c['base_display']} regular)" for c in high_cands]
         summary = f"High-value candidate: {', '.join(cand_parts)}."
     else:
         thresh_txt = format_credits(MIN_HIGH_VALUE_BIO_CR)
         summary = (
             f"No high-value (>={thresh_txt} base) exobiology species predicted for this body's class, "
-            "atmosphere, and surface temperature (likely routine 1M–4M Cr base genera; 5x with First Footfall)."
+            "atmosphere, and surface temperature (likely routine 1M–4M Cr base genera"
+            + ("; 5x with First Footfall)." if first_footfall_eligible is True else ").")
         )
 
     return {
@@ -523,7 +536,7 @@ def annotate_body_bio_value(body: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     }
 
 
-def build_system_bio_summary(bodies_list: List[Dict[str, Any]]) -> Dict[str, Any]:
+def build_system_bio_summary(bodies_list: List[Dict[str, Any]], system_population: Optional[int] = None) -> Dict[str, Any]:
     """
     Aggregates per-body exobiology predictions into a compact system-wide `bio_summary`
     and attaches `bio_value_estimate` onto any body with biological signals or species.
@@ -551,9 +564,10 @@ def build_system_bio_summary(bodies_list: List[Dict[str, Any]]) -> Dict[str, Any
         total_bio_signals += max(bio_cnt, len(b.get("bio_species") or []))
 
         est = b.get("bio_value_estimate")
-        if not isinstance(est, dict):
-            est = annotate_body_bio_value(b)
-            if est is not None:
+        if not isinstance(est, dict) or system_population is not None:
+            recomputed = annotate_body_bio_value(b, system_population=system_population)
+            if recomputed is not None:
+                est = recomputed
                 b["bio_value_estimate"] = est
         if not isinstance(est, dict):
             continue
@@ -590,7 +604,10 @@ def build_system_bio_summary(bodies_list: List[Dict[str, Any]]) -> Dict[str, Any
         best = high_value_bodies[0]
         base_disp = format_credits(int(best.get("max_base_cr") or 0))
         ff_disp = format_credits(int(best.get("max_ff_cr") or 0))
-        cand_txt = f" ({best['top_candidate']}, ~{base_disp} base / ~{ff_disp} w/ First Footfall)" if best.get("top_candidate") else ""
+        if best.get("first_footfall_eligible") is True:
+            cand_txt = f" ({best['top_candidate']}, ~{base_disp} base / ~{ff_disp} w/ First Footfall)" if best.get("top_candidate") else ""
+        else:
+            cand_txt = f" ({best['top_candidate']}, ~{base_disp} regular)" if best.get("top_candidate") else ""
         verdict = f"Yes — {len(high_value_bodies)} high-value biological target(s) found; top pick is {best['body']}{cand_txt}."
     else:
         thresh_txt = format_credits(MIN_HIGH_VALUE_BIO_CR)
@@ -1103,7 +1120,8 @@ class EDSystemIntelManager:
                 parent_b = body_by_id.get(pid) if isinstance(pid, int) else None
                 b["anomalies"] = classify_body_anomalies(b, parent_body=parent_b)
 
-        bio_summary = build_system_bio_summary(bodies_list)
+        sys_pop_val = merged_sys_info.get("population") if isinstance(merged_sys_info, dict) else None
+        bio_summary = build_system_bio_summary(bodies_list, system_population=sys_pop_val)
         settlements_count = sum(1 for s in stations_list if s.get("is_settlement"))
         orbital_count = len(stations_list) - settlements_count
 

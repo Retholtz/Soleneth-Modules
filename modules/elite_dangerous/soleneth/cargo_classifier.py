@@ -46,15 +46,30 @@ def _norm_set(names: Iterable[str]) -> frozenset[str]:
     return frozenset(_norm_key(n) for n in names if _norm_key(n))
 
 
+LIMPET_ITEMS = _norm_set(
+    (
+        "drones",
+        "limpet",
+        "limpets",
+        "drone",
+    )
+)
+
 NULL_UTILITY_ITEMS = _norm_set(
     (
         "drones",
         "limpet",
         "limpets",
+        "drone",
         "scrap",
         "biowaste",
     )
 )
+
+
+def is_limpet_item(raw_name: Any) -> bool:
+    """Returns True if `raw_name` refers to a limpet / drone utility consumable."""
+    return _norm_key(raw_name) in LIMPET_ITEMS
 
 LOW_VALUE_ITEMS = _norm_set(
     (
@@ -417,6 +432,10 @@ def analyze_cargo_manifest(
             "has_stolen_or_contraband": False,
             "has_alien": False,
             "items": [],
+            "commentary_items": [],
+            "commentary_tons": 0,
+            "ignored_utility_only": False,
+            "suppress_cargo_commentary": False,
             "summary_text": "empty (0t)",
             "prompt_guidance": "Hold is empty (0t). Do not invent cargo or repeat worn-out empty-hold jokes.",
             "carrier_context_line": "",
@@ -431,15 +450,45 @@ def analyze_cargo_manifest(
             "has_stolen_or_contraband": False,
             "has_alien": False,
             "items": [],
+            "commentary_items": [],
+            "commentary_tons": total_tons,
+            "ignored_utility_only": False,
+            "suppress_cargo_commentary": False,
             "summary_text": f"{total_tons}t unspecified cargo",
             "prompt_guidance": f"Ship holds {total_tons}t of unspecified cargo; do not exaggerate its value.",
             "carrier_context_line": f"Commander has {total_tons}t cargo onboard (type unspecified — keep any mention casual, not dramatic)",
         }
 
     sorted_items = sorted(items, key=lambda x: (TIER_RANK.get(x["tier"], 99), -x["count"]))
-    highest = sorted_items[0]
+    commentary_items = [
+        it
+        for it in sorted_items
+        if not (is_limpet_item(it["name"]) and it.get("stolen", 0) == 0)
+    ]
+    commentary_tons = sum(it["count"] for it in commentary_items)
+    ignored_utility_only = bool(sorted_items) and not commentary_items
+
+    if ignored_utility_only:
+        return {
+            "total_tons": total_tons,
+            "highest_tier": "null_utility",
+            "has_notable_cargo": False,
+            "has_only_null_utility": True,
+            "has_stolen_or_contraband": False,
+            "has_alien": False,
+            "items": sorted_items,
+            "commentary_items": [],
+            "commentary_tons": 0,
+            "ignored_utility_only": True,
+            "suppress_cargo_commentary": True,
+            "summary_text": "",
+            "prompt_guidance": "",
+            "carrier_context_line": "",
+        }
+
+    highest = commentary_items[0]
     highest_tier = highest["tier"]
-    tiers_present = {it["tier"] for it in items}
+    tiers_present = {it["tier"] for it in commentary_items}
 
     has_stolen = "contraband_stolen" in tiers_present
     has_alien = "alien_xeno" in tiers_present
@@ -448,7 +497,7 @@ def analyze_cargo_manifest(
 
     summary_text = ", ".join(
         f"{it['name']} x{it['count']}" + (" [STOLEN]" if it["stolen"] > 0 else "")
-        for it in sorted_items[:6]
+        for it in commentary_items[:6]
     )
 
     if highest_tier == "contraband_stolen":
@@ -459,7 +508,7 @@ def analyze_cargo_manifest(
             f"this cargo is hot/illicit and risky to carry."
         )
         carrier_line = (
-            f"Commander is hauling {total_tons}t including HOT {tag} ({summary_text}) — keep customs quiet, "
+            f"Commander is hauling {commentary_tons}t including HOT {tag} ({summary_text}) — keep customs quiet, "
             f"watch who is docked on pad security, and react cautiously about stowing it discreetly"
         )
     elif highest_tier == "alien_xeno":
@@ -493,16 +542,16 @@ def analyze_cargo_manifest(
             f"Respectable commercial trade cargo ({summary_text}) — solid honest credits, no need for over-the-top amazement."
         )
         carrier_line = (
-            f"Commander has {total_tons}t of solid commercial cargo ({summary_text}) — treat as a routine, respectable trade run"
+            f"Commander has {commentary_tons}t of solid commercial cargo ({summary_text}) — treat as a routine, respectable trade run"
         )
     elif has_only_null:
         prompt_guidance = (
-            f"UTILITY / NULL-VALUE HOLD ONLY ({summary_text}): These are just expendable limpets/scrap/biowaste, NOT treasure. "
-            f"Do NOT act excited about cargo; if mentioned at all, dryly tease that it is only utility gear."
+            f"UTILITY / NULL-VALUE HOLD ONLY ({summary_text}): Mundane low-value utility cargo, NOT treasure. "
+            f"Do NOT act excited about cargo."
         )
         carrier_line = (
-            f"Commander's hold ONLY contains {summary_text} (expendable utility supplies, zero trade excitement) — "
-            f"do NOT act eager to see cargo; if mentioned at all, lightly tease (e.g. 'Only limpets again, Captain? Aren't those supposed to help bring back something good?')"
+            f"Commander's hold only contains {summary_text} (mundane utility cargo, zero trade excitement) — "
+            f"do NOT act eager to see cargo."
         )
     else:
         prompt_guidance = (
@@ -520,6 +569,10 @@ def analyze_cargo_manifest(
         "has_stolen_or_contraband": has_stolen,
         "has_alien": has_alien,
         "items": sorted_items,
+        "commentary_items": commentary_items,
+        "commentary_tons": commentary_tons,
+        "ignored_utility_only": False,
+        "suppress_cargo_commentary": False,
         "summary_text": summary_text,
         "prompt_guidance": prompt_guidance,
         "carrier_context_line": carrier_line,

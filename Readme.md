@@ -104,6 +104,43 @@ Games without `companion.html` automatically fall back to Soleneth's built-in ge
 * **Optional Labels:** Set `"panel_label"` (defaults to `"Dashboard"`) and/or `"companion_panel_label"` (defaults to `panel_label`, then `"Deck"`) in `module.json` (max 24 characters).
 * **Self-Contained Sandbox Rules (<= 1 MB each):** All HTML panels are rendered inside `<iframe sandbox="allow-scripts" referrerpolicy="no-referrer">` with `connect-src 'none'` and no `allow-same-origin`. Inline all CSS, JS, and SVGs inside the single HTML file—external CDN links, `fetch()`, `XMLHttpRequest`, `WebSocket`, popups, and `pywebview` calls are blocked by both CI validation and runtime CSP.
 
+### Theming Custom Panels (`panel.html`, `companion.html`, & `hud.html`)
+
+Soleneth **automatically injects and live-updates** its theme CSS variables—along with `data-theme="dark" | "light"` and `color-scheme`—on `:root` inside every mounted module iframe. This covers **System**, **Dark**, **Light**, all built-in palettes, user-saved presets, and live customizer previews—**no JavaScript theme boilerplate is required**.
+
+Simply style your panel using these standard CSS variables (with sensible fallback values so your file still previews cleanly when opened directly in a browser):
+
+| Category | CSS Variables | Typical Usage |
+| :--- | :--- | :--- |
+| **Surfaces** | `--bg-core`, `--bg-panel`, `--bg-card`, `--bg-input`, `--bg-hover`, `--bg-deep`, `--bg-glass` | Page background, headers/rails, cards, inputs, hover states, inset wells, translucent HUD glass |
+| **Borders** | `--border-subtle`, `--border-focus` | Card outlines, dividers, focused controls |
+| **Primary Accent** | `--win-accent`, `--win-accent-hover`, `--win-accent-glow`, `--win-accent-soft`, `--win-accent-border`, `--win-accent-hover-bg` | Active tabs, primary highlights, accent-tinted buttons & borders |
+| **Text** | `--text-main`, `--text-secondary`, `--text-dim`, `--text-muted`, `--text-bright` | Body text, subtitles, labels/hints, headings |
+| **Semantic Accents** | `--accent-cyan`, `--accent-emerald`, `--accent-amber`, `--accent-rose`, `--accent-violet` | Badges, links, telemetry highlights, warnings |
+| **Status** | `--status-green`, `--status-yellow`, `--status-red`, `--status-gray` | Connected/online, caution, error, offline indicators |
+
+#### Starter CSS Snippet
+```css
+html, body {
+  margin: 0;
+  background: var(--bg-core, #202020);
+  color: var(--text-main, #f1f5f9);
+}
+.card {
+  background: var(--bg-card, #2d2d2d);
+  border: 1px solid var(--border-subtle, #3d3d3d);
+  border-radius: 10px;
+}
+.tab-btn.active {
+  background: var(--win-accent-soft, rgba(0, 120, 212, 0.16));
+  border-color: var(--win-accent-border, rgba(0, 120, 212, 0.50));
+  color: var(--win-accent, #0078d4);
+}
+.muted { color: var(--text-dim, #a6a6a6); }
+```
+
+> **Tip (Canvas / Charts):** Most modules need zero theme JS. If your panel draws custom `<canvas>` or dynamic SVG colors, you can optionally listen for `window.addEventListener('message', ...)` and react when `event.data?.type === 'soleneth:theme'` (`event.data.theme` is `'dark'` or `'light'`, and `event.data.themePayload?.tokens` contains the full active hex/`rgba` map).
+
 ### How to Submit a Pull Request (No Git or Coding Tools Required)
 
 1. **Fork this repository:** Click **Fork** in the top-right corner of this page, then click **Create fork**.

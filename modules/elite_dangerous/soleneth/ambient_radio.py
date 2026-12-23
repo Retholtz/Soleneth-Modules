@@ -271,6 +271,10 @@ _RE_DOCKED_WATCH_SPEED = re.compile(
 )
 
 
+_CMDR_DECORATE_NAME_RE = re.compile(r"\$cmdr_decorate:#name=([^;]+);?", re.IGNORECASE)
+_CMDR_PREFIX_OR_CREW_RE = re.compile(r"(?:^|\b)(?:crew\s+)?cmdr\.?\s+(.+)$", re.IGNORECASE)
+
+
 def format_commander_name(raw_name: Any) -> str:
     """Normalizes an Elite Dangerous Commander name, stripping leading CMDR/Commander prefixes."""
     s = re.sub(r"\s+", " ", str(raw_name or "").strip())
@@ -280,6 +284,61 @@ def format_commander_name(raw_name: Any) -> str:
     if s.lower() in ("unknown", "none", "—", "-"):
         return ""
     return s
+
+
+def extract_cmdr_name(pilot_loc: Any = "", pilot_raw: Any = "") -> str:
+    """Extracts and normalizes a human CMDR name from '$cmdr_decorate:#name=...;' or '(Crew )?CMDR ...'."""
+    raw_s = str(pilot_raw or "").strip()
+    loc_s = str(pilot_loc or "").strip()
+    for cand in (raw_s, loc_s):
+        if not cand:
+            continue
+        m = _CMDR_DECORATE_NAME_RE.search(cand)
+        if m:
+            return format_commander_name(m.group(1))
+    for cand in (loc_s, raw_s):
+        if not cand:
+            continue
+        m = _CMDR_PREFIX_OR_CREW_RE.search(cand)
+        if m:
+            return format_commander_name(m.group(1))
+    return ""
+
+
+def contains_commander_name(text: Any, commander_name: Any) -> bool:
+    """Returns True if `text` contains the player's Commander name (case-insensitive word match)."""
+    clean_text = str(text or "").strip()
+    cmdr = format_commander_name(commander_name)
+    if not clean_text or not cmdr:
+        return False
+    pat = r"\s+".join(re.escape(part) for part in cmdr.split())
+    if len(cmdr) <= 2:
+        return bool(re.search(rf"\b(?:cmdr|commander)\.?\s+{pat}(?!\w)", clean_text, flags=re.IGNORECASE))
+    return bool(re.search(rf"(?<!\w){pat}(?!\w)", clean_text, flags=re.IGNORECASE))
+
+
+def is_cmdr_or_player_crew_pilot(
+    pilot_loc: Any = "",
+    pilot_raw: Any = "",
+    commander_name: Any = "",
+) -> bool:
+    """Returns True for human CMDRs, 'Crew CMDR ...' motherships, or entries matching the player's name."""
+    raw_s = str(pilot_raw or "").strip()
+    loc_s = str(pilot_loc or "").strip()
+    if "$cmdr_decorate" in raw_s.lower() or "$cmdr_decorate" in loc_s.lower():
+        return True
+    if extract_cmdr_name(loc_s, raw_s):
+        return True
+    cmdr = format_commander_name(commander_name)
+    if cmdr:
+        cmdr_low = cmdr.lower()
+        for cand in (loc_s, raw_s):
+            if not cand:
+                continue
+            stripped = re.sub(r"^(?:crew\s+)?(?:cmdr|commander)\.?\s+", "", cand, flags=re.IGNORECASE).strip()
+            if stripped.lower() == cmdr_low or contains_commander_name(cand, cmdr):
+                return True
+    return False
 
 
 def _parse_iso_timestamp_sec(raw_ts: Any) -> Optional[float]:
@@ -873,7 +932,7 @@ class LocalTrafficBuffer:
         snd = str(sender or "").strip().lower()
         if ch in ("player", "wing", "squadron", "friend", "voicechat", "squadleader"):
             return False
-        if snd.startswith("cmdr "):
+        if is_cmdr_or_player_crew_pilot(sender):
             return False
         if ch == "npc":
             return True
@@ -892,6 +951,13 @@ class LocalTrafficBuffer:
     def clear(self) -> None:
         with self._lock:
             self._entries.clear()
+
+    def remove_matching(self, predicate: Callable[[Dict[str, Any]], bool]) -> int:
+        with self._lock:
+            before = len(self._entries)
+            kept = [e for e in self._entries if not predicate(e)]
+            self._entries = collections.deque(kept, maxlen=self.max_entries)
+            return before - len(self._entries)
 
     def _upsert(self, entry: Dict[str, Any], now: float) -> Dict[str, Any]:
         self.prune(now=now)
@@ -923,6 +989,7 @@ class LocalTrafficBuffer:
         raw_event: Dict[str, Any],
         now: Optional[float] = None,
         star_system: str = "",
+        commander_name: str = "",
     ) -> Optional[Dict[str, Any]]:
         if not isinstance(raw_event, dict):
             return None
@@ -932,7 +999,11 @@ class LocalTrafficBuffer:
         ship = _pick_field(raw_event, "Ship_Localised", "Ship")
         if not pilot and not ship:
             return None
-        if pilot.lower().startswith("cmdr "):
+        if is_cmdr_or_player_crew_pilot(
+            raw_event.get("PilotName_Localised"),
+            raw_event.get("PilotName"),
+            commander_name=commander_name,
+        ):
             return None
 
         faction = _pick_field(raw_event, "Faction")
@@ -960,6 +1031,7 @@ class LocalTrafficBuffer:
         now: Optional[float] = None,
         star_system: str = "",
         is_non_ship_fn: Optional[Callable[[str], bool]] = None,
+        commander_name: str = "",
     ) -> Optional[Dict[str, Any]]:
         """
         Captures `From_Localised` / `From` from NPC channels as a confirmed nearby vessel.
@@ -974,6 +1046,12 @@ class LocalTrafficBuffer:
         sender = _pick_field(raw_event, "From_Localised", "From")
         channel = str(raw_event.get("Channel") or "").strip()
         if not sender or not self._is_npc_channel(channel, sender):
+            return None
+        if is_cmdr_or_player_crew_pilot(
+            raw_event.get("From_Localised"),
+            raw_event.get("From"),
+            commander_name=commander_name,
+        ):
             return None
         if _CARRIER_CALLSIGN_ONLY_RE.match(sender):
             return None
@@ -2077,6 +2155,12 @@ class AmbientRadioEngine:
         status_hint = f", legal={legal}" if legal else ""
         topic_hint = str(vessel.get("topic_hint") or "").strip()
         flavor_clause = f"Role flavor ideas: {topic_hint}. " if topic_hint else ""
+        cmdr_name = format_commander_name(system_ctx.get("commander_name"))
+        cmdr_rule = (
+            f"NEVER use or impersonate the player's Commander name ('{cmdr_name}' or 'Commander {cmdr_name}') as a speaker, pilot, or callsign in this broadcast. "
+            if cmdr_name
+            else ""
+        )
         return (
             f"Write ONE realistic, original 1-2 sentence over-the-air ship-to-ship or traffic-control radio transmission "
             f"spoken by pilot '{pilot}' flying a {ship} ({faction}{status_hint}) in Elite Dangerous system {system_name} "
@@ -2085,6 +2169,7 @@ class AmbientRadioEngine:
             f"{flavor_clause}"
             f"{facility_rule} "
             f"{body_rule}"
+            f"{cmdr_rule}"
             f"Do NOT quote canned game lines, and NEVER use the term 'NPC' or 'NPCs' — refer to everyone in-universe (pilots, pirates, traders, security, locals). "
             f"Output ONLY the spoken radio dialogue (no stage directions or quotes)."
         )
@@ -2132,6 +2217,12 @@ class AmbientRadioEngine:
         facility_rule, body_rule = AmbientRadioEngine._build_grounding_clauses(system_ctx)
         recent_list = [str(c).strip() for c in (recent_cameos or []) if str(c).strip()]
         avoid_clause = f" Avoid reusing these recent characters: {', '.join(recent_list)}." if recent_list else ""
+        cmdr_name = format_commander_name(system_ctx.get("commander_name"))
+        cmdr_rule = (
+            f"NEVER use or impersonate the player's Commander name ('{cmdr_name}' or 'Commander {cmdr_name}') as a speaker, pilot, or callsign in this broadcast. "
+            if cmdr_name
+            else ""
+        )
         return (
             f"Create ONE entertaining, sci-fi/space-opera POP CULTURE Easter-egg over-the-air radio transmission "
             f"occurring in Elite Dangerous system {system_name} "
@@ -2142,6 +2233,7 @@ class AmbientRadioEngine:
             f"NEVER use the term 'NPC' or 'NPCs'.{avoid_clause} "
             f"{facility_rule} "
             f"{body_rule}"
+            f"{cmdr_rule}"
             f"Output ONLY valid JSON with these exact keys: "
             f'{{"speaker_name": "Character Name or Callsign", "gender": "male"|"female", '
             f'"accent": "default"|"american"|"british"|"scottish"|"irish"|"australian"|"canadian", '
@@ -2804,6 +2896,9 @@ class AmbientRadioEngine:
             snap_cmdr = format_commander_name(state_snapshot.get("commander_name"))
             if snap_cmdr:
                 ctx["commander_name"] = snap_cmdr
+                self.traffic_buffer.remove_matching(
+                    lambda e, _c=snap_cmdr: is_cmdr_or_player_crew_pilot(e.get("pilot_name"), commander_name=_c)
+                )
             snap_legal = _pick_field(state_snapshot, "legal_state", "legal_status")
             if snap_legal:
                 ctx["legal_state"] = snap_legal
@@ -2867,7 +2962,12 @@ class AmbientRadioEngine:
 
         if ev_low in ("shiptargeted", "shiptargetted", "target_scan"):
             cur_sys = _pick_field(raw_event, "StarSystem") or str(ctx.get("star_system") or "").strip() or snap_sys
-            entry = self.traffic_buffer.record_ship_targeted(raw_event, star_system=cur_sys)
+            cmdr_name = self._resolve_commander_name(game_id, ctx)
+            entry = self.traffic_buffer.record_ship_targeted(
+                raw_event,
+                star_system=cur_sys,
+                commander_name=cmdr_name,
+            )
             if entry and entry.get("pilot_name"):
                 self._register_entity(
                     entry["pilot_name"],
@@ -2895,10 +2995,12 @@ class AmbientRadioEngine:
                     )
                     return {"action": "entity_registered", "entity_type": etype, "name": sender}
                 return None
+            cmdr_name = self._resolve_commander_name(game_id, ctx)
             entry = self.traffic_buffer.record_receive_text(
                 raw_event,
                 star_system=cur_sys,
                 is_non_ship_fn=self.is_non_ship_entity,
+                commander_name=cmdr_name,
             )
             return {"action": "traffic_buffered", "entry": entry} if entry else None
 
@@ -3558,6 +3660,35 @@ class AmbientRadioEngine:
             return (cur_idx - 1 >= 0 and _matches(hops[cur_idx - 1])) or _matches(hops[cur_idx])
         return _matches(hops[-1])
 
+    def _resolve_commander_name(self, game_id: str, ctx: Optional[Dict[str, Any]] = None) -> str:
+        """Resolves the player's normalized Commander name from ctx, telemetry adapter, or profile."""
+        if isinstance(ctx, dict):
+            cmdr = format_commander_name(ctx.get("commander_name"))
+            if cmdr:
+                return cmdr
+        cmdr = format_commander_name((self._get_ctx(game_id) or {}).get("commander_name"))
+        if cmdr:
+            return cmdr
+        gm = self.game_manager
+        if gm is not None:
+            adapter = getattr(gm, "active_telemetry_adapter", None)
+            if adapter is not None and hasattr(adapter, "get_state"):
+                try:
+                    cmdr = format_commander_name((adapter.get_state() or {}).get("commander_name"))
+                    if cmdr:
+                        return cmdr
+                except Exception:
+                    pass
+            if hasattr(gm, "get_profile"):
+                try:
+                    prof = gm.get_profile(game_id) or {}
+                    cmdr = format_commander_name(prof.get("commander_name"))
+                    if cmdr:
+                        return cmdr
+                except Exception:
+                    pass
+        return ""
+
     def _ingest_commander_crime_event(self, ctx: Dict[str, Any], ev_low: str, raw_event: Dict[str, Any]) -> None:
         """Updates Commander Name, Notoriety, active bounties/fines ledger, and superpower rep."""
         with self._lock:
@@ -3565,11 +3696,17 @@ class AmbientRadioEngine:
                 cmdr = format_commander_name(raw_event.get("Commander"))
                 if cmdr:
                     ctx["commander_name"] = cmdr
+                    self.traffic_buffer.remove_matching(
+                        lambda e, _c=cmdr: is_cmdr_or_player_crew_pilot(e.get("pilot_name"), commander_name=_c)
+                    )
                 return
             if ev_low == "commander":
                 cmdr = format_commander_name(raw_event.get("Name"))
                 if cmdr:
                     ctx["commander_name"] = cmdr
+                    self.traffic_buffer.remove_matching(
+                        lambda e, _c=cmdr: is_cmdr_or_player_crew_pilot(e.get("pilot_name"), commander_name=_c)
+                    )
                 return
             if ev_low == "statistics":
                 crime = raw_event.get("Crime") if isinstance(raw_event.get("Crime"), dict) else {}
@@ -4204,6 +4341,9 @@ class AmbientRadioEngine:
             return None
 
         ctx = dict(self._get_ctx(game_id))
+        cmdr_name = self._resolve_commander_name(game_id, ctx)
+        if cmdr_name:
+            ctx["commander_name"] = cmdr_name
         docked_or_station = bool(ctx.get("docked") or ctx.get("at_station_instance"))
         allegiance = ctx.get("allegiance") or ""
 
@@ -4289,7 +4429,10 @@ class AmbientRadioEngine:
                 cameo_prompt = self.build_pop_culture_cameo_prompt(ctx, recent_cameos=recent_cameos)
             vessel = self.traffic_buffer.pick_vessel(
                 star_system=ctx.get("star_system") or "",
-                exclude_fn=self.is_non_ship_entity,
+                exclude_fn=lambda name, _c=cmdr_name: (
+                    self.is_non_ship_entity(name)
+                    or is_cmdr_or_player_crew_pilot(name, commander_name=_c)
+                ),
             )
             if vessel is None:
                 with self._lock:
@@ -4320,6 +4463,11 @@ class AmbientRadioEngine:
                 line: Optional[str] = None
                 if try_pop_culture_cameo and cameo_prompt:
                     cameo_meta = self._generate_pop_culture_cameo(cameo_prompt, max_tokens=260)
+                    if cameo_meta and cmdr_name and (
+                        contains_commander_name(cameo_meta.get("speaker_name"), cmdr_name)
+                        or contains_commander_name(cameo_meta.get("line"), cmdr_name)
+                    ):
+                        cameo_meta = None
                     if cameo_meta:
                         line = cameo_meta["line"]
                         used_prompt = cameo_prompt
@@ -4343,6 +4491,11 @@ class AmbientRadioEngine:
                     line = sanitize_npc_meta_terms(line)
                     line = sanitize_anarchy_terms(line)
                 if mode == "npc" and line:
+                    if cmdr_name and (
+                        contains_commander_name(line, cmdr_name)
+                        or contains_commander_name(sender, cmdr_name)
+                    ):
+                        return {"action": "npc_skipped", "reason": "commander_name_leak"}
                     line = self._filter_hallucinated_facilities(
                         line,
                         ctx.get("known_facilities") or [],

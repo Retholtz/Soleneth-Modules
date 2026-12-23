@@ -106,8 +106,8 @@
       width: 100%;
       height: 100%;
       background:
-        radial-gradient(circle at top right, rgba(245, 158, 11, 0.08), transparent 48%),
-        radial-gradient(circle at bottom left, rgba(56, 189, 248, 0.08), transparent 48%),
+        radial-gradient(circle at top right, var(--win-accent-soft, rgba(245, 158, 11, 0.08)), transparent 48%),
+        radial-gradient(circle at bottom left, transparent, transparent 48%),
         var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -137,7 +137,7 @@
 
     .deck-sys {
       font-weight: 700;
-      color: var(--amber-bright);
+      color: var(--win-accent, var(--amber-bright));
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -184,10 +184,10 @@
       transition: all 0.14s ease;
     }
     .subtab-btn.active {
-      border-color: rgba(245, 158, 11, 0.75);
-      background: rgba(245, 158, 11, 0.16);
-      color: var(--tone-amber-text);
-      box-shadow: 0 0 10px rgba(245, 158, 11, 0.16);
+      border-color: var(--win-accent-border, rgba(245, 158, 11, 0.75));
+      background: var(--win-accent-soft, rgba(245, 158, 11, 0.16));
+      color: var(--win-accent, var(--tone-amber-text));
+      box-shadow: 0 0 10px var(--win-accent-soft, rgba(245, 158, 11, 0.16));
     }
 
     /* Scrollable Deck Viewport */
@@ -841,7 +841,7 @@
       gap: 8px;
       padding: 6px 8px;
       border-radius: 6px;
-      background: rgba(15, 23, 42, 0.55);
+      background: var(--inset);
       border: 1px solid rgba(148, 163, 184, 0.14);
       font-size: 0.77rem;
     }
@@ -2746,7 +2746,7 @@
             ? `<div style="display:flex;gap:6px;margin-top:6px;"><button type="button" class="btn-sm" data-mission-plot="${esc(m.destination_system)}">Plot</button><button type="button" class="btn-sm" data-mission-copy="${esc(m.destination_system)}">Copy</button></div>`
             : '';
           return `
-            <div style="border:1px solid rgba(148,163,184,0.2);border-radius:8px;padding:8px 10px;background:rgba(15,23,42,0.45);">
+            <div style="border:1px solid rgba(148,163,184,0.2);border-radius:8px;padding:8px 10px;background:var(--inset);">
               <div style="font-weight:600;font-size:0.82rem;">${esc(m.title || 'Mission')}</div>
               <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${chips.join('')}</div>
               <div style="font-size:0.72rem;color:var(--dim);margin-top:4px;">${esc(m.issuing_faction || 'Unknown Faction')}${destText ? ` → <strong style="color:var(--text,#e2e8f0);">${esc(destText)}</strong>` : ''}</div>
@@ -2864,7 +2864,25 @@
             </div>
             <div class="unsold-risk-pill ${unsoldTotal > 0 ? 'has-risk' : ''}">
               <span style="color:var(--dim);text-transform:uppercase;font-size:0.66rem;font-weight:700;">Unsold Data at Risk</span>
-              <strong style="color:${unsoldTotal > 0 ? 'var(--amber-bright)' : 'inherit'};">${formatCreditsShort(unsoldTotal)} (Exo ${formatCreditsShort(unsold.unsold_exobio_cr || 0)} • Carto ${formatCreditsShort(unsold.unsold_carto_cr || 0)})</strong>
+              <strong style="color:${unsoldTotal > 0 ? 'var(--amber-bright)' : 'inherit'};">${formatCreditsShort(unsoldTotal)}</strong>
+              <div style="font-size:0.64rem;color:var(--dim);margin-top:2px;line-height:1.35;">
+                ${(() => {
+                  const exoTot = Number(unsold.unsold_exobio_cr || 0);
+                  const exoFf = Number(unsold.unsold_exobio_ff_bonus_cr || 0);
+                  const exoFfCnt = Number(unsold.unsold_exobio_ff_count || 0);
+                  const exoRegCnt = Number(unsold.unsold_exobio_regular_count || 0);
+                  const exoCnt = Number(unsold.unsold_exobio_count || (exoFfCnt + exoRegCnt));
+                  const cartoTot = Number(unsold.unsold_carto_cr || 0);
+                  const carto1st = Number(unsold.unsold_carto_first_discovered_cr || 0) + Number(unsold.unsold_carto_first_mapped_cr || 0);
+                  const cartoNew = Number(unsold.unsold_carto_new_bodies || 0);
+                  const cartoEst = Number(unsold.unsold_carto_established_bodies || 0);
+                  const bTxt = exoFf > 0
+                    ? `Bio: ${formatCreditsShort(exoTot)} (+${formatCreditsShort(exoFf)} FF • ${exoFfCnt} FF, ${exoRegCnt} reg)`
+                    : `Bio: ${formatCreditsShort(exoTot)} (${exoRegCnt || exoCnt} reg)`;
+                  const eTxt = `Expl: ${formatCreditsShort(cartoTot)}${carto1st > 0 ? ` (+${formatCreditsShort(carto1st)} 1st)` : ''} • ${cartoNew} new, ${cartoEst} est`;
+                  return `${esc(bTxt)}<br>${esc(eTxt)}`;
+                })()}
+              </div>
             </div>
           </div>
           <div class="card">
@@ -4662,7 +4680,6 @@
           ['chatty', 'Chatty (1-4m)'],
         ];
         const ccBehaviors = [
-          ['screen_peek', '👁️ Screen Peek'],
           ['allow_profanity', '🌶️ Profanity'],
           ['emotive_voice', '🎭 Emotive'],
         ];
@@ -4685,7 +4702,7 @@
           <div class="chatter-freq-grid">
             ${ccFreqs.map(([val, lbl]) => `<button type="button" class="chatter-pill-btn ${cc.frequency === val ? 'active' : ''}" data-cc-freq="${val}">${esc(lbl)}</button>`).join('')}
           </div>
-          <div class="chatter-sub-label">Style &amp; Vision</div>
+          <div class="chatter-sub-label">Style</div>
           <div class="flag-chips">
             ${ccBehaviors.map(([k, lbl]) => `<button type="button" class="chatter-toggle-chip ${cc[k] ? 'active' : ''}" data-cc-toggle="${k}">${lbl}</button>`).join('')}
           </div>
@@ -5335,10 +5352,54 @@
         }, { passive: true });
       }
 
-      function applyDeckTheme(rawTheme) {
+      const DECK_CUSTOM_VARS = [
+        '--bg', '--surface', '--surface-2', '--inset', '--deck-header-bg',
+        '--border', '--border-amber', '--text', '--dim',
+        '--cyan', '--amber', '--amber-bright', '--emerald', '--crimson',
+        '--tone-amber-text', '--tone-cyan-text', '--tone-cyan-bright',
+        '--tone-emerald-text', '--tone-crimson-text', '--tone-crimson-bright'
+      ];
+
+      function applyDeckTheme(rawTheme, themePayload) {
         const clean = String(rawTheme || '').trim().toLowerCase();
+        const rootStyle = document.documentElement.style;
         if (clean === 'light' || clean === 'dark') {
           document.documentElement.setAttribute('data-theme', clean);
+          rootStyle.colorScheme = clean;
+        }
+        DECK_CUSTOM_VARS.forEach((v) => rootStyle.removeProperty(v));
+        if (themePayload && themePayload.tokens) {
+          const t = themePayload.tokens;
+          if (t.bg_core) rootStyle.setProperty('--bg', t.bg_core);
+          if (t.bg_card) rootStyle.setProperty('--surface', t.bg_card);
+          if (t.bg_panel) { rootStyle.setProperty('--surface-2', t.bg_panel); rootStyle.setProperty('--deck-header-bg', t.bg_panel); }
+          if (t.bg_deep) rootStyle.setProperty('--inset', t.bg_deep);
+          if (t.border_subtle) {
+            rootStyle.setProperty('--border', t.border_subtle);
+            rootStyle.setProperty('--border-amber', t.border_subtle);
+          }
+          if (t.text_main) rootStyle.setProperty('--text', t.text_main);
+          if (t.text_dim) rootStyle.setProperty('--dim', t.text_dim);
+          const cy = t.accent_cyan || t.win_accent;
+          if (cy) {
+            rootStyle.setProperty('--cyan', cy);
+            rootStyle.setProperty('--tone-cyan-text', cy);
+            rootStyle.setProperty('--tone-cyan-bright', t.text_bright || cy);
+          }
+          if (t.accent_amber) {
+            rootStyle.setProperty('--amber', t.accent_amber);
+            rootStyle.setProperty('--amber-bright', t.accent_amber);
+            rootStyle.setProperty('--tone-amber-text', t.accent_amber);
+          }
+          if (t.accent_emerald) {
+            rootStyle.setProperty('--emerald', t.accent_emerald);
+            rootStyle.setProperty('--tone-emerald-text', t.accent_emerald);
+          }
+          if (t.accent_rose) {
+            rootStyle.setProperty('--crimson', t.accent_rose);
+            rootStyle.setProperty('--tone-crimson-text', t.accent_rose);
+            rootStyle.setProperty('--tone-crimson-bright', t.accent_rose);
+          }
         }
       }
 
@@ -5538,9 +5599,9 @@
         const msg = event.data;
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'soleneth:theme') {
-          applyDeckTheme(msg.theme);
+          applyDeckTheme(msg.theme, msg.themePayload);
         } else if (msg.type === 'soleneth:state') {
-          if (msg.theme) applyDeckTheme(msg.theme);
+          if (msg.theme) applyDeckTheme(msg.theme, msg.themePayload);
           deckState.latestMsg = msg;
           const t = msg.telemetry || {};
           if (!deckState.autoSwitchUserToggled && t.auto_tab_prefs && typeof t.auto_tab_prefs.phone === 'boolean') {

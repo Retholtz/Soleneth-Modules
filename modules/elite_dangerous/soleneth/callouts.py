@@ -80,31 +80,112 @@ GENUS_MIN_DISTANCES_M: Dict[str, float] = {
 }
 
 SPECIES_BASE_VALUES_CR: Dict[str, int] = {
-    "fonticulua fluctus": 20_000_000,
-    "stratum tectonicas": 19_010_800,
-    "tussock stigmasis": 19_010_800,
-    "concha biconcavis": 16_777_215,
-    "cactoida vermis": 16_202_800,
-    "clypeus speculumi": 16_202_800,
-    "recepta deltahedronix": 16_202_800,
-    "stratum cucumisis": 16_202_800,
-    "recepta conditivus": 14_313_700,
+    # Aleoida
+    "aleoida arcus": 7_252_500,
+    "aleoida coronamus": 6_284_600,
     "aleoida gravis": 12_934_900,
-    "osseus discus": 12_934_900,
-    "tussock virgam": 14_313_700,
-    "frutexa flammasis": 10_326_000,
-    "clypeus margaritus": 11_873_200,
-    "bacterium informem": 8_418_000,
-    "bacterium volu": 7_774_700,
-    "concha aureolas": 7_774_700,
-    "frutexa collum": 1_639_800,
-    "stratum paleas": 1_362_000,
+    "aleoida laminiae": 3_385_200,
+    "aleoida spica": 3_385_200,
+    # Bacterium
+    "bacterium acies": 1_000_000,
+    "bacterium alcyoneum": 1_658_500,
     "bacterium aurasus": 1_000_000,
     "bacterium bullaris": 1_152_500,
+    "bacterium cerbrus": 1_689_800,
     "bacterium cerulean": 1_689_800,
+    "bacterium informem": 8_418_000,
+    "bacterium nebulus": 5_289_900,
+    "bacterium omentum": 4_638_900,
+    "bacterium scopulum": 4_934_500,
+    "bacterium tela": 1_949_000,
+    "bacterium verrata": 3_897_000,
     "bacterium vesicula": 1_000_000,
-    "tussock pennata": 5_853_800,
+    "bacterium volu": 7_774_700,
+    # Cactoida
+    "cactoida cortexum": 3_667_600,
+    "cactoida lapis": 2_483_600,
+    "cactoida peperatis": 2_483_600,
+    "cactoida pullulanta": 3_667_600,
+    "cactoida vermis": 16_202_800,
+    # Clypeus
+    "clypeus lacrimam": 8_418_000,
+    "clypeus margaritus": 11_873_200,
+    "clypeus speculumi": 16_202_800,
+    # Concha
+    "concha aureolas": 7_774_700,
+    "concha biconcavis": 19_010_800,
+    "concha labiata": 2_352_400,
+    "concha renibus": 4_572_400,
+    # Electricae
+    "electricae pluma": 6_284_600,
+    "electricae radialem": 6_284_600,
+    # Fonticulua
     "fonticulua campestris": 1_000_000,
+    "fonticulua digitos": 1_804_100,
+    "fonticulua fluctus": 20_000_000,
+    "fonticulua lapida": 3_111_000,
+    "fonticulua segmentatus": 19_010_800,
+    "fonticulua upupam": 5_727_600,
+    # Frutexa
+    "frutexa acus": 7_774_700,
+    "frutexa collum": 1_639_800,
+    "frutexa fera": 1_632_500,
+    "frutexa flabellum": 1_808_900,
+    "frutexa flammasis": 10_326_000,
+    "frutexa metallicum": 1_632_500,
+    "frutexa sfloris": 1_632_500,
+    # Fumerola
+    "fumerola aquatis": 6_284_600,
+    "fumerola carbosis": 6_284_600,
+    "fumerola extremus": 16_202_800,
+    "fumerola nitris": 7_500_900,
+    # Fungoida
+    "fungoida bullarum": 3_703_200,
+    "fungoida gelata": 3_330_300,
+    "fungoida setisis": 1_670_100,
+    "fungoida stabitis": 2_680_300,
+    # Osseus
+    "osseus cornibus": 1_483_000,
+    "osseus discus": 12_934_900,
+    "osseus fractus": 4_027_800,
+    "osseus pellebantus": 9_739_000,
+    "osseus pumice": 3_156_300,
+    "osseus spiralis": 2_404_700,
+    # Recepta
+    "recepta conditivus": 14_313_700,
+    "recepta deltahedronix": 16_202_800,
+    "recepta umbrix": 12_934_900,
+    # Stratum
+    "stratum araneamus": 2_448_900,
+    "stratum cucumisis": 16_202_800,
+    "stratum excisus": 2_448_900,
+    "stratum frigus": 2_637_500,
+    "stratum laminamus": 2_788_300,
+    "stratum limaxus": 1_362_000,
+    "stratum paleas": 1_362_000,
+    "stratum tectonicas": 19_010_800,
+    # Tubus
+    "tubus cavas": 11_873_200,
+    "tubus compagibus": 7_774_700,
+    "tubus concolor": 2_637_500,
+    "tubus rosarium": 2_637_500,
+    "tubus sororibus": 5_727_600,
+    # Tussock
+    "tussock albata": 3_252_500,
+    "tussock capillum": 7_025_800,
+    "tussock caputus": 3_472_400,
+    "tussock catena": 1_766_600,
+    "tussock cultro": 1_766_600,
+    "tussock divisia": 1_766_600,
+    "tussock ignis": 1_849_000,
+    "tussock pennata": 5_853_800,
+    "tussock pennatis": 1_000_000,
+    "tussock propagito": 1_000_000,
+    "tussock serrati": 4_447_100,
+    "tussock stigmasis": 19_010_800,
+    "tussock triticum": 7_774_700,
+    "tussock ventusa": 3_227_700,
+    "tussock virgam": 14_313_700,
 }
 
 GENUS_FALLBACK_VALUES_CR: Dict[str, int] = {
@@ -257,6 +338,10 @@ def predict_high_value_bio(
 
     planet_cls = _normalize_key(body_data.get("PlanetClass"))
     atmo = _normalize_key(body_data.get("AtmosphereType") or body_data.get("Atmosphere"))
+    if "carbondioxide" in atmo:
+        atmo = atmo.replace("carbondioxide", "carbon dioxide")
+    if "sulphurdioxide" in atmo:
+        atmo = atmo.replace("sulphurdioxide", "sulphur dioxide")
     volcanism = _normalize_key(body_data.get("Volcanism"))
     temp_k = _safe_float(body_data.get("SurfaceTemperature"))
     raw_grav = _safe_float(body_data.get("SurfaceGravity"))
@@ -273,6 +358,8 @@ def predict_high_value_bio(
         if not genuses_norm:
             return True
         g_low = genus_name.lower()
+        if g_low == "frutexa" and any("shrub" in g for g in genuses_norm):
+            return True
         return any(g_low in g for g in genuses_norm)
 
     candidates: List[Dict[str, Any]] = []
@@ -323,9 +410,12 @@ def predict_high_value_bio(
             "value": SPECIES_BASE_VALUES_CR["clypeus speculumi"],
         })
 
-    # 6. Concha Biconcavis (~16.8M Cr): Rocky / HMC, Nitrogen atmosphere (or Carbon Dioxide when Concha reported)
-    if _genus_allowed("concha") and (is_rocky or is_hmc) and (
-        "nitrogen" in atmo or (bool(genuses_norm) and "carbon dioxide" in atmo)
+    # 6. Concha Biconcavis (~19.0M Cr): Rocky / HMC, thin Nitrogen atmosphere, low gravity (CO2 Concha is Labiata ~2.35M)
+    if (
+        _genus_allowed("concha")
+        and (is_rocky or is_hmc)
+        and "nitrogen" in atmo
+        and (grav_g is None or grav_g <= 0.28)
     ):
         candidates.append({
             "species": "Concha Biconcavis",
@@ -374,6 +464,35 @@ def predict_high_value_bio(
                 "genus": "Bacterium",
                 "value": SPECIES_BASE_VALUES_CR["bacterium volu"],
             })
+
+    # 11. Frutexa Acus (~7.77M Cr): Rocky body, thin Carbon Dioxide, low gravity (only when Frutexa/Shrubs confirmed)
+    if (
+        bool(genuses_norm)
+        and _genus_allowed("frutexa")
+        and is_rocky
+        and "carbon dioxide" in atmo
+        and (grav_g is None or grav_g <= 0.28)
+    ):
+        candidates.append({
+            "species": "Frutexa Acus",
+            "genus": "Frutexa",
+            "value": SPECIES_BASE_VALUES_CR["frutexa acus"],
+        })
+
+    # 12. Tubus Compagibus (~7.77M Cr): Rocky body, thin Carbon Dioxide, 158-195 K, <0.16g (only when Tubus confirmed)
+    if (
+        bool(genuses_norm)
+        and _genus_allowed("tubus")
+        and is_rocky
+        and "carbon dioxide" in atmo
+        and (temp_k is None or 158.0 <= temp_k <= 195.0)
+        and (grav_g is None or grav_g <= 0.16)
+    ):
+        candidates.append({
+            "species": "Tubus Compagibus",
+            "genus": "Tubus",
+            "value": SPECIES_BASE_VALUES_CR["tubus compagibus"],
+        })
 
     filtered = [c for c in candidates if int(c["value"]) >= int(min_value_cr)]
     deduped: Dict[str, Dict[str, Any]] = {}
@@ -543,6 +662,8 @@ class EliteCalloutsEngine:
         self._body_scans: Dict[str, Dict[str, Any]] = {}
         self._body_radii: Dict[str, float] = {}
         self._body_was_footfalled: Dict[str, bool] = {}
+        self._body_has_human_signals: Dict[str, bool] = {}
+        self._system_populations: Dict[str, int] = {}
         self._body_bio_signals: Dict[str, Dict[str, Any]] = {}
         self._announced_hv_bodies: Set[str] = set()
         self._announced_bio_bodies: Set[str] = set()
@@ -960,7 +1081,15 @@ class EliteCalloutsEngine:
         emitted: List[Dict[str, Any]] = []
 
         if ev_low in ("location", "fsdjump", "carrierjump"):
-            self._resolve_system_name(ev, state_snapshot)
+            sys_resolved = self._resolve_system_name(ev, state_snapshot)
+            raw_pop = ev.get("Population")
+            if sys_resolved and raw_pop is not None:
+                try:
+                    pop_int = int(raw_pop)
+                    with self._lock:
+                        self._system_populations[sys_resolved.lower()] = pop_int
+                except (TypeError, ValueError):
+                    pass
 
         # Keep pledged Power warm regardless of toggle state
         if ev_low == "powerplay":
@@ -992,11 +1121,24 @@ class EliteCalloutsEngine:
                     self._body_was_footfalled[b_name_key] = raw_wf
         elif ev_low in ("fssbodysignals", "saasignalsfound"):
             raw_wf = ev.get("WasFootfalled")
-            if isinstance(raw_wf, bool):
+            has_human = any(
+                isinstance(sig, dict)
+                and (
+                    "human" in f"{sig.get('Type', '')} {sig.get('Type_Localised', '')}".lower()
+                    or "saa_signaltype_human" in str(sig.get("Type") or "").lower()
+                )
+                and int(sig.get("Count") or 0) > 0
+                for sig in (ev.get("Signals") or [])
+            )
+            if isinstance(raw_wf, bool) or has_human:
                 b_key, b_name_key = self._body_keys_for_event(ev, state_snapshot)
                 with self._lock:
-                    self._body_was_footfalled[b_key] = raw_wf
-                    self._body_was_footfalled[b_name_key] = raw_wf
+                    if isinstance(raw_wf, bool):
+                        self._body_was_footfalled[b_key] = raw_wf
+                        self._body_was_footfalled[b_name_key] = raw_wf
+                    if has_human:
+                        self._body_has_human_signals[b_key] = True
+                        self._body_has_human_signals[b_name_key] = True
 
         lat, lon, rad, status_body = self._update_cached_coords(ev, state_snapshot)
 
@@ -1069,7 +1211,7 @@ class EliteCalloutsEngine:
 
         # 4. Target Global & Unconfirmed Bounty Scan (4.5.0.0 Law & Disorder)
         if ev_low in ("shiptargeted", "shiptargetted"):
-            out = self._handle_ship_targeted(game_id, ev)
+            out = self._handle_ship_targeted(game_id, ev, state_snapshot=state_snapshot)
             if out:
                 emitted.append(out)
             return emitted
@@ -1130,6 +1272,49 @@ class EliteCalloutsEngine:
             if body_name and f"{sys_name}::name:{body_name.lower()}" in self._body_was_footfalled:
                 return self._body_was_footfalled[f"{sys_name}::name:{body_name.lower()}"]
         return None
+
+    def _is_body_first_footfall_eligible(
+        self,
+        raw_event: Dict[str, Any],
+        state_snapshot: Optional[Dict[str, Any]],
+        status_body: str,
+    ) -> bool:
+        """
+        Determines whether a body can genuinely earn the 5x First Footfall Vista Genomics bonus.
+        Requires `WasFootfalled is False`, uninhabited system (Population == 0 or unknown),
+        and no human surface signals on the body.
+        """
+        if self._resolve_body_was_footfalled(raw_event, state_snapshot, status_body) is not False:
+            return False
+
+        sys_name = self._resolve_system_name(raw_event, state_snapshot).lower()
+        body_id = raw_event.get("Body") if raw_event.get("Body") is not None else raw_event.get("BodyID")
+        body_name = str(
+            raw_event.get("BodyName")
+            or status_body
+            or (state_snapshot.get("status_body_name") if isinstance(state_snapshot, dict) else "")
+            or (state_snapshot.get("body") if isinstance(state_snapshot, dict) else "")
+            or ""
+        ).strip()
+
+        with self._lock:
+            pop = self._system_populations.get(sys_name)
+            has_human = bool(
+                (body_id is not None and self._body_has_human_signals.get(f"{sys_name}::id:{body_id}"))
+                or (body_name and self._body_has_human_signals.get(f"{sys_name}::name:{body_name.lower()}"))
+            )
+
+        if pop is None and isinstance(state_snapshot, dict) and state_snapshot.get("system_population") is not None:
+            try:
+                pop = int(state_snapshot["system_population"])
+            except (TypeError, ValueError):
+                pop = None
+
+        if pop is not None and pop > 0:
+            return False
+        if has_human:
+            return False
+        return True
 
     def _handle_scan_organic(
         self,
@@ -1209,8 +1394,7 @@ class EliteCalloutsEngine:
             ev_ts = str(ev.get("timestamp") or "").strip()
             prior_scans = self._lookup_prior_exobiology(genus, species, ev_ts=ev_ts)
             base_val = estimate_species_value(species, genus)
-            was_footfalled = self._resolve_body_was_footfalled(ev, state_snapshot, status_body)
-            is_first_footfall = (was_footfalled is False)
+            is_first_footfall = self._is_body_first_footfall_eligible(ev, state_snapshot, status_body)
             est_val = base_val * 5 if is_first_footfall else base_val
             val_str = format_credits(est_val)
             ff_suffix = " with First Footfall bonus" if is_first_footfall else ""
@@ -1221,7 +1405,7 @@ class EliteCalloutsEngine:
                     f"Estimated Vista Genomics value: {val_str}{ff_suffix}."
                 )
             else:
-                val_label = "estimated value is" if is_first_footfall else "base value is"
+                val_label = "estimated value is" if is_first_footfall else "regular value is"
                 msg = (
                     f"Analysis complete on {display_name}. You have logged this species {prior_scans} "
                     f"time{'s' if prior_scans != 1 else ''} before; {val_label} {val_str}{ff_suffix}."
@@ -1340,7 +1524,7 @@ class EliteCalloutsEngine:
         bio_count = int((sig_info or {}).get("bio_count") or ev.get("BioSignals") or 0)
         genuses = list((sig_info or {}).get("genuses") or [])
         if bio_count > 0 or genuses:
-            bio_res = self._evaluate_bio_prediction(game_id, b_key, b_name_key, ev, genuses)
+            bio_res = self._evaluate_bio_prediction(game_id, b_key, b_name_key, ev, genuses, state_snapshot=state_snapshot)
             if bio_res:
                 results.append(bio_res)
 
@@ -1501,7 +1685,7 @@ class EliteCalloutsEngine:
         if scan_data is None:
             return None
 
-        return self._evaluate_bio_prediction(game_id, b_key, b_name_key, scan_data, genuses)
+        return self._evaluate_bio_prediction(game_id, b_key, b_name_key, scan_data, genuses, state_snapshot=state_snapshot)
 
     def _evaluate_bio_prediction(
         self,
@@ -1510,6 +1694,7 @@ class EliteCalloutsEngine:
         b_name_key: str,
         scan_data: Dict[str, Any],
         genuses: List[str],
+        state_snapshot: Optional[Dict[str, Any]] = None,
     ) -> Optional[Dict[str, Any]]:
         with self._lock:
             if b_key in self._announced_bio_bodies or b_name_key in self._announced_bio_bodies:
@@ -1525,10 +1710,10 @@ class EliteCalloutsEngine:
 
         body_name = str(scan_data.get("BodyName") or "this body").strip()
         top = preds[0]
-        is_ff = (scan_data.get("WasFootfalled") is False)
+        is_ff = self._is_body_first_footfall_eligible(scan_data, state_snapshot, "")
         est_val = int(top["value"]) * 5 if is_ff else int(top["value"])
         ff_note = " with First Footfall bonus" if is_ff else ""
-        val_kind = "estimated value" if is_ff else "estimated base value"
+        val_kind = "estimated value" if is_ff else "estimated regular value"
         extra = f" (and {preds[1]['species']})" if len(preds) > 1 else ""
         msg = (
             f"Bio predictor alert on {body_name}: high-value candidate {top['species']}{extra}, "
@@ -1736,7 +1921,12 @@ class EliteCalloutsEngine:
         with self._lock:
             self._announced_massacre_stacks.clear()
 
-    def _handle_ship_targeted(self, game_id: str, ev: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    def _handle_ship_targeted(
+        self,
+        game_id: str,
+        ev: Dict[str, Any],
+        state_snapshot: Optional[Dict[str, Any]] = None,
+    ) -> Optional[Dict[str, Any]]:
         """
         Parses 4.5.0.0 `ShipTargeted` global & unconfirmed bounty fields (`GlobalBounty`,
         `LocalUnconfirmedFactionBounty`, `LocalUnconfirmedPowerBounty`) and emits one
@@ -1750,6 +1940,33 @@ class EliteCalloutsEngine:
             scan_stage = 0
         if scan_stage < 2:
             return None
+
+        try:
+            from .ambient_radio import extract_cmdr_name, format_commander_name
+            target_cmdr = extract_cmdr_name(ev.get("PilotName_Localised"), ev.get("PilotName"))
+            if target_cmdr:
+                own_cmdr = ""
+                if isinstance(state_snapshot, dict):
+                    own_cmdr = format_commander_name(state_snapshot.get("commander_name"))
+                gm = getattr(self, "game_manager", None)
+                if not own_cmdr and gm is not None:
+                    adapter = getattr(gm, "active_telemetry_adapter", None)
+                    if adapter is not None and hasattr(adapter, "get_state"):
+                        try:
+                            own_cmdr = format_commander_name((adapter.get_state() or {}).get("commander_name"))
+                        except Exception:
+                            pass
+                if not own_cmdr and gm is not None:
+                    radio = getattr(gm, "ambient_radio", None)
+                    if radio is not None and hasattr(radio, "_get_ctx"):
+                        try:
+                            own_cmdr = format_commander_name((radio._get_ctx(game_id) or {}).get("commander_name"))
+                        except Exception:
+                            pass
+                if own_cmdr and target_cmdr.lower() == own_cmdr.lower():
+                    return None
+        except Exception:
+            pass
 
         def _parse_int_credit(raw: Any) -> int:
             try:

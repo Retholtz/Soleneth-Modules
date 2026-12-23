@@ -492,10 +492,38 @@
           .replace(/'/g, "&#39;");
       }
 
-      function applyTheme(theme) {
+      const HUD_CUSTOM_VARS = [
+        "--bg-card", "--bg-inset", "--bg-row", "--border", "--border-soft",
+        "--text-main", "--text-dim", "--cyan", "--amber", "--emerald", "--crimson",
+        "--pill-bg", "--pill-active"
+      ];
+
+      function applyTheme(theme, themePayload) {
         const mode = String(theme || "").toLowerCase() === "light" ? "light" : "dark";
+        const rootStyle = document.documentElement.style;
         document.documentElement.setAttribute("data-theme", mode);
-        document.documentElement.style.colorScheme = mode;
+        rootStyle.colorScheme = mode;
+        HUD_CUSTOM_VARS.forEach((v) => rootStyle.removeProperty(v));
+        if (themePayload && themePayload.tokens) {
+          const t = themePayload.tokens;
+          if (t.bg_glass || t.bg_card) rootStyle.setProperty("--bg-card", t.bg_glass || t.bg_card);
+          if (t.bg_deep) rootStyle.setProperty("--bg-inset", t.bg_deep);
+          if (t.bg_panel) rootStyle.setProperty("--bg-row", t.bg_panel);
+          if (t.border_subtle) {
+            rootStyle.setProperty("--border", t.border_subtle);
+            rootStyle.setProperty("--border-soft", t.border_subtle);
+          }
+          if (t.text_main) rootStyle.setProperty("--text-main", t.text_main);
+          if (t.text_dim) rootStyle.setProperty("--text-dim", t.text_dim);
+          if (t.accent_cyan || t.win_accent) rootStyle.setProperty("--cyan", t.accent_cyan || t.win_accent);
+          if (t.accent_amber) rootStyle.setProperty("--amber", t.accent_amber);
+          if (t.accent_emerald) rootStyle.setProperty("--emerald", t.accent_emerald);
+          if (t.accent_rose) rootStyle.setProperty("--crimson", t.accent_rose);
+          if (t.win_accent) {
+            rootStyle.setProperty("--pill-bg", "var(--win-accent-soft)");
+            rootStyle.setProperty("--pill-active", "var(--win-accent-hover-bg)");
+          }
+        }
       }
 
       function setActiveView(tabId) {
@@ -1205,11 +1233,11 @@
         const msg = event.data;
         if (!msg || typeof msg !== "object") return;
         if (msg.type === "soleneth:theme") {
-          applyTheme(msg.theme);
+          applyTheme(msg.theme, msg.themePayload);
         } else if (msg.type === "soleneth:switch_hud_tab") {
           setActiveView(msg.tab);
         } else if (msg.type === "soleneth:state") {
-          if (msg.theme) applyTheme(msg.theme);
+          if (msg.theme) applyTheme(msg.theme, msg.themePayload);
           if (msg.telemetry && typeof msg.telemetry === "object") {
             latestTelemetry = msg.telemetry;
           }

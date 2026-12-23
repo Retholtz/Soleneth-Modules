@@ -191,13 +191,28 @@ def _normalize_codex_statistics(ev: Dict[str, Any]) -> Dict[str, Dict[str, Any]]
     return codex
 
 
-def estimate_carto_body_value(ev: Dict[str, Any], dss_mapped: bool = False) -> int:
+def estimate_carto_body_breakdown(
+    ev: Dict[str, Any],
+    dss_mapped: bool = False,
+    efficiency_bonus: bool = False,
+    system_populated: bool = False,
+) -> Dict[str, int]:
     """
-    Deterministic lightweight estimate (in Cr) for FSS / DSS cartographic body scans.
-    Applies a 2.6x First Discovery multiplier when `WasDiscovered` is explicitly False.
+    Deterministic itemized credit estimate for FSS / DSS cartographic body scans.
+    Separates Discovery/FSS base, DSS surface mapping delta, efficiency bonus (+25%),
+    First Discovered bonus (+1.6x, uninhabited only when WasDiscovered is False),
+    and First Mapped bonus (+0.5x DSS, uninhabited only when WasMapped is False).
     """
+    zero = {
+        "base_fss_cr": 0,
+        "dss_cr": 0,
+        "efficiency_bonus_cr": 0,
+        "first_discovered_bonus_cr": 0,
+        "first_mapped_bonus_cr": 0,
+        "total_cr": 0,
+    }
     if not isinstance(ev, dict):
-        return 0
+        return zero
     planet_cls = str(ev.get("PlanetClass") or "").strip().lower()
     star_type = str(ev.get("StarType") or "").strip().lower()
     tf_state = str(ev.get("TerraformState") or "").strip().lower()
@@ -205,43 +220,64 @@ def estimate_carto_body_value(ev: Dict[str, Any], dss_mapped: bool = False) -> i
 
     if planet_cls:
         if "earthlike" in planet_cls or "earth-like" in planet_cls:
-            base = 1_125_000 if dss_mapped else 270_000
+            fss_base, dss_base = 270_000, 1_125_000
         elif "ammonia" in planet_cls:
-            base = 600_000 if dss_mapped else 145_000
+            fss_base, dss_base = 145_000, 600_000
         elif "water world" in planet_cls or "waterworld" in planet_cls:
-            if is_tf:
-                base = 1_120_000 if dss_mapped else 270_000
-            else:
-                base = 415_000 if dss_mapped else 100_000
+            fss_base, dss_base = (270_000, 1_120_000) if is_tf else (100_000, 415_000)
         elif "high metal content" in planet_cls or planet_cls == "hmc":
-            if is_tf:
-                base = 685_000 if dss_mapped else 165_000
-            else:
-                base = 58_000 if dss_mapped else 14_000
+            fss_base, dss_base = (165_000, 685_000) if is_tf else (14_000, 58_000)
         elif "rocky body" in planet_cls or planet_cls == "rocky":
-            if is_tf:
-                base = 540_000 if dss_mapped else 130_000
-            else:
-                base = 8_000 if dss_mapped else 2_000
+            fss_base, dss_base = (130_000, 540_000) if is_tf else (2_000, 8_000)
         elif "metal rich" in planet_cls:
-            base = 90_000 if dss_mapped else 22_000
+            fss_base, dss_base = 22_000, 90_000
         elif "class ii" in planet_cls:
-            base = 115_000 if dss_mapped else 28_000
+            fss_base, dss_base = 28_000, 115_000
         else:
-            base = 8_000 if dss_mapped else 2_000
+            fss_base, dss_base = 2_000, 8_000
     elif star_type:
         if star_type in ("n", "h", "supermassiveblackhole") or "neutron" in star_type or "black hole" in star_type:
-            base = 22_000
+            fss_base = dss_base = 22_000
         elif star_type.startswith("d") or "white dwarf" in star_type:
-            base = 14_000
+            fss_base = dss_base = 14_000
         else:
-            base = 1_200
+            fss_base = dss_base = 1_200
     else:
-        return 0
+        return zero
 
-    if ev.get("WasDiscovered") is False:
-        return int(round(base * 2.6))
-    return int(base)
+    is_mapped_planet = bool(dss_mapped and planet_cls)
+    dss_delta = max(0, dss_base - fss_base) if is_mapped_planet else 0
+    active_base = dss_base if is_mapped_planet else fss_base
+    eff_bonus_cr = int(round(dss_base * 0.25)) if (is_mapped_planet and efficiency_bonus) else 0
+    fd_bonus_cr = int(round(active_base * 1.6)) if (not system_populated and ev.get("WasDiscovered") is False) else 0
+    fm_bonus_cr = int(round(dss_base * 0.5)) if (is_mapped_planet and not system_populated and ev.get("WasMapped") is False) else 0
+    total_cr = fss_base + dss_delta + eff_bonus_cr + fd_bonus_cr + fm_bonus_cr
+    return {
+        "base_fss_cr": int(fss_base),
+        "dss_cr": int(dss_delta),
+        "efficiency_bonus_cr": int(eff_bonus_cr),
+        "first_discovered_bonus_cr": int(fd_bonus_cr),
+        "first_mapped_bonus_cr": int(fm_bonus_cr),
+        "total_cr": int(total_cr),
+    }
+
+
+def estimate_carto_body_value(
+    ev: Dict[str, Any],
+    dss_mapped: bool = False,
+    efficiency_bonus: bool = False,
+    system_populated: bool = False,
+) -> int:
+    """
+    Deterministic lightweight estimate (in Cr) for FSS / DSS cartographic body scans.
+    Applies First Discovery (2.6x) and First Mapped / Efficiency bonuses when eligible.
+    """
+    return estimate_carto_body_breakdown(
+        ev,
+        dss_mapped=dss_mapped,
+        efficiency_bonus=efficiency_bonus,
+        system_populated=system_populated,
+    )["total_cr"]
 
 
 def _estimate_exobio_payout(species: str, genus: str, was_footfalled: Optional[bool]) -> int:
@@ -480,6 +516,7 @@ class JournalIndexer:
         # In-memory operational state
         self._active_ship_id: Optional[int] = None
         self._current_system: str = ""
+        self._system_populations: Dict[str, int] = {}
         self._last_targeted_npc: str = ""
         self._last_targeted_faction: str = ""
         self._last_targeted_stage: int = -1
@@ -588,6 +625,13 @@ class JournalIndexer:
                     planet_class TEXT DEFAULT '',
                     terraform_state TEXT DEFAULT '',
                     was_discovered INTEGER,
+                    was_mapped INTEGER,
+                    system_populated INTEGER,
+                    dss_cr INTEGER DEFAULT 0,
+                    first_discovered_bonus_cr INTEGER DEFAULT 0,
+                    first_mapped_bonus_cr INTEGER DEFAULT 0,
+                    efficiency_bonus_cr INTEGER DEFAULT 0,
+                    is_new_system INTEGER DEFAULT 0,
                     star_type TEXT DEFAULT ''
                 );
                 CREATE TABLE IF NOT EXISTS monthly_activity (
@@ -651,6 +695,19 @@ class JournalIndexer:
                     ("has_criminal_market", "INTEGER DEFAULT 0"),
                     ("is_criminal_port", "INTEGER DEFAULT 0"),
                     ("updated_at", "TEXT DEFAULT ''"),
+                ),
+            )
+            self._ensure_table_columns(
+                conn,
+                "unsold_bodies",
+                (
+                    ("was_mapped", "INTEGER"),
+                    ("system_populated", "INTEGER"),
+                    ("dss_cr", "INTEGER DEFAULT 0"),
+                    ("first_discovered_bonus_cr", "INTEGER DEFAULT 0"),
+                    ("first_mapped_bonus_cr", "INTEGER DEFAULT 0"),
+                    ("efficiency_bonus_cr", "INTEGER DEFAULT 0"),
+                    ("is_new_system", "INTEGER DEFAULT 0"),
                 ),
             )
             conn.commit()
@@ -963,25 +1020,59 @@ class JournalIndexer:
             return True
 
     def get_unsold_data(self) -> Dict[str, int]:
-        """Returns persisted unsold exploration & exobiology credit estimates."""
+        """Returns persisted unsold exploration & exobiology credit estimates with itemized breakdowns."""
+        zero = {
+            "unsold_exobio_cr": 0,
+            "unsold_exobio_count": 0,
+            "unsold_exobio_base_cr": 0,
+            "unsold_exobio_ff_bonus_cr": 0,
+            "unsold_exobio_ff_count": 0,
+            "unsold_exobio_regular_count": 0,
+            "unsold_carto_cr": 0,
+            "unsold_carto_bodies": 0,
+            "unsold_carto_fss_cr": 0,
+            "unsold_carto_dss_cr": 0,
+            "unsold_carto_efficiency_cr": 0,
+            "unsold_carto_first_discovered_cr": 0,
+            "unsold_carto_first_mapped_cr": 0,
+            "unsold_carto_new_bodies": 0,
+            "unsold_carto_established_bodies": 0,
+            "unsold_total_cr": 0,
+        }
         with self._lock:
             if self._conn is None:
-                return {
-                    "unsold_exobio_cr": 0,
-                    "unsold_exobio_count": 0,
-                    "unsold_carto_cr": 0,
-                    "unsold_carto_bodies": 0,
-                    "unsold_total_cr": 0,
-                }
+                return zero
             exo_cr = max(0, _safe_int(self._get_meta("unsold_exobio_cr", "0"), 0))
             exo_cnt = max(0, _safe_int(self._get_meta("unsold_exobio_count", "0"), 0))
+            exo_base = max(0, _safe_int(self._get_meta("unsold_exobio_base_cr", "0"), 0))
+            exo_ff = max(0, _safe_int(self._get_meta("unsold_exobio_ff_bonus_cr", "0"), 0))
+            exo_ff_cnt = max(0, _safe_int(self._get_meta("unsold_exobio_ff_count", "0"), 0))
+            exo_reg_cnt = max(0, _safe_int(self._get_meta("unsold_exobio_regular_count", "0"), 0))
             carto_cr = max(0, _safe_int(self._get_meta("unsold_carto_cr", "0"), 0))
             carto_cnt = max(0, _safe_int(self._get_meta("unsold_carto_bodies", "0"), 0))
+            carto_fss = max(0, _safe_int(self._get_meta("unsold_carto_fss_cr", "0"), 0))
+            carto_dss = max(0, _safe_int(self._get_meta("unsold_carto_dss_cr", "0"), 0))
+            carto_eff = max(0, _safe_int(self._get_meta("unsold_carto_efficiency_cr", "0"), 0))
+            carto_fd = max(0, _safe_int(self._get_meta("unsold_carto_first_discovered_cr", "0"), 0))
+            carto_fm = max(0, _safe_int(self._get_meta("unsold_carto_first_mapped_cr", "0"), 0))
+            carto_new = max(0, _safe_int(self._get_meta("unsold_carto_new_bodies", "0"), 0))
+            carto_est = max(0, _safe_int(self._get_meta("unsold_carto_established_bodies", "0"), 0))
             return {
                 "unsold_exobio_cr": exo_cr,
                 "unsold_exobio_count": exo_cnt,
+                "unsold_exobio_base_cr": exo_base,
+                "unsold_exobio_ff_bonus_cr": exo_ff,
+                "unsold_exobio_ff_count": exo_ff_cnt,
+                "unsold_exobio_regular_count": exo_reg_cnt,
                 "unsold_carto_cr": carto_cr,
                 "unsold_carto_bodies": carto_cnt,
+                "unsold_carto_fss_cr": carto_fss,
+                "unsold_carto_dss_cr": carto_dss,
+                "unsold_carto_efficiency_cr": carto_eff,
+                "unsold_carto_first_discovered_cr": carto_fd,
+                "unsold_carto_first_mapped_cr": carto_fm,
+                "unsold_carto_new_bodies": carto_new,
+                "unsold_carto_established_bodies": carto_est,
                 "unsold_total_cr": exo_cr + carto_cr,
             }
 
@@ -1415,21 +1506,56 @@ class JournalIndexer:
             return self._handle_scan_organic(ev, ts)
 
         if ev_name in ("SellExplorationData", "MultiSellExplorationData"):
-            self._set_meta("unsold_carto_cr", "0")
-            self._set_meta("unsold_carto_bodies", "0")
-            self._require_conn().execute("UPDATE unsold_bodies SET fss_cr = 0, dss_added = 0")
+            for k in (
+                "unsold_carto_cr",
+                "unsold_carto_bodies",
+                "unsold_carto_fss_cr",
+                "unsold_carto_dss_cr",
+                "unsold_carto_efficiency_cr",
+                "unsold_carto_first_discovered_cr",
+                "unsold_carto_first_mapped_cr",
+                "unsold_carto_new_bodies",
+                "unsold_carto_established_bodies",
+            ):
+                self._set_meta(k, "0")
+            self._require_conn().execute(
+                "UPDATE unsold_bodies SET fss_cr = 0, dss_added = 0, dss_cr = 0, "
+                "first_discovered_bonus_cr = 0, first_mapped_bonus_cr = 0, "
+                "efficiency_bonus_cr = 0, is_new_system = 0"
+            )
             return True
 
         if ev_name == "SellOrganicData":
-            self._set_meta("unsold_exobio_cr", "0")
-            self._set_meta("unsold_exobio_count", "0")
+            for k in (
+                "unsold_exobio_cr",
+                "unsold_exobio_count",
+                "unsold_exobio_base_cr",
+                "unsold_exobio_ff_bonus_cr",
+                "unsold_exobio_ff_count",
+                "unsold_exobio_regular_count",
+            ):
+                self._set_meta(k, "0")
             return True
 
         if ev_name == "Died":
-            self._set_meta("unsold_carto_cr", "0")
-            self._set_meta("unsold_carto_bodies", "0")
-            self._set_meta("unsold_exobio_cr", "0")
-            self._set_meta("unsold_exobio_count", "0")
+            for k in (
+                "unsold_carto_cr",
+                "unsold_carto_bodies",
+                "unsold_carto_fss_cr",
+                "unsold_carto_dss_cr",
+                "unsold_carto_efficiency_cr",
+                "unsold_carto_first_discovered_cr",
+                "unsold_carto_first_mapped_cr",
+                "unsold_carto_new_bodies",
+                "unsold_carto_established_bodies",
+                "unsold_exobio_cr",
+                "unsold_exobio_count",
+                "unsold_exobio_base_cr",
+                "unsold_exobio_ff_bonus_cr",
+                "unsold_exobio_ff_count",
+                "unsold_exobio_regular_count",
+            ):
+                self._set_meta(k, "0")
             self._require_conn().execute("DELETE FROM unsold_bodies")
             return True
 
@@ -1623,6 +1749,12 @@ class JournalIndexer:
             return "", 0, ""
 
         self._current_system = star_system
+        raw_pop = ev.get("Population")
+        if raw_pop is not None:
+            try:
+                self._system_populations[star_system.lower()] = int(raw_pop)
+            except (TypeError, ValueError):
+                pass
         allegiance = str(ev.get("SystemAllegiance") or ev.get("Allegiance") or "").strip()
         economy = str(ev.get("SystemEconomy_Localised") or ev.get("SystemEconomy") or "").strip()
         security = _normalize_security_label(ev.get("SystemSecurity"), ev.get("SystemSecurity_Localised"))
@@ -2125,26 +2257,73 @@ class JournalIndexer:
         wf_int = (1 if raw_wf else 0) if isinstance(raw_wf, bool) else None
         raw_wd = ev.get("WasDiscovered")
         wd_int = (1 if raw_wd else 0) if isinstance(raw_wd, bool) else None
+        raw_wm = ev.get("WasMapped")
+        wm_int = (1 if raw_wm else 0) if isinstance(raw_wm, bool) else None
         planet_cls = str(ev.get("PlanetClass") or "").strip()
         tf_state = str(ev.get("TerraformState") or "").strip()
         star_type = str(ev.get("StarType") or "").strip()
 
-        fss_cr = 0
-        if scan_type != "navbeacondetail":
-            fss_cr = estimate_carto_body_value(ev, dss_mapped=False)
+        raw_pop = ev.get("Population")
+        sys_pop: Optional[int] = None
+        if raw_pop is not None:
+            try:
+                sys_pop = int(raw_pop)
+                self._system_populations[sys_low] = sys_pop
+            except (TypeError, ValueError):
+                sys_pop = None
+        if sys_pop is None:
+            sys_pop = self._system_populations.get(sys_low)
+        sys_pop_int: Optional[int] = (1 if sys_pop > 0 else 0) if sys_pop is not None else None
+        is_populated = bool(sys_pop is not None and sys_pop > 0)
+
+        # Latch WasDiscovered / WasMapped = True if ANY scan for this body reported it
+        if existing is not None:
+            ex_wd = existing["was_discovered"]
+            ex_wm = existing["was_mapped"] if "was_mapped" in existing.keys() else None
+            ex_pop = existing["system_populated"] if "system_populated" in existing.keys() else None
+            if ex_wd == 1:
+                wd_int = 1
+            if ex_wm == 1:
+                wm_int = 1
+            if sys_pop_int is None and ex_pop is not None:
+                sys_pop_int = int(ex_pop)
+                is_populated = bool(sys_pop_int == 1)
+
+        eff_scan_ev = dict(ev)
+        if wd_int is not None:
+            eff_scan_ev["WasDiscovered"] = bool(wd_int)
+        if wm_int is not None:
+            eff_scan_ev["WasMapped"] = bool(wm_int)
+
+        bd = (
+            estimate_carto_body_breakdown(eff_scan_ev, dss_mapped=False, system_populated=is_populated)
+            if scan_type != "navbeacondetail"
+            else {"base_fss_cr": 0, "dss_cr": 0, "efficiency_bonus_cr": 0, "first_discovered_bonus_cr": 0, "first_mapped_bonus_cr": 0, "total_cr": 0}
+        )
+        fss_cr = bd["total_cr"]
+        is_new_sys = 1 if (not is_populated and wd_int == 0) else 0
 
         conn = self._require_conn()
         if existing is not None:
             prev_fss = int(existing["fss_cr"] or 0)
             prev_dss = int(existing["dss_added"] or 0)
+            prev_fd = int(existing["first_discovered_bonus_cr"] or 0) if "first_discovered_bonus_cr" in existing.keys() else 0
             use_key = str(existing["body_key"])
             if prev_fss == 0 and fss_cr > 0:
                 self._incr_meta_int("unsold_carto_cr", fss_cr)
+                self._incr_meta_int("unsold_carto_fss_cr", bd["base_fss_cr"])
+                if bd["first_discovered_bonus_cr"] > 0:
+                    self._incr_meta_int("unsold_carto_first_discovered_cr", bd["first_discovered_bonus_cr"])
                 if prev_dss == 0:
                     self._incr_meta_int("unsold_carto_bodies", 1)
+                    self._incr_meta_int("unsold_carto_new_bodies" if is_new_sys else "unsold_carto_established_bodies", 1)
                 new_fss = fss_cr
+                new_fd = bd["first_discovered_bonus_cr"]
+                new_is_new = is_new_sys
             else:
                 new_fss = prev_fss
+                new_fd = prev_fd
+                new_is_new = int(existing["is_new_system"] or 0) if "is_new_system" in existing.keys() else is_new_sys
             conn.execute(
                 """
                 UPDATE unsold_bodies SET
@@ -2154,7 +2333,11 @@ class JournalIndexer:
                     was_footfalled = COALESCE(?, was_footfalled),
                     planet_class = CASE WHEN ? != '' THEN ? ELSE planet_class END,
                     terraform_state = CASE WHEN ? != '' THEN ? ELSE terraform_state END,
-                    was_discovered = COALESCE(?, was_discovered),
+                    was_discovered = CASE WHEN was_discovered = 1 THEN 1 ELSE COALESCE(?, was_discovered) END,
+                    was_mapped = CASE WHEN was_mapped = 1 THEN 1 ELSE COALESCE(?, was_mapped) END,
+                    system_populated = COALESCE(?, system_populated),
+                    first_discovered_bonus_cr = ?,
+                    is_new_system = ?,
                     star_type = CASE WHEN ? != '' THEN ? ELSE star_type END
                 WHERE body_key = ?
                 """,
@@ -2169,6 +2352,10 @@ class JournalIndexer:
                     tf_state,
                     tf_state,
                     wd_int,
+                    wm_int,
+                    sys_pop_int,
+                    new_fd,
+                    new_is_new,
                     star_type,
                     star_type,
                     use_key,
@@ -2179,12 +2366,18 @@ class JournalIndexer:
         if fss_cr > 0:
             self._incr_meta_int("unsold_carto_cr", fss_cr)
             self._incr_meta_int("unsold_carto_bodies", 1)
+            self._incr_meta_int("unsold_carto_fss_cr", bd["base_fss_cr"])
+            if bd["first_discovered_bonus_cr"] > 0:
+                self._incr_meta_int("unsold_carto_first_discovered_cr", bd["first_discovered_bonus_cr"])
+            self._incr_meta_int("unsold_carto_new_bodies" if is_new_sys else "unsold_carto_established_bodies", 1)
         conn.execute(
             """
             INSERT INTO unsold_bodies (
                 body_key, system_name, body_id, body_name, fss_cr, dss_added,
-                was_footfalled, planet_class, terraform_state, was_discovered, star_type
-            ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)
+                was_footfalled, planet_class, terraform_state, was_discovered,
+                was_mapped, system_populated, dss_cr, first_discovered_bonus_cr,
+                first_mapped_bonus_cr, efficiency_bonus_cr, is_new_system, star_type
+            ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, 0, ?, 0, 0, ?, ?)
             """,
             (
                 bkey,
@@ -2196,6 +2389,10 @@ class JournalIndexer:
                 planet_cls,
                 tf_state,
                 wd_int,
+                wm_int,
+                sys_pop_int,
+                bd["first_discovered_bonus_cr"],
+                is_new_sys,
                 star_type,
             ),
         )
@@ -2203,6 +2400,7 @@ class JournalIndexer:
 
     def _handle_saa_scan_complete_event(self, ev: Dict[str, Any]) -> bool:
         sys_name = str(ev.get("StarSystem") or self._current_system or "").strip()
+        sys_low = sys_name.lower()
         body_name = str(ev.get("BodyName") or "").strip()
         raw_bid = ev.get("BodyID")
         body_id = _safe_int(raw_bid, -1) if raw_bid is not None else None
@@ -2211,34 +2409,80 @@ class JournalIndexer:
         if not body_name and body_id is None:
             return False
 
+        probes = _safe_int(ev.get("ProbesUsed"), 0)
+        eff_target = _safe_int(ev.get("EfficiencyTarget"), 0)
+        has_efficiency = bool(probes > 0 and eff_target > 0 and probes <= eff_target)
+
         conn = self._require_conn()
         existing = self._find_unsold_body(sys_name, body_name, body_id)
         if existing is not None:
             if int(existing["dss_added"] or 0) != 0:
                 return False
             prev_fss = int(existing["fss_cr"] or 0)
+            prev_fd = int(existing["first_discovered_bonus_cr"] or 0) if "first_discovered_bonus_cr" in existing.keys() else 0
             wd_val = existing["was_discovered"]
+            wm_val = existing["was_mapped"] if "was_mapped" in existing.keys() else None
+            ex_pop = existing["system_populated"] if "system_populated" in existing.keys() else None
+            if ex_pop is not None:
+                is_populated = bool(int(ex_pop) == 1)
+            else:
+                mem_pop = self._system_populations.get(sys_low)
+                is_populated = bool(mem_pop is not None and mem_pop > 0)
             synth_ev = {
                 "PlanetClass": existing["planet_class"] or "",
                 "TerraformState": existing["terraform_state"] or "",
                 "StarType": existing["star_type"] or "",
                 "WasDiscovered": (bool(wd_val) if wd_val is not None else None),
+                "WasMapped": (bool(wm_val) if wm_val is not None else None),
             }
-            dss_full = estimate_carto_body_value(synth_ev, dss_mapped=True)
+            bd = estimate_carto_body_breakdown(
+                synth_ev,
+                dss_mapped=True,
+                efficiency_bonus=has_efficiency,
+                system_populated=is_populated,
+            )
+            dss_full = bd["total_cr"]
             if dss_full <= 0:
                 dss_full = 50_000
+                bd["dss_cr"] = 50_000
             delta = max(0, dss_full - prev_fss)
+            fd_delta = max(0, bd["first_discovered_bonus_cr"] - prev_fd)
             if delta > 0:
                 self._incr_meta_int("unsold_carto_cr", delta)
+            if bd["dss_cr"] > 0:
+                self._incr_meta_int("unsold_carto_dss_cr", bd["dss_cr"])
+            if bd["efficiency_bonus_cr"] > 0:
+                self._incr_meta_int("unsold_carto_efficiency_cr", bd["efficiency_bonus_cr"])
+            if fd_delta > 0:
+                self._incr_meta_int("unsold_carto_first_discovered_cr", fd_delta)
+            if bd["first_mapped_bonus_cr"] > 0:
+                self._incr_meta_int("unsold_carto_first_mapped_cr", bd["first_mapped_bonus_cr"])
             if prev_fss == 0:
+                is_new_sys = 1 if (not is_populated and wd_val == 0) else 0
                 self._incr_meta_int("unsold_carto_bodies", 1)
+                self._incr_meta_int("unsold_carto_new_bodies" if is_new_sys else "unsold_carto_established_bodies", 1)
+                if bd["base_fss_cr"] > 0:
+                    self._incr_meta_int("unsold_carto_fss_cr", bd["base_fss_cr"])
             conn.execute(
-                "UPDATE unsold_bodies SET dss_added = 1 WHERE body_key = ?",
-                (str(existing["body_key"]),),
+                """
+                UPDATE unsold_bodies SET
+                    dss_added = 1,
+                    dss_cr = ?,
+                    first_discovered_bonus_cr = ?,
+                    first_mapped_bonus_cr = ?,
+                    efficiency_bonus_cr = ?
+                WHERE body_key = ?
+                """,
+                (
+                    bd["dss_cr"],
+                    bd["first_discovered_bonus_cr"],
+                    bd["first_mapped_bonus_cr"],
+                    bd["efficiency_bonus_cr"],
+                    str(existing["body_key"]),
+                ),
             )
             return True
 
-        sys_low = sys_name.lower()
         bkey = (
             f"{sys_low}::name:{body_name.lower()}"
             if body_name
@@ -2246,14 +2490,16 @@ class JournalIndexer:
         )
         dss_fallback = 50_000
         self._incr_meta_int("unsold_carto_cr", dss_fallback)
+        self._incr_meta_int("unsold_carto_dss_cr", dss_fallback)
         self._incr_meta_int("unsold_carto_bodies", 1)
+        self._incr_meta_int("unsold_carto_established_bodies", 1)
         conn.execute(
             """
             INSERT INTO unsold_bodies (
-                body_key, system_name, body_id, body_name, fss_cr, dss_added
-            ) VALUES (?, ?, ?, ?, 0, 1)
+                body_key, system_name, body_id, body_name, fss_cr, dss_added, dss_cr
+            ) VALUES (?, ?, ?, ?, 0, 1, ?)
             """,
-            (bkey, sys_name, body_id, body_name),
+            (bkey, sys_name, body_id, body_name, dss_fallback),
         )
         return True
 
@@ -2292,19 +2538,34 @@ class JournalIndexer:
             )
 
         was_ff: Optional[bool] = ev.get("WasFootfalled") if isinstance(ev.get("WasFootfalled"), bool) else None
-        if was_ff is None:
-            sys_name = str(ev.get("StarSystem") or self._current_system or "").strip()
-            body_name = str(ev.get("BodyName") or "").strip()
-            raw_bid = ev.get("Body") if ev.get("Body") is not None else ev.get("BodyID")
-            body_id = _safe_int(raw_bid, -1) if raw_bid is not None else None
-            if body_id == -1:
-                body_id = None
-            body_row = self._find_unsold_body(sys_name, body_name, body_id)
-            if body_row is not None and body_row["was_footfalled"] is not None:
-                was_ff = bool(int(body_row["was_footfalled"]))
-        exo_val = _estimate_exobio_payout(species, genus, was_ff)
+        sys_name = str(ev.get("StarSystem") or self._current_system or "").strip()
+        sys_low = sys_name.lower()
+        body_name = str(ev.get("BodyName") or "").strip()
+        raw_bid = ev.get("Body") if ev.get("Body") is not None else ev.get("BodyID")
+        body_id = _safe_int(raw_bid, -1) if raw_bid is not None else None
+        if body_id == -1:
+            body_id = None
+        body_row = self._find_unsold_body(sys_name, body_name, body_id)
+        if was_ff is None and body_row is not None and body_row["was_footfalled"] is not None:
+            was_ff = bool(int(body_row["was_footfalled"]))
+        sys_populated = False
+        if body_row is not None and "system_populated" in body_row.keys() and body_row["system_populated"] is not None:
+            sys_populated = bool(int(body_row["system_populated"]) == 1)
+        else:
+            mem_pop = self._system_populations.get(sys_low)
+            sys_populated = bool(mem_pop is not None and mem_pop > 0)
+        is_ff = (was_ff is False) and (not sys_populated)
+        base_val = _estimate_exobio_payout(species, genus, True)
+        ff_bonus = base_val * 4 if is_ff else 0
+        exo_val = base_val + ff_bonus
         self._incr_meta_int("unsold_exobio_cr", exo_val)
         self._incr_meta_int("unsold_exobio_count", 1)
+        self._incr_meta_int("unsold_exobio_base_cr", base_val)
+        if ff_bonus > 0:
+            self._incr_meta_int("unsold_exobio_ff_bonus_cr", ff_bonus)
+            self._incr_meta_int("unsold_exobio_ff_count", 1)
+        else:
+            self._incr_meta_int("unsold_exobio_regular_count", 1)
 
         ym = _extract_month_ym(ts)
         if ym:

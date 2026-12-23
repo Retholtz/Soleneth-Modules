@@ -4113,6 +4113,7 @@
       "supercruise": false,
       "ship_type": "Unknown",
       "ship_name": "Unknown",
+      "srv_type": null,
       "ship_pad_size": "M",
       "needs_large_pad": false,
       "star_pos": null,
@@ -4151,7 +4152,18 @@
         2.0
       ],
       "gui_focus": 0,
-      "destination_name": null
+      "destination_name": null,
+      "target_locked": false,
+      "target_ship": null,
+      "target_pilot": null,
+      "target_rank": null,
+      "target_shield_pct": null,
+      "target_hull_pct": null,
+      "target_faction": null,
+      "target_legal_status": null,
+      "target_bounty": null,
+      "target_subsystem": null,
+      "target_subsystem_health": null
     },
     "initial_flags": {
       "docked": false,
@@ -4615,6 +4627,7 @@
               "independant_trader": "Keelback",
               "krait_light": "Krait Phantom",
               "krait_mkii": "Krait Mark II",
+              "lander01": "Nomad",
               "mamba": "Mamba",
               "mandalay": "Mandalay",
               "orca": "Orca",
@@ -4624,6 +4637,8 @@
               "python": "Python",
               "python_nx": "Python Mark II",
               "sidewinder": "Sidewinder",
+              "testbuggy": "Scarab",
+              "combat_multicrew_srv_01": "Scorpion",
               "type6": "Type-6 Transporter",
               "type6_military": "Keelback",
               "type7": "Type-7 Transporter",
@@ -5091,6 +5106,7 @@
               "independant_trader": "Keelback",
               "krait_light": "Krait Phantom",
               "krait_mkii": "Krait Mark II",
+              "lander01": "Nomad",
               "mamba": "Mamba",
               "mandalay": "Mandalay",
               "orca": "Orca",
@@ -5100,6 +5116,8 @@
               "python": "Python",
               "python_nx": "Python Mark II",
               "sidewinder": "Sidewinder",
+              "testbuggy": "Scarab",
+              "combat_multicrew_srv_01": "Scorpion",
               "type6": "Type-6 Transporter",
               "type6_military": "Keelback",
               "type7": "Type-7 Transporter",
@@ -5148,6 +5166,39 @@
       },
       {
         "events": [
+          "LaunchSRV"
+        ],
+        "set_state": {
+          "srv_type": {
+            "path": [
+              "SRVType_Localised",
+              "SRVType"
+            ]
+          }
+        },
+        "derived_rules": [
+          {
+            "source_state": "srv_type",
+            "target_state": "srv_type",
+            "fallback_to_source": true,
+            "value_map": {
+              "lander01": "Nomad",
+              "testbuggy": "Scarab",
+              "combat_multicrew_srv_01": "Scorpion"
+            }
+          }
+        ]
+      },
+      {
+        "events": [
+          "DockSRV"
+        ],
+        "clear_state": [
+          "srv_type"
+        ]
+      },
+      {
+        "events": [
           "ShieldState"
         ],
         "set_state": {
@@ -5170,6 +5221,199 @@
             "default": 0
           }
         }
+      },
+      {
+        "events": [
+          "ShipTargeted",
+          "ShipTargetted"
+        ],
+        "match_equals": {
+          "TargetLocked": false
+        },
+        "constants": {
+          "target_locked": false
+        },
+        "clear_state": [
+          "target_ship",
+          "target_pilot",
+          "target_rank",
+          "target_shield_pct",
+          "target_hull_pct",
+          "target_faction",
+          "target_legal_status",
+          "target_bounty",
+          "target_subsystem",
+          "target_subsystem_health"
+        ]
+      },
+      {
+        "events": [
+          "ShipTargeted",
+          "ShipTargetted"
+        ],
+        "match_equals": {
+          "TargetLocked": true,
+          "ScanStage": 0
+        },
+        "constants": {
+          "target_locked": true
+        },
+        "clear_state": [
+          "target_pilot",
+          "target_rank",
+          "target_shield_pct",
+          "target_hull_pct",
+          "target_faction",
+          "target_legal_status",
+          "target_bounty",
+          "target_subsystem",
+          "target_subsystem_health"
+        ]
+      },
+      {
+        "events": [
+          "ShipTargeted",
+          "ShipTargetted"
+        ],
+        "match_equals": {
+          "TargetLocked": true
+        },
+        "constants": {
+          "target_locked": true
+        },
+        "set_state": {
+          "target_ship": {
+            "path": [
+              "Ship_Localised",
+              "Ship"
+            ]
+          },
+          "target_pilot": {
+            "path": [
+              "PilotName_Localised",
+              "PilotName"
+            ]
+          },
+          "target_rank": "PilotRank",
+          "target_shield_pct": "ShieldHealth",
+          "target_hull_pct": "HullHealth",
+          "target_faction": "Faction",
+          "target_legal_status": "LegalStatus",
+          "target_bounty": "Bounty",
+          "target_subsystem": {
+            "path": [
+              "Subsystem_Localised",
+              "Subsystem",
+              "SubSystem_Localised",
+              "SubSystem"
+            ]
+          },
+          "target_subsystem_health": {
+            "path": [
+              "SubsystemHealth",
+              "SubSystemHealth"
+            ]
+          }
+        },
+        "derived_rules": [
+          {
+            "source_state": "target_ship",
+            "target_state": "target_ship",
+            "fallback_to_source": true,
+            "value_map": {
+              "adder": "Adder",
+              "anaconda": "Anaconda",
+              "asp": "Asp Explorer",
+              "asp_scout": "Asp Scout",
+              "belugaliner": "Beluga Liner",
+              "caspian": "Caspian Explorer",
+              "challenger": "Alliance Challenger",
+              "chieftain": "Alliance Chieftain",
+              "cobra_mkiii": "Cobra Mark III",
+              "cobramkiii": "Cobra Mark III",
+              "cobramkiv": "Cobra Mark IV",
+              "cobramkv": "Cobra Mark V",
+              "corsair": "Corsair",
+              "crusader": "Alliance Crusader",
+              "cutter": "Imperial Cutter",
+              "diamondback": "Diamondback Scout",
+              "diamondbackxl": "Diamondback Explorer",
+              "dolphin": "Dolphin",
+              "eagle": "Eagle",
+              "empire_courier": "Imperial Courier",
+              "empire_eagle": "Imperial Eagle",
+              "empire_fighter": "GU-97 Imperial Fighter",
+              "empire_trader": "Imperial Clipper",
+              "explorer_nx": "Caspian Explorer",
+              "federation_corvette": "Federal Corvette",
+              "federation_dropship": "Federal Dropship",
+              "federation_dropship_mkii": "Federal Assault Ship",
+              "federation_fighter": "F63 Condor",
+              "federation_gunship": "Federal Gunship",
+              "ferdelance": "Fer-de-Lance",
+              "gdn_hybrid_fighter_v1": "Trident",
+              "gdn_hybrid_fighter_v2": "Javelin",
+              "gdn_hybrid_fighter_v3": "Lance",
+              "hauler": "Hauler",
+              "independant_trader": "Keelback",
+              "independent_fighter": "Taipan Fighter",
+              "krait_light": "Krait Phantom",
+              "krait_mkii": "Krait Mark II",
+              "lakonminer": "Type-11 Prospector",
+              "lander01": "Nomad",
+              "mamba": "Mamba",
+              "mandalay": "Mandalay",
+              "mediumsmuggler01": "Copperhead",
+              "medsmuggler1": "Copperhead",
+              "mediumtransport01": "Lynx Highliner",
+              "orca": "Orca",
+              "panther_clipper": "Panther Clipper",
+              "pantherlx": "Panther Clipper",
+              "panthermkii": "Panther Clipper",
+              "python": "Python",
+              "python_nx": "Python Mark II",
+              "sidewinder": "Sidewinder",
+              "smallcombat01_nx": "Kestrel Mark II",
+              "testbuggy": "Scarab",
+              "combat_multicrew_srv_01": "Scorpion",
+              "type6": "Type-6 Transporter",
+              "type6_military": "Keelback",
+              "type7": "Type-7 Transporter",
+              "type8": "Type-8 Transporter",
+              "type9": "Type-9 Heavy",
+              "type9_military": "Type-10 Defender",
+              "typex": "Alliance Chieftain",
+              "typex_2": "Alliance Crusader",
+              "typex_3": "Alliance Challenger",
+              "viper": "Viper Mark III",
+              "viper_mkiv": "Viper Mark IV",
+              "vulture": "Vulture"
+            }
+          }
+        ]
+      },
+      {
+        "events": [
+          "SupercruiseEntry",
+          "FSDJump",
+          "Docked",
+          "Died"
+        ],
+        "constants": {
+          "target_locked": false
+        },
+        "clear_state": [
+          "target_ship",
+          "target_pilot",
+          "target_rank",
+          "target_shield_pct",
+          "target_hull_pct",
+          "target_faction",
+          "target_legal_status",
+          "target_bounty",
+          "target_subsystem",
+          "target_subsystem_health"
+        ]
       }
     ],
     "poi_trackers": [

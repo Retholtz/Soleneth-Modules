@@ -12,6 +12,7 @@
       --bg-panel: rgba(13, 21, 37, 0.94);
       --bg-card: rgba(13, 21, 37, 0.92);
       --bg-inset: rgba(8, 13, 24, 0.85);
+      --bg-input: var(--bg-inset);
       --bg-row: rgba(13, 21, 37, 0.88);
       --bg-row-indent: rgba(10, 17, 30, 0.9);
       --border: rgba(56, 189, 248, 0.22);
@@ -127,8 +128,8 @@
       width: 100%;
       height: 100%;
       background:
-        radial-gradient(circle at top right, rgba(245, 158, 11, 0.08), transparent 45%),
-        radial-gradient(circle at bottom left, rgba(56, 189, 248, 0.07), transparent 45%),
+        radial-gradient(circle at top right, var(--win-accent-soft, rgba(245, 158, 11, 0.08)), transparent 45%),
+        radial-gradient(circle at bottom left, transparent, transparent 45%),
         var(--bg-void);
       color: var(--text-main);
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -187,7 +188,7 @@
       font-weight: 700;
       letter-spacing: 0.09em;
       text-transform: uppercase;
-      color: var(--amber);
+      color: var(--win-accent, var(--amber));
     }
 
     .cell-value {
@@ -232,14 +233,14 @@
 
     .icarus-tab-btn:hover {
       color: var(--text-main);
-      background: rgba(56, 189, 248, 0.08);
+      background: var(--bg-hover, rgba(56, 189, 248, 0.08));
     }
 
     .icarus-tab-btn.active {
-      background: rgba(245, 158, 11, 0.16);
-      border-color: rgba(245, 158, 11, 0.55);
-      color: var(--amber-bright);
-      box-shadow: 0 0 10px rgba(245, 158, 11, 0.14);
+      background: var(--win-accent-soft, rgba(245, 158, 11, 0.16));
+      border-color: var(--win-accent-border, rgba(245, 158, 11, 0.55));
+      color: var(--win-accent, var(--amber-bright));
+      box-shadow: 0 0 10px var(--win-accent-soft, rgba(245, 158, 11, 0.14));
     }
 
     .panel-exit-fs-btn {
@@ -592,7 +593,7 @@
       gap: 4px;
       padding: 8px 10px;
       border-radius: 8px;
-      background: rgba(15, 23, 42, 0.35);
+      background: var(--bg-inset);
       border: 1px solid rgba(148, 163, 184, 0.18);
     }
     .pir-filter-row {
@@ -621,7 +622,7 @@
       padding: 10px 12px;
       border-radius: 10px;
       margin-bottom: 10px;
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(15, 23, 42, 0.75));
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), var(--bg-card));
       border: 1px solid rgba(245, 158, 11, 0.55);
       display: flex;
       flex-direction: column;
@@ -1223,7 +1224,7 @@
     }
 
     .plotter-sub-row td {
-      background: rgba(15, 23, 42, 0.45);
+      background: var(--bg-row);
       font-size: 0.78rem;
       padding: 5px 8px;
       border-bottom: 1px solid rgba(148, 163, 184, 0.06);
@@ -1742,7 +1743,7 @@
       padding: 4px 8px;
       border-radius: 6px;
       border: 1px solid rgba(148, 163, 184, 0.22);
-      background: rgba(15, 23, 42, 0.45);
+      background: var(--bg-row);
       user-select: none;
     }
 
@@ -1756,7 +1757,7 @@
       padding: 7px 10px;
       border-radius: 7px;
       border: 1px solid rgba(148, 163, 184, 0.25);
-      background: rgba(15, 23, 42, 0.55);
+      background: var(--bg-inset);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -1857,7 +1858,7 @@
       padding: 6px 8px;
       border-radius: 6px;
       border: 1px solid rgba(148, 163, 184, 0.16);
-      background: rgba(15, 23, 42, 0.35);
+      background: var(--bg-inset);
       font-size: 0.74rem;
     }
 
@@ -1880,7 +1881,7 @@
       display: block;
       margin: 0 auto;
       border-radius: 10px;
-      background: rgba(15, 23, 42, 0.72);
+      background: var(--bg-inset);
       border: 1px solid rgba(56, 189, 248, 0.28);
     }
     .surface-wp-row {
@@ -3753,6 +3754,21 @@
               <div class="stat-box"><span class="cell-label">Max Dist From Start</span><span class="cell-value">${Math.round(Number(exp.Greatest_Distance_From_Start || 0)).toLocaleString()} ly</span></div>
             </div>${crimeStripHtml}`;
         }
+        const unsoldMeta = (s && typeof s === 'object' ? s : {});
+        const bioFfBonus = Number(unsoldMeta.unsold_exobio_ff_bonus_cr || 0);
+        const bioFfCnt = Number(unsoldMeta.unsold_exobio_ff_count || 0);
+        const bioRegCnt = Number(unsoldMeta.unsold_exobio_regular_count || 0);
+        const carto1st = Number(unsoldMeta.unsold_carto_first_discovered_cr || 0) + Number(unsoldMeta.unsold_carto_first_mapped_cr || 0);
+        const cartoNew = Number(unsoldMeta.unsold_carto_new_bodies || 0);
+        const cartoEst = Number(unsoldMeta.unsold_carto_established_bodies || 0);
+        const riskDetailParts = [];
+        if (Number(unsoldMeta.unsold_exobio_cr || 0) > 0) {
+          riskDetailParts.push(`Bio ${formatCreditsShort(unsoldMeta.unsold_exobio_cr || 0)}${bioFfBonus > 0 ? ` (+${formatCreditsShort(bioFfBonus)} FF)` : ''} [${bioFfCnt} FF / ${bioRegCnt} reg]`);
+        }
+        if (Number(unsoldMeta.unsold_carto_cr || 0) > 0) {
+          riskDetailParts.push(`Expl ${formatCreditsShort(unsoldMeta.unsold_carto_cr || 0)}${carto1st > 0 ? ` (+${formatCreditsShort(carto1st)} 1st)` : ''} [${cartoNew} new / ${cartoEst} est]`);
+        }
+        const riskDetailHtml = riskDetailParts.length ? `<div style="font-size:0.65rem;color:var(--text-dim);margin-top:2px;">${riskDetailParts.map(esc).join(' • ')}</div>` : '';
         const html = `
           <div class="stat-mini-grid">
             <div class="stat-box"><span class="cell-label">Total Jumps</span><span class="cell-value">${Number(s.total_jumps || 0).toLocaleString()}</span></div>
@@ -3761,7 +3777,7 @@
             <div class="stat-box"><span class="cell-label">Stations Docked</span><span class="cell-value">${Number(s.total_docks || 0).toLocaleString()}</span></div>
             <div class="stat-box"><span class="cell-label">Bounties</span><span class="cell-value">${Number(s.total_bounties || 0).toLocaleString()} (${formatCreditsShort(s.total_bounty_credits || 0)})</span></div>
             <div class="stat-box"><span class="cell-label">Exobiology Species</span><span class="cell-value">${Number(s.exobiology_species || 0).toLocaleString()}</span></div>
-            <div class="stat-box"><span class="cell-label">Unsold Data at Risk</span><span class="cell-value" style="color:${totalRisk > 0 ? 'var(--amber-bright)' : 'inherit'};">${formatCreditsShort(totalRisk)}</span></div>
+            <div class="stat-box"><span class="cell-label">Unsold Data at Risk</span><span class="cell-value" style="color:${totalRisk > 0 ? 'var(--amber-bright)' : 'inherit'};">${formatCreditsShort(totalRisk)}</span>${riskDetailHtml}</div>
           </div>${codexRowHtml}`;
         setHtmlIfChanged(body, html);
 
@@ -3909,7 +3925,7 @@
             ? `<span style="display:inline-flex;gap:4px;"><button type="button" class="plotter-btn" style="padding:2px 7px;font-size:0.68rem;" data-mission-plot="${esc(m.destination_system)}">Plot</button><button type="button" class="plotter-btn" style="padding:2px 7px;font-size:0.68rem;" data-mission-copy="${esc(m.destination_system)}">Copy</button></span>`
             : '';
           return `
-            <div style="border:1px solid rgba(148,163,184,0.2);border-radius:8px;padding:8px 10px;background:rgba(15,23,42,0.45);">
+            <div style="border:1px solid rgba(148,163,184,0.2);border-radius:8px;padding:8px 10px;background:var(--bg-inset);">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
                 <div style="font-weight:600;font-size:0.84rem;">${esc(m.title || 'Mission')}</div>
                 <div style="display:flex;gap:4px;flex-wrap:wrap;">${badges.join('')}</div>
@@ -6711,15 +6727,72 @@
       }
       /* === END PIRACY TAB === */
 
-      function applyPanelTheme(rawTheme) {
+      const PANEL_CUSTOM_VARS = [
+        '--bg-void', '--bg-panel', '--bg-card', '--bg-inset', '--bg-row', '--bg-row-indent',
+        '--border', '--border-dim', '--border-cyan', '--text-main', '--text-dim',
+        '--cyan', '--tone-cyan-text', '--tone-cyan-bright',
+        '--amber', '--amber-bright', '--tone-amber-text', '--tone-amber-soft',
+        '--emerald', '--tone-emerald-text', '--tone-emerald-bright',
+        '--crimson', '--tone-crimson-text', '--tone-crimson-bright',
+        '--deck-btn-bg', '--deck-btn-border', '--deck-btn-hover-bg',
+        '--deck-btn-hover-text', '--deck-btn-active-bg'
+      ];
+
+      function applyPanelTheme(rawTheme, themePayload) {
         const clean = String(rawTheme || '').trim().toLowerCase();
+        const rootStyle = document.documentElement.style;
         if (clean === 'light' || clean === 'dark') {
           document.documentElement.setAttribute('data-theme', clean);
+          rootStyle.colorScheme = clean;
+        }
+        PANEL_CUSTOM_VARS.forEach((v) => rootStyle.removeProperty(v));
+        if (themePayload && themePayload.tokens) {
+          const t = themePayload.tokens;
+          if (t.bg_core) rootStyle.setProperty('--bg-void', t.bg_core);
+          if (t.bg_panel) { rootStyle.setProperty('--bg-panel', t.bg_panel); rootStyle.setProperty('--bg-row', t.bg_panel); }
+          if (t.bg_card) rootStyle.setProperty('--bg-card', t.bg_card);
+          if (t.bg_deep) { rootStyle.setProperty('--bg-inset', t.bg_deep); rootStyle.setProperty('--bg-row-indent', t.bg_deep); }
+          if (t.border_subtle) {
+            rootStyle.setProperty('--border', t.border_subtle);
+            rootStyle.setProperty('--border-dim', t.border_subtle);
+            rootStyle.setProperty('--border-cyan', t.border_subtle);
+          }
+          if (t.text_main) rootStyle.setProperty('--text-main', t.text_main);
+          if (t.text_dim) rootStyle.setProperty('--text-dim', t.text_dim);
+          const cy = t.accent_cyan || t.win_accent;
+          if (cy) {
+            rootStyle.setProperty('--cyan', cy);
+            rootStyle.setProperty('--tone-cyan-text', cy);
+            rootStyle.setProperty('--tone-cyan-bright', t.text_bright || cy);
+          }
+          if (t.accent_amber) {
+            rootStyle.setProperty('--amber', t.accent_amber);
+            rootStyle.setProperty('--amber-bright', t.accent_amber);
+            rootStyle.setProperty('--tone-amber-text', t.accent_amber);
+            rootStyle.setProperty('--tone-amber-soft', t.accent_amber);
+          }
+          if (t.accent_emerald) {
+            rootStyle.setProperty('--emerald', t.accent_emerald);
+            rootStyle.setProperty('--tone-emerald-text', t.accent_emerald);
+            rootStyle.setProperty('--tone-emerald-bright', t.accent_emerald);
+          }
+          if (t.accent_rose) {
+            rootStyle.setProperty('--crimson', t.accent_rose);
+            rootStyle.setProperty('--tone-crimson-text', t.accent_rose);
+            rootStyle.setProperty('--tone-crimson-bright', t.accent_rose);
+          }
+          if (t.win_accent) {
+            rootStyle.setProperty('--deck-btn-bg', 'var(--win-accent-soft)');
+            rootStyle.setProperty('--deck-btn-border', 'var(--win-accent-border)');
+            rootStyle.setProperty('--deck-btn-hover-bg', 'var(--win-accent-hover-bg)');
+            rootStyle.setProperty('--deck-btn-hover-text', t.text_bright || t.text_main || '#ffffff');
+            rootStyle.setProperty('--deck-btn-active-bg', 'var(--win-accent-hover-bg)');
+          }
         }
       }
 
       function applyState(msg) {
-        if (msg && msg.theme) applyPanelTheme(msg.theme);
+        if (msg && msg.theme) applyPanelTheme(msg.theme, msg.themePayload);
         latestStateMsg = msg || { status: 'standby', telemetry: {}, flags: {} };
         const t = latestStateMsg.telemetry || {};
         const f = latestStateMsg.flags || t.state_flags || {};
@@ -6853,7 +6926,29 @@
         const riskVal = document.getElementById('valUnsoldRisk');
         if (riskBox) riskBox.classList.toggle('has-risk', unsoldTotal > 0);
         if (riskVal) {
-          riskVal.textContent = `${formatCreditsShort(unsoldTotal)} (Exobio: ${formatCreditsShort(unsold.unsold_exobio_cr || 0)} [${Number(unsold.unsold_exobio_count || 0)}] • Carto: ${formatCreditsShort(unsold.unsold_carto_cr || 0)} [${Number(unsold.unsold_carto_bodies || 0)}])`;
+          const exoTot = Number(unsold.unsold_exobio_cr || 0);
+          const exoBase = Number(unsold.unsold_exobio_base_cr || exoTot);
+          const exoFf = Number(unsold.unsold_exobio_ff_bonus_cr || 0);
+          const exoFfCnt = Number(unsold.unsold_exobio_ff_count || 0);
+          const exoRegCnt = Number(unsold.unsold_exobio_regular_count || 0);
+          const exoCnt = Number(unsold.unsold_exobio_count || (exoFfCnt + exoRegCnt));
+          const cartoTot = Number(unsold.unsold_carto_cr || 0);
+          const cartoFss = Number(unsold.unsold_carto_fss_cr || 0);
+          const cartoDss = Number(unsold.unsold_carto_dss_cr || 0) + Number(unsold.unsold_carto_efficiency_cr || 0);
+          const carto1st = Number(unsold.unsold_carto_first_discovered_cr || 0) + Number(unsold.unsold_carto_first_mapped_cr || 0);
+          const cartoNew = Number(unsold.unsold_carto_new_bodies || 0);
+          const cartoEst = Number(unsold.unsold_carto_established_bodies || 0);
+          const cartoCnt = Number(unsold.unsold_carto_bodies || (cartoNew + cartoEst));
+          const bioLine = exoFf > 0
+            ? `Bio: ${formatCreditsShort(exoTot)} (${formatCreditsShort(exoBase)} base + ${formatCreditsShort(exoFf)} FF • ${exoFfCnt} FF, ${exoRegCnt} reg)`
+            : `Bio: ${formatCreditsShort(exoTot)} (${exoRegCnt || exoCnt} reg)`;
+          const explParts = [];
+          if (cartoFss > 0) explParts.push(`FSS ${formatCreditsShort(cartoFss)}`);
+          if (cartoDss > 0) explParts.push(`DSS ${formatCreditsShort(cartoDss)}`);
+          if (carto1st > 0) explParts.push(`1st +${formatCreditsShort(carto1st)}`);
+          const sysScope = (cartoNew > 0 || cartoEst > 0) ? `${cartoNew} new, ${cartoEst} est` : `${cartoCnt}`;
+          const explLine = `Expl: ${formatCreditsShort(cartoTot)} (${explParts.length ? `${explParts.join(' + ')} • ` : ''}${sysScope})`;
+          riskVal.innerHTML = `${esc(formatCreditsShort(unsoldTotal))}<div style="font-size:0.66rem;font-weight:500;opacity:0.86;margin-top:2px;">${esc(bioLine)}<br>${esc(explLine)}</div>`;
         }
 
         const ms = t.ed_massacre_stacks || {};
@@ -7096,7 +7191,7 @@
         if (msg.type === 'soleneth:state') {
           applyState(msg);
         } else if (msg.type === 'soleneth:theme') {
-          applyPanelTheme(msg.theme);
+          applyPanelTheme(msg.theme, msg.themePayload);
         } else if (msg.type === 'soleneth:fullscreen') {
           setInlineFullscreenState(msg.fullscreen);
         } else if (msg.type === 'soleneth:switch_panel_tab') {

@@ -11,7 +11,7 @@
       "version": "1.0.0",
       "description": "Vision HUD health/stamina/spirit monitoring, starter keybinds, Pywel map controls, lore resources, and Current Quest Companion Deck tab for Crimson Desert.",
       "author": "Soleneth",
-      "updated_at": "2026-12-05T16:24:48-05:00",
+      "updated_at": "2026-12-22T11:37:18-05:00",
       "process_names": [
         "CrimsonDesert.exe"
       ],
@@ -50,7 +50,7 @@
       "version": "1.0.0",
       "description": "Live journal and status telemetry, XML keybind scanner, Spansh/Inara/EDSM intel, voice macros, GalNet news, VR presets, and Companion Deck tabs for Elite Dangerous.",
       "author": "Soleneth",
-      "updated_at": "2026-12-13T17:09:37-05:00",
+      "updated_at": "2026-12-22T11:37:18-05:00",
       "process_names": [
         "EliteDangerous64.exe",
         "EDLaunch.exe"
@@ -122,7 +122,7 @@
       "version": "1.0.0",
       "description": "Localhost HTTP flight telemetry (altitude, speed, heading, fuel alerts) and SkyVector/SimBrief companion resources for Microsoft Flight Simulator.",
       "author": "Soleneth",
-      "updated_at": "2026-12-05T16:24:48-05:00",
+      "updated_at": "2026-12-22T11:37:18-05:00",
       "process_names": [
         "FlightSimulator.exe",
         "FlightSimulator2024.exe"

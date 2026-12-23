@@ -771,25 +771,149 @@ class EliteDangerousExtension(GameExtension):
     ) -> str:
         if not self.matches_game(game_id, profile):
             return ""
+        parts: List[str] = []
+        st = state_snapshot if isinstance(state_snapshot, dict) else {}
+        cur_sys = str(st.get("star_system") or "").strip()
+        cur_stn = str(st.get("station") or st.get("settlement") or "").strip()
+        cur_body = str(st.get("body") or "").strip()
+
         tracker = self.mission_tracker
         if tracker is None and self.game_manager is not None:
             try:
                 tracker = self._ensure_mission_tracker(self.game_manager)
             except Exception:
                 tracker = None
-        if tracker is None or not hasattr(tracker, "format_active_missions_for_prompt"):
-            return ""
-        st = state_snapshot if isinstance(state_snapshot, dict) else {}
-        cur_sys = str(st.get("star_system") or "").strip()
-        cur_stn = str(st.get("station") or st.get("settlement") or "").strip()
-        try:
-            return str(tracker.format_active_missions_for_prompt(
-                current_system=cur_sys,
-                current_station=cur_stn,
-                max_items=4,
-            ) or "")
-        except Exception:
-            return ""
+        if tracker is not None and hasattr(tracker, "format_active_missions_for_prompt"):
+            try:
+                m_txt = str(tracker.format_active_missions_for_prompt(
+                    current_system=cur_sys,
+                    current_station=cur_stn,
+                    max_items=4,
+                ) or "").strip()
+                if m_txt:
+                    parts.append(m_txt)
+            except Exception:
+                pass
+
+        plotter = self.plotter or (getattr(self.game_manager, "ed_plotter", None) if self.game_manager is not None else None)
+        if plotter is not None and hasattr(plotter, "get_snapshot"):
+            try:
+                snap = plotter.get_snapshot() or {}
+                active_rt = str(snap.get("active_route_type") or "").strip().lower()
+                route = (snap.get("routes") or {}).get(active_rt) if active_rt else None
+                hops = route.get("hops") if isinstance(route, dict) else None
+                if isinstance(hops, list) and hops:
+                    cur_hop = next(
+                        (h for h in hops if isinstance(h, dict) and str(h.get("status") or "").lower() == "current"),
+                        None,
+                    )
+                    if cur_hop is None:
+                        cur_hop = next(
+                            (h for h in hops if isinstance(h, dict) and str(h.get("status") or "").lower() not in ("completed", "passed")),
+                            None,
+                        )
+                    if cur_hop is not None:
+                        done_cnt = sum(
+                            1 for h in hops if isinstance(h, dict) and str(h.get("status") or "").lower() in ("completed", "passed")
+                        )
+                        total_cnt = len(hops)
+                        if active_rt == "xeno":
+                            def _fmt_cr(v: Any) -> str:
+                                amt = int(v or 0)
+                                return f"{amt / 1_000_000:.1f}M Cr" if amt >= 1_000_000 else f"{amt:,} Cr"
+
+                            tgt_list = [
+                                f"{t.get('species')} ({_fmt_cr(t.get('value'))})"
+                                for t in (cur_hop.get("targets") or [])
+                                if isinstance(t, dict) and t.get("species")
+                            ]
+                            tgt_txt = ", ".join(tgt_list) if tgt_list else "see route"
+                            body_lbl = str(cur_hop.get("body_full") or f"{cur_hop.get('system', '')} {cur_hop.get('body', '')}").strip()
+                            dist_ls = int(cur_hop.get("distance_ls") or 0)
+                            line = (
+                                f"Active Xeno-Survey Stop {done_cnt + 1}/{total_cnt}: "
+                                f"{body_lbl} ({dist_ls:,} Ls) — Targets: {tgt_txt} "
+                                f"[Est: {_fmt_cr(cur_hop.get('est_payout'))}]."
+                            )
+                            cur_sys_low = cur_sys.lower()
+                            target_sys_low = str(cur_hop.get("system") or "").strip().lower()
+                            match_sys_low = cur_sys_low or target_sys_low
+                            if match_sys_low:
+                                sys_hops = [
+                                    h for h in hops
+                                    if isinstance(h, dict)
+                                    and str(h.get("system") or "").strip().lower() == match_sys_low
+                                    and str(h.get("status") or "").lower() not in ("completed", "passed")
+                                ]
+                                cur_body_full_low = str(cur_hop.get("body_full") or "").strip().lower()
+                                other_bodies = [
+                                    str(h.get("body") or h.get("body_full") or "").strip()
+                                    for h in sys_hops
+                                    if str(h.get("body_full") or "").strip().lower() != cur_body_full_low
+                                ]
+                                if other_bodies:
+                                    line += f" Other plotted bodies in {cur_sys or cur_hop.get('system')}: {', '.join(other_bodies[:8])}."
+                                if cur_body:
+                                    cb_low = cur_body.lower()
+                                    if cb_low != cur_body_full_low:
+                                        matched_cb = next(
+                                            (
+                                                h for h in sys_hops
+                                                if str(h.get("body_full") or "").strip().lower() == cb_low
+                                                or str(h.get("body") or "").strip().lower() == cb_low
+                                            ),
+                                            None,
+                                        )
+                                        if matched_cb is not None:
+                                            cb_tgts = ", ".join(
+                                                f"{t.get('species')} ({_fmt_cr(t.get('value'))})"
+                                                for t in (matched_cb.get("targets") or [])
+                                                if isinstance(t, dict) and t.get("species")
+                                            )
+                                            if cb_tgts:
+                                                line += f" Current body ({cur_body}) plotted targets: {cb_tgts}."
+                            parts.append(line)
+                        else:
+                            rem_cnt = max(0, total_cnt - done_cnt)
+                            rem_ly = float(route.get("remaining_ly") or 0.0)
+                            next_sys = str(cur_hop.get("system") or cur_hop.get("station") or "").strip()
+                            ly_txt = f", {rem_ly:,.1f} LY left" if rem_ly > 0 else ""
+                            parts.append(
+                                f"Active {active_rt.capitalize()} Route: Stop {done_cnt + 1}/{total_cnt} -> "
+                                f"{next_sys} ({rem_cnt} remaining{ly_txt})."
+                            )
+            except Exception:
+                pass
+
+        indexer = self.journal_indexer or (getattr(self.game_manager, "ed_journal_indexer", None) if self.game_manager is not None else None)
+        if indexer is not None and hasattr(indexer, "get_unsold_data"):
+            try:
+                u = indexer.get_unsold_data() or {}
+                total_u = int(u.get("unsold_total_cr") or 0)
+                if total_u > 0:
+                    def _fmt_u(v: Any) -> str:
+                        amt = int(v or 0)
+                        if amt >= 1_000_000:
+                            return f"{amt / 1_000_000:.1f}M"
+                        if amt >= 1_000:
+                            return f"{amt / 1_000:.0f}K"
+                        return str(amt)
+
+                    exo_tot = int(u.get("unsold_exobio_cr") or 0)
+                    exo_ff = int(u.get("unsold_exobio_ff_bonus_cr") or 0)
+                    exo_ff_c = int(u.get("unsold_exobio_ff_count") or 0)
+                    exo_reg_c = int(u.get("unsold_exobio_regular_count") or 0)
+                    carto_tot = int(u.get("unsold_carto_cr") or 0)
+                    carto_new = int(u.get("unsold_carto_new_bodies") or 0)
+                    carto_est = int(u.get("unsold_carto_established_bodies") or 0)
+                    carto_1st = int(u.get("unsold_carto_first_discovered_cr") or 0) + int(u.get("unsold_carto_first_mapped_cr") or 0)
+                    exo_tag = f"Bio {_fmt_u(exo_tot)} ({exo_ff_c} FF, {exo_reg_c} reg" + (f", +{_fmt_u(exo_ff)} FF bonus)" if exo_ff > 0 else ")")
+                    expl_tag = f"Expl {_fmt_u(carto_tot)} ({carto_new} new, {carto_est} est" + (f", +{_fmt_u(carto_1st)} 1st bonus)" if carto_1st > 0 else ")")
+                    parts.append(f"Unsold Data at Risk: {_fmt_u(total_u)} Cr — {exo_tag}; {expl_tag}.")
+            except Exception:
+                pass
+
+        return "\n".join(parts)
 
     def sanitize_proactive_callout(
         self,
@@ -2948,8 +3072,8 @@ class EliteDangerousExtension(GameExtension):
         ) -> Dict[str, Any]:
             from .system_intel import build_system_bio_summary, get_ed_system_intel_manager
             target_sys = str(system_name or "").strip()
+            loc = ext._get_live_location_fields(game_manager)
             if not target_sys:
-                loc = ext._get_live_location_fields(game_manager)
                 target_sys = str(loc.get("system_name") or "").strip()
             if not target_sys:
                 return {"success": False, "error": "No target or current star system available."}
@@ -2960,10 +3084,122 @@ class EliteDangerousExtension(GameExtension):
                 return {"success": bool(res.get("traders") is not None), "query_type": "material_traders", "system": target_sys, **(res if isinstance(res, dict) else {"result": res})}
             cached = intel_mgr.get_cached_system_intel(target_sys)
             snap = cached if isinstance(cached, dict) and cached.get("bodies") is not None else intel_mgr.build_system_intel_sync(target_sys)
-            if isinstance(snap, dict) and isinstance(snap.get("bodies"), list) and "bio_summary" not in snap:
-                snap = dict(snap)
-                snap["bio_summary"] = build_system_bio_summary(snap["bodies"])
-            return {"success": True, "query_type": "system_summary", "system": target_sys, **(snap if isinstance(snap, dict) else {"intel": snap})}
+            if not isinstance(snap, dict):
+                return {"success": True, "query_type": "system_summary", "system": target_sys, "intel": snap}
+            raw_bodies = snap.get("bodies") if isinstance(snap.get("bodies"), list) else []
+            bio_summary = snap.get("bio_summary")
+            if bio_summary is None and raw_bodies:
+                sys_pop_val = (snap.get("system_info") or {}).get("population") if isinstance(snap.get("system_info"), dict) else None
+                bio_summary = build_system_bio_summary(raw_bodies, system_population=sys_pop_val)
+
+            # Build compact LLM-ready projection (full snapshot remains cached in intel_mgr for HUD/UI)
+            live_body_low = str(loc.get("body_name") or loc.get("body") or "").strip().lower()
+            high_value_subtypes = ("earth-like", "earthlike", "water world", "ammonia world")
+            compact_bodies: List[Dict[str, Any]] = []
+            omitted_barren = 0
+            include_all_limit = len(raw_bodies) <= 15
+            for b in raw_bodies:
+                if not isinstance(b, dict):
+                    continue
+                b_name = str(b.get("name") or "").strip()
+                b_subtype = str(b.get("subtype") or b.get("type") or "").strip()
+                b_sub_low = b_subtype.lower()
+                is_notable = (
+                    include_all_limit
+                    or int(b.get("bio_signals") or 0) > 0
+                    or bool(b.get("bio_species"))
+                    or int(b.get("geo_signals") or 0) > 0
+                    or bool(b.get("terraformable"))
+                    or bool(b.get("rings"))
+                    or any(k in b_sub_low for k in high_value_subtypes)
+                    or (live_body_low and b_name.lower() == live_body_low)
+                )
+                if not is_notable:
+                    omitted_barren += 1
+                    continue
+                cb: Dict[str, Any] = {
+                    k: b.get(k)
+                    for k in (
+                        "name", "kind", "subtype", "distance_ls", "landable",
+                        "atmosphere", "temp_k", "gravity_g", "volcanism",
+                        "bio_signals", "bio_species", "geo_signals",
+                        "was_footfalled", "terraformable",
+                    )
+                    if b.get(k) not in (None, "", [], {})
+                }
+                raw_est = b.get("bio_value_estimate")
+                if isinstance(raw_est, dict):
+                    cb["bio_value_estimate"] = {
+                        k: raw_est.get(k)
+                        for k in (
+                            "worth_scanning", "tier", "first_footfall_eligible",
+                            "predicted_high_value", "max_single_base_cr",
+                            "max_single_ff_cr", "summary",
+                        )
+                        if k in raw_est
+                    }
+                compact_bodies.append(cb)
+
+            raw_stations = snap.get("stations") if isinstance(snap.get("stations"), list) else []
+            compact_stations: List[Dict[str, Any]] = []
+            fleet_carrier_count = 0
+            for st_rec in raw_stations:
+                if not isinstance(st_rec, dict):
+                    continue
+                st_type = str(st_rec.get("type") or "").strip()
+                if "carrier" in st_type.lower():
+                    fleet_carrier_count += 1
+                    continue
+                if len(compact_stations) < 15:
+                    compact_stations.append({
+                        k: st_rec.get(k)
+                        for k in ("name", "type", "distance_ls", "max_pad", "economy", "body_name")
+                        if st_rec.get(k) not in (None, "")
+                    })
+
+            out: Dict[str, Any] = {
+                "success": True,
+                "query_type": "system_summary",
+                "system": target_sys,
+                "star_system": snap.get("star_system") or target_sys,
+                "system_info": snap.get("system_info"),
+                "body_count": snap.get("body_count", len(raw_bodies)),
+                "known_bodies": snap.get("known_bodies", len(raw_bodies)),
+                "station_count": snap.get("station_count", len(raw_stations)),
+                "settlement_count": snap.get("settlement_count", 0),
+                "bio_summary": bio_summary,
+                "bodies": compact_bodies,
+                "omitted_barren_bodies_count": omitted_barren,
+                "stations": compact_stations,
+                "fleet_carrier_count": fleet_carrier_count,
+                "source": snap.get("source"),
+            }
+
+            plotter = ext.plotter or (getattr(game_manager, "ed_plotter", None) if game_manager is not None else None)
+            if plotter is not None and hasattr(plotter, "get_snapshot"):
+                try:
+                    p_snap = plotter.get_snapshot() or {}
+                    xeno_route = (p_snap.get("routes") or {}).get("xeno")
+                    xeno_hops = xeno_route.get("hops") if isinstance(xeno_route, dict) else None
+                    if isinstance(xeno_hops, list):
+                        t_sys_low = target_sys.lower()
+                        in_sys = [
+                            {
+                                "body": h.get("body"),
+                                "body_full": h.get("body_full"),
+                                "distance_ls": h.get("distance_ls"),
+                                "est_payout": h.get("est_payout"),
+                                "targets": h.get("targets"),
+                                "status": h.get("status"),
+                            }
+                            for h in xeno_hops
+                            if isinstance(h, dict) and str(h.get("system") or "").strip().lower() == t_sys_low
+                        ]
+                        if in_sys:
+                            out["xeno_route_targets_in_system"] = in_sys
+                except Exception:
+                    pass
+            return out
 
         @dispatcher.register(
             name="manage_active_route",
@@ -3014,10 +3250,57 @@ class EliteDangerousExtension(GameExtension):
             snap = plotter.get_snapshot()
             active_rt = rt or snap.get("active_route_type")
             active_route = (snap.get("routes") or {}).get(active_rt) if active_rt else None
+            compact_route = None
+            if isinstance(active_route, dict):
+                all_hops = [h for h in (active_route.get("hops") or []) if isinstance(h, dict)]
+                completed_hops = sum(1 for h in all_hops if str(h.get("status") or "").lower() in ("completed", "passed"))
+                remaining_hops = max(0, len(all_hops) - completed_hops)
+                cur_hop = next((h for h in all_hops if str(h.get("status") or "").lower() == "current"), None)
+                if cur_hop is None:
+                    cur_hop = next((h for h in all_hops if str(h.get("status") or "").lower() not in ("completed", "passed")), None)
+                loc = ext._get_live_location_fields(game_manager)
+                live_sys_low = str(loc.get("system_name") or "").strip().lower()
+                cur_sys_low = str((cur_hop or {}).get("system") or "").strip().lower()
+                match_systems = {s for s in (live_sys_low, cur_sys_low) if s}
+                current_system_hops = [
+                    h for h in all_hops
+                    if str(h.get("system") or "").strip().lower() in match_systems
+                ][:12] if match_systems else []
+                upcoming_hops: List[Dict[str, Any]] = []
+                seen_cur = False
+                for h in all_hops:
+                    if cur_hop is not None and h is cur_hop:
+                        seen_cur = True
+                        continue
+                    if (seen_cur or cur_hop is None) and str(h.get("status") or "").lower() not in ("completed", "passed"):
+                        upcoming_hops.append({
+                            k: h.get(k)
+                            for k in ("index", "system", "body", "body_full", "distance_ls", "distance_ly", "est_payout", "targets", "status", "station")
+                            if h.get(k) not in (None, "", [])
+                        })
+                        if len(upcoming_hops) >= 6:
+                            break
+                compact_route = {
+                    "route_type": active_route.get("route_type") or active_rt,
+                    "start_system": active_route.get("start_system"),
+                    "destination_system": active_route.get("destination_system"),
+                    "total_hops": active_route.get("total_hops", len(all_hops)),
+                    "completed_hops": completed_hops,
+                    "remaining_hops": remaining_hops,
+                    "total_distance_ly": active_route.get("total_distance_ly"),
+                    "remaining_ly": active_route.get("remaining_ly"),
+                    "est_survey_value": active_route.get("est_survey_value"),
+                    "high_payout_only": active_route.get("high_payout_only"),
+                    "min_payout_cr": active_route.get("min_payout_cr"),
+                    "current_hop_index": active_route.get("current_hop_index"),
+                    "current_hop": cur_hop,
+                    "current_system_hops": current_system_hops,
+                    "upcoming_hops": upcoming_hops,
+                }
             return {
                 "success": True,
                 "active_route_type": active_rt,
-                "route": active_route,
+                "route": compact_route,
                 "last_copied_hop": snap.get("last_copied_hop"),
             }
 
@@ -3327,6 +3610,14 @@ class EliteDangerousExtension(GameExtension):
                     ge.on_notify("ed_plotter_update", {"success": True, **plotter.get_snapshot()})
                 except Exception:
                     pass
+            next_body = res.get("next_body")
+            next_body_full = res.get("next_body_full")
+            next_targets = res.get("next_targets") or []
+            next_est_payout = int(res.get("next_est_payout") or 0)
+            target_desc = ""
+            if next_body_full:
+                sp_names = ", ".join(str(t.get("species")) for t in next_targets if isinstance(t, dict) and t.get("species"))
+                target_desc = f" First body: {next_body_full}" + (f" ({sp_names})." if sp_names else ".")
             return {
                 "status": "success",
                 "route_type": "xeno",
@@ -3336,10 +3627,14 @@ class EliteDangerousExtension(GameExtension):
                 "est_survey_value": res.get("est_survey_value"),
                 "high_payout_only": res.get("high_payout_only"),
                 "next_hop": res.get("next_hop"),
+                "next_body": next_body,
+                "next_body_full": next_body_full,
+                "next_targets": next_targets,
+                "next_est_payout": next_est_payout,
                 "clipboard_copied": res.get("clipboard_copied"),
                 "message": (
                     f"Plotted Xeno-Survey ({res.get('total_hops')} bio stops, est. value {int(res.get('est_survey_value') or 0):,} Cr). "
-                    f"Next hop '{res.get('next_hop')}' copied to clipboard."
+                    f"Next hop '{res.get('next_hop')}' copied to clipboard.{target_desc}"
                 ),
             }
 
