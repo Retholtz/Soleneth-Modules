@@ -203,10 +203,22 @@ def sign_module(
     resolved_module_id = _resolve_module_id(resolved_dir, module_id)
 
     files_hashes: dict[str, str] = {}
+    normalized_files: list[str] = []
     for py_file in py_files:
         rel_path = py_file.relative_to(resolved_dir).as_posix()
-        digest = hashlib.sha256(py_file.read_bytes()).hexdigest()
+        raw_bytes = py_file.read_bytes()
+        if b"\r\n" in raw_bytes:
+            raw_bytes = raw_bytes.replace(b"\r\n", b"\n")
+            py_file.write_bytes(raw_bytes)
+            normalized_files.append(rel_path)
+        digest = hashlib.sha256(raw_bytes).hexdigest()
         files_hashes[rel_path] = digest
+
+    if normalized_files:
+        print(
+            f"Normalized CRLF -> LF in {len(normalized_files)} file(s) to match "
+            f".gitattributes: {', '.join(normalized_files)}"
+        )
 
     payload: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,

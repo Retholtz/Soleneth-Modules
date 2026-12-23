@@ -10,7 +10,7 @@
     "eddn_sync.py": "bcf1d5f14d09cb103ff899e8a5e0cbf0e209a45e378fef2c5ce1fd2f3bc822da",
     "engineering_shopping.py": "d28274314d90e6e345ff068eec7ca5956d8df25429effea41ddc36c3350f919d",
     "extension.py": "54a222115d563824349cbd099f2f74b7bfc2ae3d0d51cef9b3bca3bc1e349036",
-    "journal_indexer.py": "3ccd206fa1d2a7db9c8ef68cf704fb799db2a13f9f8079214d85e7db1d5b85c3",
+    "journal_indexer.py": "667339ae574c18f48b3de1375acb76f50657b7f161db84c767bfe3de7052aa61",
     "massacre_tracker.py": "d0b68136a9ce7536e61b52a477bb3a4c2b1e78a26d9e30407e2ca5eb480328d9",
     "material_optimizer.py": "c9f86df7b6181713af9ed4790de99c96479da0c2dd5904859624f5081f6f52f7",
     "mission_tracker.py": "2ef79cfb6c67e99059e22a08129641c9dbf71362c1784ee3bbbf0ec91478c0a3",
@@ -19,5 +19,5 @@
     "system_intel.py": "ef6ee8247be040e9a2bceba3a2ad79cbc29171673a487ea0586652a01e863247",
     "underworld.py": "dd78baeab802872c8992954b38d1bf62649894e94cee48c0f44e5e4fdf83a8ff"
   },
-  "signature": "IUin1ur8xB6Ipvdkp75vgnbAWsCAWOXEzUc3m4b/M9wcT+gSbE170o9yY1uwy1kfZEMcu+NNd+D+NjcabAgMCQ=="
+  "signature": "TAxqfgQtmSNk2WTLYRZv+gyRlMC5G97uqKCT374H8NHaWlk0WP7xM9AR9aiM7nvD08ItR1xNZfYNX0D/4F2IDQ=="
 }

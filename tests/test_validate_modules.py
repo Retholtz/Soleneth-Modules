@@ -525,6 +525,31 @@ class ValidateModulesTests(unittest.TestCase):
         rc_val2, _, err_val2 = self._run_validator(["--strict"])
         self.assertEqual(rc_val2, 0, msg=err_val2)
 
+    def test_sign_extension_normalizes_crlf_to_lf(self) -> None:
+        official_dir = self._write_module(self.modules_dir, author_id="soleneth")
+        ext_path = official_dir / "extension.py"
+        crlf_content = b"OK = True\r\nVALUE = 1\r\n"
+        lf_content = b"OK = True\nVALUE = 1\n"
+        ext_path.write_bytes(crlf_content)
+        key_path = self.tmp_path / "test_key.pem"
+        pem_bytes = self.private_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption(),
+        )
+        key_path.write_bytes(pem_bytes)
+
+        rc_sign = sign_extension.sign_module(official_dir, key_path)
+        self.assertEqual(rc_sign, 0)
+        self.assertEqual(ext_path.read_bytes(), lf_content)
+        sig_doc = json.loads((official_dir / "extension.sig.json").read_text(encoding="utf-8"))
+        self.assertEqual(
+            sig_doc["files"]["extension.py"],
+            hashlib.sha256(lf_content).hexdigest(),
+        )
+        rc_val, _, err_val = self._run_validator(["--strict"])
+        self.assertEqual(rc_val, 0, msg=err_val)
+
     def test_duplicate_trigger_id_and_duplicate_sequence_id_fail(self) -> None:
         manifest = make_base_manifest()
         manifest["default_triggers"].append(dict(manifest["default_triggers"][0]))

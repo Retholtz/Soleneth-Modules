@@ -37,19 +37,13 @@ Soleneth-Modules/
 │       ├── validate-pr.yml            # Automated PR validator + official author gate
 │       └── build-index.yml            # Rebuilds index.json on merge
 ├── modules/
-│   ├── crimson_desert/
-│   │   └── soleneth/
-│   │       └── module.json
-│   ├── elite_dangerous/
-│   │   └── soleneth/
-│   │       ├── module.json            # Required: Tier 1 declarative config (<= 2 MB)
-│   │       ├── panel.html             # Optional: Desktop Bridge / Dashboard UI (<= 1 MB)
-│   │       ├── companion.html         # Optional: Phone / Tablet Companion Deck UI (<= 1 MB)
-│   │       ├── hud.html               # Optional: Floating HUD Overlay UI (<= 1 MB)
-│   │       └── extension.sig.json     # First-party Ed25519 signature for signed .py files
-│   └── msfs/
+│   └── elite_dangerous/
 │       └── soleneth/
-│           └── module.json
+│           ├── module.json            # Required: Tier 1 declarative config (<= 2 MB)
+│           ├── panel.html             # Optional: Desktop Bridge / Dashboard UI (<= 1 MB)
+│           ├── companion.html         # Optional: Phone / Tablet Companion Deck UI (<= 1 MB)
+│           ├── hud.html               # Optional: Floating HUD Overlay UI (<= 1 MB)
+│           └── extension.sig.json     # First-party Ed25519 signature for signed .py files
 ├── scripts/
 │   ├── validate_modules.py            # Automated PR validator (nested layout + anti-spoofing + Ed25519)
 │   ├── sign_extension.py              # Maintainer CLI to sign first-party .py extensions
