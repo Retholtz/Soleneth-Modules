@@ -168,7 +168,7 @@ html, body {
 
 ---
 
-## Sound Packs & Ship Pets
+## Sound Packs (For example: Ship Pets for Elite Dangerous)
 
 Modules can declare optional downloadable `.zip` audio packs (for **Ship Pets/companions, SFX, UI cues, ambient soundscapes, radio chatter, or music**). Official packs are hosted under `modules/<game_id>/soleneth/soundpacks/*.zip` (or official GitHub Releases); community packs are self-hosted in the contributor's own GitHub repository.
 
