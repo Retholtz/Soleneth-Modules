@@ -964,6 +964,30 @@
       "default": true
     }
   ],
+  "ship_pets": {
+    "enabled": true,
+    "default_pet": "cat",
+    "pets": [
+      {
+        "id": "cat",
+        "label": "Cat",
+        "icon": "🐱",
+        "sound_pack_id": "pets/cat",
+        "sound_subdir": "pets/cat"
+      }
+    ]
+  },
+  "sound_packs": {
+    "pets/cat": {
+      "id": "pets/cat",
+      "label": "Elite Dangerous Ship Cat",
+      "version": "1.0.0",
+      "subdir": "pets/cat",
+      "download_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/soundpacks/Elite_Dangerous_Cat_V1.zip",
+      "sha256": "b254e559ba613c5dbf792893285fae9d29de10dd3f4802df56e537f2ff49f22d",
+      "license": "Original / Official Soleneth Asset"
+    }
+  },
   "trigger_events": [
     {
       "category": "Navigation & Travel",

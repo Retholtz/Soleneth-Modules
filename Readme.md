@@ -39,17 +39,35 @@ Soleneth-Modules/
 ├── modules/
 │   └── elite_dangerous/
 │       └── soleneth/
-│           ├── module.json            # Required: Tier 1 declarative config (<= 2 MB)
+│           ├── module.json            # Required: Tier 1 declarative config (<= 2 MB) + optional sound_packs URLs
 │           ├── panel.html             # Optional: Desktop Bridge / Dashboard UI (<= 1 MB)
 │           ├── companion.html         # Optional: Phone / Tablet Companion Deck UI (<= 1 MB)
 │           ├── hud.html               # Optional: Floating HUD Overlay UI (<= 1 MB)
-│           └── extension.sig.json     # First-party Ed25519 signature for signed .py files
+│           ├── extension.sig.json     # First-party Ed25519 signature for signed .py files
+│           ├── *.py                   # First-party signed Python extension modules (official only)
+│           └── soundpacks/
+│               └── Elite_Dangerous_Cat_V1.zip   # Official first-party sound packs (official only)
 ├── scripts/
-│   ├── validate_modules.py            # Automated PR validator (nested layout + anti-spoofing + Ed25519)
+│   ├── validate_modules.py            # Automated PR validator (nested layout + anti-spoofing + Ed25519 + sound_packs)
 │   ├── sign_extension.py              # Maintainer CLI to sign first-party .py extensions
 │   └── build_index.py                 # Rebuilds index.json on merge
 └── README.md
 ```
+
+---
+
+## Hosting & Trust Policy (Tier 1 vs. Tier 2)
+
+To keep this repository fast, safe, and free of DMCA/supply-chain risk, only declarative JSON and sandboxed HTML may be uploaded in community PRs:
+
+| Asset Type | Official (`modules/<game_id>/soleneth/`) | Community (`modules/<game_id>/<author>/`) |
+| :--- | :--- | :--- |
+| **`module.json`** | Hosted here (<= 2 MB) | Hosted here (<= 2 MB) |
+| **`panel.html` / `companion.html` / `hud.html`** | Hosted here (<= 1 MB each) | Hosted here (<= 1 MB each, sandboxed) |
+| **Python Extensions (`.py`)** | Hosted here (Ed25519 signed) | Self-hosted in your own GitHub repo (opt-in Tier 2) |
+| **Sound Packs (`.zip` / audio)** | Hosted here under `soleneth/soundpacks/` (or official Releases) | Self-hosted in your own GitHub repo (explicit user click + pinned SHA-256) |
+
+> **Licensing Rule:** Do not submit or link copyrighted game rips, movie/TV audio, commercial stock packs (e.g., Envato), or music you do not have explicit redistribution rights for. Only distribute **Original** or **CC0 / Public Domain** audio. Users who want private personal clips can drop them directly into their local `data/game_modules/<game_id>/sounds/<subdir>/` folder without uploading them to GitHub.
 
 ---
 
@@ -59,8 +77,8 @@ Soleneth-Modules/
 * **GitHub-Username Folder Ownership:** Community pack folders (`modules/<game_id>/<author_id>/`) must match the PR author's **GitHub username** in lowercase `snake_case` (replacing hyphens `-` with `_`, e.g. GitHub user `Joe-Pilot` uses `modules/star_citizen/joe_pilot/`). Because GitHub usernames are globally unique, two creators with the same display name never collide, and CI automatically blocks any other user from overwriting, renaming, or deleting your folder—only you and `@Retholtz` can modify it.
 * **Reserved Author Names:** Community packs cannot use reserved author folder names (`soleneth`, `official`, `soleneth_official`, `soleneth_team`, `soleneth_dev`, `soleneth_admin`, `retholtz`, `admin`, `staff`, `moderator`, `system`), cannot set `"author"` to spoof `Soleneth` / `Retholtz` / `Official`, and cannot set `"official": true`.
 * **First-Party Signed Extensions:** Official packs under `modules/<game_id>/soleneth/` (such as **Elite Dangerous**) may include `.py` extension files signed with `extension.sig.json` (Ed25519) for features declarative JSON cannot handle (journal indexing, route plotters, EDDN sync).
-* **Community Pull Requests (Tier 1 Only):** Community packs are strictly Tier 1 (`module.json`, `panel.html`, `companion.html`, `hud.html`). Unsigned or community-submitted `.py` files are automatically rejected by CI.
-* **Self-Hosted Tier 2 Plugins:** Community developers are still welcome to build and host Tier 2 `extension.py` plugins on their own repositories; users can drop them into `data/game_extensions/<game_id>/` locally and approve them via Soleneth's SHA-256 trust gate.
+* **Community Pull Requests (Tier 1 Only):** Community packs are strictly Tier 1 (`module.json`, `panel.html`, `companion.html`, `hud.html`). Unsigned or community-submitted `.py` files, `.zip` archives, audio files, and `soundpacks/` folders are automatically rejected by CI.
+* **Self-Hosted Tier 2 Plugins & Sound Packs:** Community developers are welcome to host Tier 2 `extension.py` plugins and downloadable `.zip` sound packs in their own GitHub repositories (see **Hosting & Trust Policy** and **Sound Packs & Ship Pets** below).
 
 ---
 
@@ -81,8 +99,9 @@ GitHub Actions automatically builds `index.json` sorted by `game_id` (with offic
 * `id` (backwards-compatible key: `<game_id>` for official, `<game_id>__<author_id>` for community)
 * `package_id` (`<game_id>/<author_id>`), `game_id`, `author_id`, `official`
 * `updated_at` (ISO-8601 timestamp from Git history)
-* `features` (derived badges such as `"Official"`, `"Desktop Panel"`, `"Phone Companion"`, `"HUD Overlay"`, `"Signed Extension"`, `"Vision HUD"`, `"HTTP Telemetry"`, `"Live Telemetry"`, `"Keybind Scanner"`, `"Voice Triggers"`, `"VR Presets"`, `"Character Roster"`, `"Companion Deck"`)
-* `stats` (counts for triggers, keybinds, sequences, VR presets, Companion Deck tabs, HUD tabs, characters, POIs, and `telemetry_provider`)
+* `features` (derived badges such as `"Official"`, `"Desktop Panel"`, `"Phone Companion"`, `"HUD Overlay"`, `"Signed Extension"`, `"Vision HUD"`, `"HTTP Telemetry"`, `"Live Telemetry"`, `"Keybind Scanner"`, `"Voice Triggers"`, `"VR Presets"`, `"Character Roster"`, `"Companion Deck"`, `"Sound Packs"`, `"Ship Pets"`)
+* `stats` (counts for triggers, keybinds, sequences, VR presets, Companion Deck tabs, HUD tabs, characters, POIs, sound packs, and `telemetry_provider`)
+* `has_sound_packs`, `has_ship_pets`, and mirrored `sound_packs` entries (when declared in `module.json`)
 * Direct URLs for `module.json`, `panel.html`, `companion.html`, `hud.html`, and signed extensions.
 
 ### Optional Custom Panels (`panel.html`, `companion.html`, & `hud.html`)
@@ -146,6 +165,88 @@ html, body {
 5. **Check automated validation:** GitHub automatically runs `validate_modules.py`. If a check fails with a red **✕**, click **Details** to see what needs fixing—you can edit files directly in the browser under **Files changed → Edit file**. Once it shows a green checkmark, a maintainer will review and merge it, and your pack will appear in Soleneth's **Community Game Modules** browser within a couple of minutes.
 
 > **Updating your existing pack later?** Open your fork on GitHub, click **Sync fork → Update branch**, update the files inside your own `modules/<game_id>/<your_username>/` folder with a bumped `"version"` number, and open a new Pull Request.
+
+---
+
+## Sound Packs & Ship Pets
+
+Modules can declare optional downloadable `.zip` audio packs (for **Ship Pets/companions, SFX, UI cues, ambient soundscapes, radio chatter, or music**). Official packs are hosted under `modules/<game_id>/soleneth/soundpacks/*.zip` (or official GitHub Releases); community packs are self-hosted in the contributor's own GitHub repository.
+
+### Supported Audio Formats
+* `.opus` (recommended — smallest file size at high quality)
+* `.ogg` (Vorbis)
+* `.mp3`
+* `.wav`
+* `.flac`
+
+Soleneth automatically decodes and resamples all supported formats to 24 kHz mono PCM using bundled `soundfile` (`libsndfile`) / `miniaudio`.
+
+### Local Extraction Path
+
+When a sound pack is installed, Soleneth downloads the `.zip`, verifies its SHA-256 digest, and extracts supported audio files safely into:
+
+```text
+data/game_modules/<module_id>/sounds/<subdir>/
+```
+
+A `.sound_pack.json` stamp file is stored alongside the clips to track the installed `version` and `sha256` for future updates. Because `extension.sig.json` only hashes `.py` files and ignores `sounds/` and `soundpacks/`, sound assets never invalidate Python extension signatures.
+
+### Self-Hosting Community Sound Packs
+
+Community authors may host sound-pack `.zip` files anywhere in their own GitHub repository (for example `<YourUser>/Soleneth-Soundpacks/<game_id>/...` or via GitHub Releases on their own repo) and point to them in `module.json`.
+
+**Important:** `download_url` must be a direct HTTPS `.zip` URL, not a GitHub folder webpage:
+* **Recommended (Release asset):** `https://github.com/<User>/<Repo>/releases/download/<tag>/My_Sound_Pack.zip`
+* **Also supported (raw file):** `https://raw.githubusercontent.com/<User>/<Repo>/main/<game_id>/soundpacks/My_Sound_Pack.zip`
+
+For security, external (non-`Retholtz/Soleneth-Modules`) sound packs:
+* **Strictly require a pinned 64-character `sha256` digest** (prevents silent file swaps after PR approval).
+* **Never auto-download silently** — Soleneth shows the hosting GitHub owner (`External pack by <User> on GitHub`) and requires an explicit click on **Download External Pack**.
+
+### Manifest Schema (`ship_pets` & `sound_packs`)
+
+Declare optional packs in `modules/<game_id>/<author_id>/module.json`. `scripts/build_index.py` automatically mirrors `sound_packs` into `index.json` on merge and keeps the schema open-ended for custom metadata (`category`, `description`, `license`, `notes`, `tags`, `size_bytes`, etc.).
+
+```json
+{
+  "ship_pets": {
+    "enabled": true,
+    "default_pet": "cat",
+    "pets": [
+      {
+        "id": "cat",
+        "label": "Cat",
+        "icon": "🐱",
+        "sound_pack_id": "pets/cat",
+        "sound_subdir": "pets/cat"
+      }
+    ]
+  },
+  "sound_packs": {
+    "pets/cat": {
+      "id": "pets/cat",
+      "label": "My Ship Cat Pack",
+      "version": "1.0.0",
+      "subdir": "pets/cat",
+      "download_url": "https://raw.githubusercontent.com/<User>/<Repo>/main/<game_id>/soundpacks/My_Cat_V1.zip",
+      "sha256": "<64-char-lowercase-hex-sha256>",
+      "license": "CC0",
+      "notes": "Optional short note shown in tooltip"
+    }
+  }
+}
+```
+
+### Security & Size Limits
+* `download_url` must be HTTPS on `github.com` or `raw.githubusercontent.com` ending in `.zip` (redirects allowed only to GitHub Release asset hosts).
+* `subdir` must be a safe relative POSIX path matching `^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*$` (no `..`, backslashes, or drive letters).
+* Max `.zip` download size: **50 MB** | Max unpacked total: **80 MB** | Max audio files per pack: **500**.
+* Max per-clip limits: **10 MB** file size and **15 seconds** duration per individual sound file.
+* Encrypted entries, symlinks, hidden dotfiles, path traversal (`../`), and non-audio files are rejected or skipped during extraction.
+
+### Ship Pet Filename Convention
+
+Name clips `<Pet>_<Behavior>_<NN>.opus` (for example, `Cat_Breaking_Glass_01.opus`, `Cat_Zoomie_02.opus`, `Cat_Meow_03.opus`). Soleneth strips the trailing numeric index to classify each file automatically by behavior, crew reaction chance, and preferred crew role.
 
 ---
 

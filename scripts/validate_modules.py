@@ -50,6 +50,7 @@ PANEL_FILENAME = "panel.html"
 COMPANION_FILENAME = "companion.html"
 HUD_FILENAME = "hud.html"
 EXTENSION_SIG_FILENAME = "extension.sig.json"
+SOUNDPACKS_DIRNAME = "soundpacks"
 ALLOWED_FILES = {MODULE_FILENAME, PANEL_FILENAME, COMPANION_FILENAME, HUD_FILENAME}
 ALLOWED_EXTENSION_ROOT_FILES = ALLOWED_FILES | {EXTENSION_SIG_FILENAME}
 FORBIDDEN_BINARY_EXTENSIONS = {".pyc", ".pyd", ".dll", ".exe"}
@@ -62,6 +63,12 @@ EXTENSION_POLICY_NOTE = (
 MAX_MODULE_BYTES = 2 * 1024 * 1024  # 2 MB (matches ModuleManager)
 MAX_PANEL_BYTES = 1 * 1024 * 1024   # 1 MB (matches Desktop & Companion loaders)
 MAX_PANEL_LABEL_LEN = 24
+MAX_SOUND_PACK_ZIP_BYTES = 50 * 1024 * 1024  # 50 MB (matches ModuleManager)
+
+SOUND_PACK_SUBDIR_RE = re.compile(r"^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*$")
+SHA256_HEX_RE = re.compile(r"^[0-9a-fA-F]{64}$")
+SOUND_PACK_ALLOWED_HOSTS = frozenset({"github.com", "raw.githubusercontent.com"})
+AUDIO_ARCHIVE_EXTENSIONS = frozenset({".opus", ".ogg", ".mp3", ".wav", ".flac", ".zip"})
 
 SNAKE_CASE_RE = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*$")
 PREFIXED_TRIGGER_ID_RE = re.compile(r"^[a-z0-9]+_[a-z0-9_]+$")
@@ -110,6 +117,7 @@ UNIQUE_ID_COLLECTIONS: list[tuple[tuple[str, ...], str]] = [
     (("default_character_roster",), "id"),
     (("default_pois",), "id"),
     (("profile_toggles",), "key"),
+    (("ship_pets", "pets"), "id"),
     (("trigger_events",), "event"),
     (("companion_tabs",), "id"),
     (("companion_quick_controls",), "id"),
@@ -123,6 +131,7 @@ CASE_INSENSITIVE_DICT_SECTIONS: tuple[tuple[str, ...], ...] = (
     ("intel_endpoints",),
     ("binds_scanner", "actions"),
     ("telemetry", "alert_rules"),
+    ("sound_packs",),
 )
 
 FORBIDDEN_KEYS = {
@@ -723,6 +732,409 @@ def check_triggers_and_actions(
     return errors, warnings
 
 
+def _is_official_repo_url(url: str) -> bool:
+    """Return True if URL points to a file or release asset under Retholtz/Soleneth-Modules."""
+    if not isinstance(url, str) or not url.strip():
+        return False
+    parsed = urlparse(url)
+    if parsed.scheme.lower() != "https":
+        return False
+    host = (parsed.hostname or "").lower()
+    parts = [p for p in parsed.path.split("/") if p]
+    if len(parts) < 4:
+        return False
+    if parts[0].lower() != "retholtz" or parts[1].lower() != "soleneth-modules":
+        return False
+    if host == "raw.githubusercontent.com":
+        return len(parts) >= 4
+    if host == "github.com":
+        return len(parts) >= 5
+    return False
+
+
+def _resolve_local_official_soundpack(
+    url: str, module_dir: Path, game_id: str
+) -> Path | None:
+    """Resolve an official raw.githubusercontent.com soundpack URL to its local file path."""
+    if not isinstance(url, str) or not url.strip():
+        return None
+    parsed = urlparse(url)
+    if parsed.scheme.lower() != "https":
+        return None
+    if (parsed.hostname or "").lower() != "raw.githubusercontent.com":
+        return None
+    parts = [p for p in parsed.path.split("/") if p]
+    # /Retholtz/Soleneth-Modules/<ref>/modules/<game_id>/soleneth/soundpacks/<filename>.zip
+    if len(parts) != 8:
+        return None
+    if (
+        parts[0].lower() != "retholtz"
+        or parts[1].lower() != "soleneth-modules"
+        or parts[3] != "modules"
+        or parts[4] != game_id
+        or parts[5] != OFFICIAL_AUTHOR_ID
+        or parts[6] != SOUNDPACKS_DIRNAME
+    ):
+        return None
+    filename = parts[7]
+    if (
+        not filename.lower().endswith(".zip")
+        or filename in (".", "..")
+        or "/" in filename
+        or "\\" in filename
+    ):
+        return None
+    return module_dir / SOUNDPACKS_DIRNAME / filename
+
+
+def _validate_official_soundpacks_dir(soundpacks_dir: Path) -> list[str]:
+    """Validate that official soundpacks/ contains only .zip files <= MAX_SOUND_PACK_ZIP_BYTES."""
+    errors: list[str] = []
+    for child in sorted(soundpacks_dir.iterdir()):
+        if child.name.startswith("."):
+            continue
+        rel_child = _display_path(child)
+        if child.is_dir():
+            errors.append(
+                f"{rel_child}: nested subdirectories are not allowed inside {SOUNDPACKS_DIRNAME}/; "
+                "store only .zip archives directly inside soundpacks/"
+            )
+        elif child.suffix.lower() != ".zip":
+            errors.append(
+                f"{rel_child}: only .zip archives are allowed inside official {SOUNDPACKS_DIRNAME}/ "
+                f"(got '{child.name}')"
+            )
+        else:
+            size = child.stat().st_size
+            if size == 0:
+                errors.append(f"{rel_child}: soundpack zip file is empty")
+            elif size > MAX_SOUND_PACK_ZIP_BYTES:
+                errors.append(
+                    f"{rel_child}: soundpack zip exceeds 50 MB limit ({size:,} bytes)"
+                )
+    return errors
+
+
+def validate_sound_packs(
+    sound_packs_raw: Any,
+    context_label: str,
+    *,
+    module_dir: Path | None = None,
+    game_id: str | None = None,
+    check_local_files: bool = False,
+) -> tuple[set[str], dict[str, str], list[str], list[str]]:
+    """Validate game-agnostic downloadable sound_packs definitions."""
+    valid_pack_ids: set[str] = set()
+    pack_subdirs: dict[str, str] = {}
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    if sound_packs_raw is None:
+        return valid_pack_ids, pack_subdirs, errors, warnings
+
+    if not isinstance(sound_packs_raw, dict):
+        errors.append(f"{context_label}: 'sound_packs' must be a JSON object")
+        return valid_pack_ids, pack_subdirs, errors, warnings
+
+    seen_subdirs: dict[str, str] = {}
+    for pack_key, pack_def in sound_packs_raw.items():
+        if not isinstance(pack_key, str) or not pack_key.strip():
+            errors.append(f"{context_label}: 'sound_packs' keys must be non-empty strings")
+            continue
+        norm_key = pack_key.strip()
+        ctx = f"sound_packs['{norm_key}']"
+        if not isinstance(pack_def, dict):
+            errors.append(f"{context_label}: {ctx} must be a JSON object")
+            continue
+
+        raw_id = pack_def.get("id")
+        if not isinstance(raw_id, str) or not raw_id.strip():
+            errors.append(f"{context_label}: {ctx}.id must be a non-empty string")
+        elif raw_id.strip() != norm_key:
+            errors.append(
+                f"{context_label}: {ctx}.id '{raw_id.strip()}' must match key '{norm_key}'"
+            )
+        else:
+            valid_pack_ids.add(norm_key)
+
+        raw_version = pack_def.get("version")
+        if not isinstance(raw_version, str) or not raw_version.strip():
+            errors.append(f"{context_label}: {ctx}.version must be a non-empty string")
+
+        raw_subdir = pack_def.get("subdir")
+        if not isinstance(raw_subdir, str) or not SOUND_PACK_SUBDIR_RE.match(raw_subdir):
+            errors.append(
+                f"{context_label}: {ctx}.subdir must be a safe relative POSIX path "
+                f"matching {SOUND_PACK_SUBDIR_RE.pattern!r} (no '..', backslashes, or drive letters)"
+            )
+        else:
+            subdir_lower = raw_subdir.lower()
+            if subdir_lower in seen_subdirs:
+                errors.append(
+                    f"{context_label}: {ctx}.subdir '{raw_subdir}' conflicts with "
+                    f"sound_packs['{seen_subdirs[subdir_lower]}'].subdir"
+                )
+            else:
+                seen_subdirs[subdir_lower] = norm_key
+                pack_subdirs[norm_key] = raw_subdir
+
+        raw_url = pack_def.get("download_url")
+        url_valid = False
+        is_official_url = False
+        if not isinstance(raw_url, str) or not raw_url.strip() or any(ch.isspace() for ch in raw_url):
+            errors.append(
+                f"{context_label}: {ctx}.download_url must be a non-empty HTTPS URL without whitespace"
+            )
+        else:
+            parsed = urlparse(raw_url)
+            host = (parsed.hostname or "").lower()
+            path_lower = parsed.path.lower()
+            path_parts = [p for p in parsed.path.split("/") if p]
+            if parsed.scheme.lower() != "https":
+                errors.append(
+                    f"{context_label}: {ctx}.download_url must use https:// (got {raw_url!r})"
+                )
+            elif host not in SOUND_PACK_ALLOWED_HOSTS:
+                allowed_list = ", ".join(sorted(SOUND_PACK_ALLOWED_HOSTS))
+                errors.append(
+                    f"{context_label}: {ctx}.download_url host '{host}' must be one of: {allowed_list}"
+                )
+            elif parsed.username or parsed.password:
+                errors.append(
+                    f"{context_label}: {ctx}.download_url must not contain credentials"
+                )
+            elif not path_lower.endswith(".zip"):
+                errors.append(
+                    f"{context_label}: {ctx}.download_url must point directly to a .zip file (got {raw_url!r})"
+                )
+            elif host == "github.com" and (
+                "/tree/" in path_lower
+                or "/blob/" in path_lower
+                or not (
+                    "/releases/download/" in path_lower
+                    or "/releases/latest/download/" in path_lower
+                    or "/raw/" in path_lower
+                )
+            ):
+                errors.append(
+                    f"{context_label}: {ctx}.download_url must be a direct Release asset or raw file URL, "
+                    f"not a GitHub webpage (got {raw_url!r})"
+                )
+            elif host == "raw.githubusercontent.com" and len(path_parts) < 4:
+                errors.append(
+                    f"{context_label}: {ctx}.download_url must include /<owner>/<repo>/<ref>/<path>.zip "
+                    f"(got {raw_url!r})"
+                )
+            else:
+                url_valid = True
+                is_official_url = _is_official_repo_url(raw_url)
+
+        raw_sha256 = pack_def.get("sha256")
+        if raw_sha256 is None or (isinstance(raw_sha256, str) and not raw_sha256.strip()):
+            if url_valid and is_official_url:
+                warnings.append(
+                    f"{context_label}: {ctx}.sha256 is strongly recommended for official sound packs"
+                )
+            else:
+                errors.append(
+                    f"{context_label}: {ctx}.sha256 is mandatory (64-character hex digest) for external sound packs"
+                )
+        elif not isinstance(raw_sha256, str) or not SHA256_HEX_RE.match(raw_sha256):
+            errors.append(
+                f"{context_label}: {ctx}.sha256 must be a 64-character hex digest"
+            )
+
+        # Open-ended optional metadata (animals, SFX, music, ambience, voice, etc.).
+        for str_field in ("label", "category", "license"):
+            if str_field in pack_def and pack_def[str_field] is not None:
+                val = pack_def[str_field]
+                if not isinstance(val, str) or not val.strip():
+                    errors.append(
+                        f"{context_label}: {ctx}.{str_field} must be a non-empty string"
+                    )
+
+        if url_valid and not is_official_url:
+            lic_val = pack_def.get("license")
+            if lic_val is None or (isinstance(lic_val, str) and not lic_val.strip()):
+                warnings.append(
+                    f"{context_label}: {ctx}.license is recommended for community/external sound packs "
+                    "(e.g., 'CC0', 'Original')"
+                )
+
+        for opt_text_field in ("description", "notes"):
+            if opt_text_field in pack_def and pack_def[opt_text_field] is not None:
+                if not isinstance(pack_def[opt_text_field], str):
+                    errors.append(
+                        f"{context_label}: {ctx}.{opt_text_field} must be a string"
+                    )
+
+        if "tags" in pack_def and pack_def["tags"] is not None:
+            tags = pack_def["tags"]
+            if not isinstance(tags, list) or any(
+                not isinstance(t, str) or not t.strip() for t in tags
+            ):
+                errors.append(
+                    f"{context_label}: {ctx}.tags must be an array of non-empty strings"
+                )
+
+        if "size_bytes" in pack_def and pack_def["size_bytes"] is not None:
+            size_val = pack_def["size_bytes"]
+            if isinstance(size_val, bool) or not isinstance(size_val, int) or size_val <= 0:
+                errors.append(
+                    f"{context_label}: {ctx}.size_bytes must be a positive integer"
+                )
+            elif size_val > MAX_SOUND_PACK_ZIP_BYTES:
+                errors.append(
+                    f"{context_label}: {ctx}.size_bytes exceeds 50 MB limit ({size_val:,} bytes)"
+                )
+
+        if check_local_files and module_dir is not None and game_id and url_valid:
+            local_zip = _resolve_local_official_soundpack(raw_url, module_dir, game_id)
+            if local_zip is not None:
+                if not local_zip.is_file():
+                    errors.append(
+                        f"{context_label}: {ctx}.download_url references missing official soundpack "
+                        f"'{_display_path(local_zip)}'"
+                    )
+                elif isinstance(raw_sha256, str) and SHA256_HEX_RE.match(raw_sha256):
+                    actual_sha = hashlib.sha256(local_zip.read_bytes()).hexdigest()
+                    if actual_sha.lower() != raw_sha256.lower():
+                        errors.append(
+                            f"{context_label}: {ctx}.sha256 mismatch for "
+                            f"'{_display_path(local_zip)}' "
+                            f"(expected {raw_sha256.lower()}, got {actual_sha.lower()})"
+                        )
+
+    return valid_pack_ids, pack_subdirs, errors, warnings
+
+
+def check_ship_pets(
+    data: dict[str, Any],
+    mod_label: str,
+    declared_sound_packs: set[str],
+    pack_subdirs: dict[str, str],
+) -> tuple[list[str], list[str]]:
+    """Validate optional ship_pets declarations and cross-references to sound_packs."""
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    ship_pets = data.get("ship_pets")
+    if ship_pets is None:
+        return errors, warnings
+
+    if not isinstance(ship_pets, dict):
+        errors.append(f"{mod_label}: 'ship_pets' must be a JSON object")
+        return errors, warnings
+
+    if "enabled" in ship_pets and ship_pets["enabled"] is not None:
+        if not isinstance(ship_pets["enabled"], bool):
+            errors.append(f"{mod_label}: 'ship_pets.enabled' must be a boolean")
+
+    declared_pet_ids: set[str] = set()
+    pets_raw = ship_pets.get("pets")
+    if pets_raw is not None:
+        if not isinstance(pets_raw, list):
+            errors.append(f"{mod_label}: 'ship_pets.pets' must be a JSON array")
+        else:
+            for idx, pet in enumerate(pets_raw):
+                ctx = f"ship_pets.pets[{idx}]"
+                if not isinstance(pet, dict):
+                    errors.append(f"{mod_label}: {ctx} must be a JSON object")
+                    continue
+
+                pet_id = pet.get("id")
+                if not isinstance(pet_id, str) or not pet_id.strip():
+                    errors.append(f"{mod_label}: {ctx}.id must be a non-empty string")
+                else:
+                    declared_pet_ids.add(pet_id.strip())
+
+                pet_label = pet.get("label")
+                if not isinstance(pet_label, str) or not pet_label.strip():
+                    errors.append(f"{mod_label}: {ctx}.label must be a non-empty string")
+
+                if "icon" in pet and pet["icon"] is not None:
+                    if not isinstance(pet["icon"], str):
+                        errors.append(f"{mod_label}: {ctx}.icon must be a string")
+
+                pet_subdir: str | None = None
+                if "sound_subdir" in pet and pet["sound_subdir"] is not None:
+                    raw_subdir = pet["sound_subdir"]
+                    if not isinstance(raw_subdir, str) or not SOUND_PACK_SUBDIR_RE.match(raw_subdir):
+                        errors.append(
+                            f"{mod_label}: {ctx}.sound_subdir must be a safe relative POSIX path "
+                            f"matching {SOUND_PACK_SUBDIR_RE.pattern!r}"
+                        )
+                    else:
+                        pet_subdir = raw_subdir
+
+                if "sound_pack_id" in pet and pet["sound_pack_id"] is not None:
+                    raw_pack_id = pet["sound_pack_id"]
+                    if not isinstance(raw_pack_id, str) or not raw_pack_id.strip():
+                        errors.append(
+                            f"{mod_label}: {ctx}.sound_pack_id must be a non-empty string"
+                        )
+                    else:
+                        pack_id = raw_pack_id.strip()
+                        if pack_id not in declared_sound_packs:
+                            warnings.append(
+                                f"{mod_label}: {ctx}.sound_pack_id '{pack_id}' is not declared "
+                                "in 'sound_packs' (ok if scheduled to be published)"
+                            )
+                        elif (
+                            pet_subdir is not None
+                            and pack_id in pack_subdirs
+                            and pet_subdir != pack_subdirs[pack_id]
+                        ):
+                            errors.append(
+                                f"{mod_label}: {ctx}.sound_subdir '{pet_subdir}' does not match "
+                                f"sound_packs['{pack_id}'].subdir '{pack_subdirs[pack_id]}'"
+                            )
+
+    if "default_pet" in ship_pets and ship_pets["default_pet"] is not None:
+        default_pet = ship_pets["default_pet"]
+        if not isinstance(default_pet, str) or not default_pet.strip():
+            errors.append(f"{mod_label}: 'ship_pets.default_pet' must be a non-empty string")
+        elif declared_pet_ids and default_pet.strip() not in declared_pet_ids:
+            errors.append(
+                f"{mod_label}: 'ship_pets.default_pet' ('{default_pet.strip()}') "
+                f"must match one of the declared pets[].id ({sorted(declared_pet_ids)})"
+            )
+
+    return errors, warnings
+
+
+def validate_index_json(index_path: Path) -> tuple[list[str], list[str]]:
+    """Validate sound_packs entries inside root index.json."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    rel = _display_path(index_path)
+
+    try:
+        index_data = json.loads(index_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return [f"{rel}: invalid UTF-8 JSON ({exc})"], []
+
+    if not isinstance(index_data, dict):
+        return [f"{rel}: top-level JSON value must be an object"], []
+
+    modules = index_data.get("modules")
+    if not isinstance(modules, list):
+        return errors, warnings
+
+    for idx, entry in enumerate(modules):
+        if not isinstance(entry, dict):
+            continue
+        entry_id = str(entry.get("package_id") or entry.get("id") or f"index_{idx}").strip()
+        if "sound_packs" in entry and entry["sound_packs"] is not None:
+            _ids, _subdirs, sp_errs, sp_warns = validate_sound_packs(
+                entry["sound_packs"], f"{rel} modules['{entry_id}']"
+            )
+            errors.extend(sp_errs)
+            warnings.extend(sp_warns)
+
+    return errors, warnings
+
+
 def check_manifest_hygiene(
     data: dict[str, Any],
     mod_label: str,
@@ -860,6 +1272,20 @@ def validate_module_json(
 
     errors.extend(check_duplicate_ids(data, mod_label, raw_dup_keys))
 
+    sp_ids, sp_subdirs, sp_errs, sp_warns = validate_sound_packs(
+        data.get("sound_packs"),
+        mod_label,
+        module_dir=file_path.parent,
+        game_id=expected_id,
+        check_local_files=(author_id == OFFICIAL_AUTHOR_ID),
+    )
+    errors.extend(sp_errs)
+    warnings.extend(sp_warns)
+
+    pet_errs, pet_warns = check_ship_pets(data, mod_label, sp_ids, sp_subdirs)
+    errors.extend(pet_errs)
+    warnings.extend(pet_warns)
+
     trig_errs, trig_warns = check_triggers_and_actions(data, mod_label)
     errors.extend(trig_errs)
     warnings.extend(trig_warns)
@@ -967,13 +1393,15 @@ def find_forbidden_artifacts(
 
 
 def discover_python_files(module_dir: Path) -> dict[str, Path]:
-    """Return {posix_rel_path: Path} for all *.py files under module_dir (excluding __pycache__)."""
+    """Return {posix_rel_path: Path} for all *.py files under module_dir (excluding __pycache__, sounds/, soundpacks/)."""
     found: dict[str, Path] = {}
     for path in sorted(module_dir.rglob("*.py")):
         if not path.is_file():
             continue
         rel_obj = path.relative_to(module_dir)
         if "__pycache__" in rel_obj.parts or path.suffix != ".py":
+            continue
+        if rel_obj.parts and rel_obj.parts[0] in ("sounds", SOUNDPACKS_DIRNAME):
             continue
         found[rel_obj.as_posix()] = path
     return dict(sorted(found.items()))
@@ -1216,6 +1644,13 @@ def _validate_module_directory(
             f"official modules/<game_id>/{OFFICIAL_AUTHOR_ID}/ folders. {EXTENSION_POLICY_NOTE}"
         )
 
+    allow_soundpacks_dir = (resolved_author_id == OFFICIAL_AUTHOR_ID) or (
+        is_external and resolved_author_id is None
+    )
+    soundpacks_dir = entry / SOUNDPACKS_DIRNAME
+    if allow_soundpacks_dir and soundpacks_dir.is_dir():
+        errors.extend(_validate_official_soundpacks_dir(soundpacks_dir))
+
     if is_extension_module:
         for item in sorted(entry.rglob("*")):
             rel_from_mod = item.relative_to(entry)
@@ -1225,30 +1660,70 @@ def _validate_module_directory(
                 continue
             if "__pycache__" in rel_from_mod.parts:
                 continue
+            if is_external and rel_from_mod.parts and rel_from_mod.parts[0] == "sounds":
+                continue
+            if allow_soundpacks_dir and rel_from_mod.parts and rel_from_mod.parts[0] == SOUNDPACKS_DIRNAME:
+                continue
             if item.suffix.lower() in FORBIDDEN_BINARY_EXTENSIONS:
                 continue
             rel_item = _display_path(item)
-            if item.parent == entry:
-                if item.name not in ALLOWED_EXTENSION_ROOT_FILES and item.suffix != ".py":
-                    errors.append(
-                        f"{rel_item}: unsupported file '{item.name}' in extension module"
-                    )
-            elif item.suffix != ".py":
+            if rel_from_mod.parts and rel_from_mod.parts[0] in ("sounds", SOUNDPACKS_DIRNAME):
                 errors.append(
-                    f"{rel_item}: only .py files are allowed in subdirectories of an extension module"
+                    f"{rel_item}: '{rel_from_mod.parts[0]}/' assets are only allowed inside official "
+                    f"modules/<game_id>/{OFFICIAL_AUTHOR_ID}/{SOUNDPACKS_DIRNAME}/ (as .zip); "
+                    "community sound packs must be self-hosted in your own GitHub repository"
                 )
+            elif item.parent == entry:
+                if item.name not in ALLOWED_EXTENSION_ROOT_FILES and item.suffix != ".py":
+                    if item.suffix.lower() in AUDIO_ARCHIVE_EXTENSIONS:
+                        errors.append(
+                            f"{rel_item}: audio/archive file '{item.name}' is not allowed here; "
+                            f"official packs go in {SOUNDPACKS_DIRNAME}/*.zip and community sound packs "
+                            "must be self-hosted in your own GitHub repository"
+                        )
+                    else:
+                        errors.append(
+                            f"{rel_item}: unsupported file '{item.name}' in extension module"
+                        )
+            elif item.suffix != ".py":
+                if item.suffix.lower() in AUDIO_ARCHIVE_EXTENSIONS:
+                    errors.append(
+                        f"{rel_item}: audio/archive file '{item.name}' is not allowed here; "
+                        f"official packs go in {SOUNDPACKS_DIRNAME}/*.zip and community sound packs "
+                        "must be self-hosted in your own GitHub repository"
+                    )
+                else:
+                    errors.append(
+                        f"{rel_item}: only .py files are allowed in subdirectories of an extension module"
+                    )
     else:
         for child in sorted(entry.iterdir()):
             if child.name.startswith("."):
                 continue
+            if is_external and child.is_dir() and child.name == "sounds":
+                continue
+            if allow_soundpacks_dir and child.is_dir() and child.name == SOUNDPACKS_DIRNAME:
+                continue
             rel_child = _display_path(child)
             if child.is_dir():
-                if child.name != "__pycache__":
+                if child.name in ("sounds", SOUNDPACKS_DIRNAME):
+                    errors.append(
+                        f"{rel_child}: '{child.name}/' directory is not allowed in community module folders "
+                        f"(allowed files are: {', '.join(sorted(ALLOWED_FILES))}); "
+                        "community sound packs must be self-hosted in your own GitHub repository"
+                    )
+                elif child.name != "__pycache__":
                     errors.append(
                         f"{rel_child}: nested subdirectories are not allowed inside {rel_entry}/"
                     )
             elif child.name not in ALLOWED_FILES:
-                if child.suffix.lower() not in FORBIDDEN_BINARY_EXTENSIONS:
+                if child.suffix.lower() in AUDIO_ARCHIVE_EXTENSIONS:
+                    errors.append(
+                        f"{rel_child}: audio/archive file '{child.name}' is not allowed in community module folders "
+                        f"(allowed files are: {', '.join(sorted(ALLOWED_FILES))}); "
+                        "community sound packs must be self-hosted in your own GitHub repository"
+                    )
+                elif child.suffix.lower() not in FORBIDDEN_BINARY_EXTENSIONS:
                     errors.append(
                         f"{rel_child}: unsupported file '{child.name}'; "
                         f"allowed files are: {', '.join(sorted(ALLOWED_FILES))}"
@@ -1537,6 +2012,12 @@ def main(argv: list[str] | None = None) -> int:
 
         if module_count == 0:
             all_warnings.append("modules/: no module folders found")
+
+        index_path = REPO_ROOT / "index.json"
+        if index_path.is_file():
+            idx_errs, idx_warns = validate_index_json(index_path)
+            all_errors.extend(idx_errs)
+            all_warnings.extend(idx_warns)
 
     if all_warnings:
         print("Module validation WARNINGS:\n", file=sys.stderr)

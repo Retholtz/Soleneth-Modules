@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import subprocess
 import sys
@@ -19,6 +20,7 @@ from validate_modules import (
     OFFICIAL_AUTHOR_ID,
     PANEL_FILENAME,
     REPO_ROOT,
+    _resolve_local_official_soundpack,
     discover_python_files,
     extract_module_id,
     extract_module_name,
@@ -50,6 +52,63 @@ def _git_last_updated_iso(rel_paths: list[str]) -> str:
     return ""
 
 
+def _extract_sound_packs(
+    data: dict[str, Any],
+    *,
+    author_dir: Path | None = None,
+    game_folder: str | None = None,
+    official: bool = False,
+) -> dict[str, dict[str, Any]]:
+    """Extract and normalize game-agnostic sound_packs metadata sorted by pack key."""
+    raw_packs = data.get("sound_packs")
+    if not isinstance(raw_packs, dict) or not raw_packs:
+        return {}
+
+    normalized: dict[str, dict[str, Any]] = {}
+    for pack_key in sorted(raw_packs.keys()):
+        raw = raw_packs[pack_key]
+        if not isinstance(raw, dict):
+            continue
+        pack_id = str(raw.get("id") or pack_key).strip()
+        if not pack_id:
+            continue
+        download_url = str(raw.get("download_url") or "").strip()
+        sha256_val = str(raw.get("sha256") or "").strip().lower()
+        if official and author_dir is not None and game_folder and download_url:
+            local_zip = _resolve_local_official_soundpack(download_url, author_dir, game_folder)
+            if local_zip is not None and local_zip.is_file():
+                actual_sha = hashlib.sha256(local_zip.read_bytes()).hexdigest().lower()
+                if not sha256_val:
+                    sha256_val = actual_sha
+                elif sha256_val != actual_sha:
+                    raise ValueError(
+                        f"sound_packs['{pack_key}'].sha256 mismatch for '{local_zip}' "
+                        f"(manifest={sha256_val}, disk={actual_sha})"
+                    )
+        entry: dict[str, Any] = {
+            "id": pack_id,
+            "label": str(raw.get("label") or pack_id).strip(),
+            "version": str(raw.get("version") or "1.0.0").strip(),
+            "subdir": str(raw.get("subdir") or "").strip(),
+            "download_url": download_url,
+            "sha256": sha256_val,
+        }
+        for opt_str in ("category", "description", "license", "notes"):
+            val = raw.get(opt_str)
+            if isinstance(val, str) and val.strip():
+                entry[opt_str] = val.strip()
+        tags = raw.get("tags")
+        if isinstance(tags, list):
+            clean_tags = [str(t).strip() for t in tags if isinstance(t, str) and t.strip()]
+            if clean_tags:
+                entry["tags"] = clean_tags
+        size_bytes = raw.get("size_bytes")
+        if isinstance(size_bytes, int) and not isinstance(size_bytes, bool) and size_bytes > 0:
+            entry["size_bytes"] = size_bytes
+        normalized[pack_key] = entry
+    return normalized
+
+
 def _compute_stats_and_features(
     data: dict[str, Any],
     *,
@@ -58,6 +117,8 @@ def _compute_stats_and_features(
     has_companion_panel: bool,
     has_hud: bool,
     has_extension: bool,
+    sound_pack_count: int = 0,
+    has_ship_pets: bool = False,
 ) -> tuple[dict[str, Any], list[str]]:
     tel = data.get("telemetry") if isinstance(data.get("telemetry"), dict) else {}
     provider_type = str(tel.get("provider_type") or "").strip().lower()
@@ -112,6 +173,10 @@ def _compute_stats_and_features(
         features.append("Character Roster")
     if companion_tabs:
         features.append("Companion Deck")
+    if sound_pack_count > 0:
+        features.append("Sound Packs")
+    if has_ship_pets:
+        features.append("Ship Pets")
 
     stats: dict[str, Any] = {
         "telemetry_provider": telemetry_provider,
@@ -123,6 +188,7 @@ def _compute_stats_and_features(
         "hud_tab_count": len(hud_tabs),
         "character_count": len(roster),
         "poi_count": len(pois),
+        "sound_pack_count": sound_pack_count,
     }
     return stats, features
 
@@ -166,6 +232,17 @@ def _build_entry(game_dir: Path, author_dir: Path) -> dict[str, Any] | None:
     sig_file = author_dir / EXTENSION_SIG_FILENAME
     has_extension = bool(official and sig_file.is_file() and py_files)
 
+    sound_packs = _extract_sound_packs(
+        data,
+        author_dir=author_dir,
+        game_folder=game_folder,
+        official=official,
+    )
+    has_sound_packs = bool(sound_packs)
+
+    raw_ship_pets = data.get("ship_pets")
+    has_ship_pets = bool(isinstance(raw_ship_pets, dict) and raw_ship_pets.get("enabled"))
+
     stats, features = _compute_stats_and_features(
         data,
         official=official,
@@ -173,6 +250,8 @@ def _build_entry(game_dir: Path, author_dir: Path) -> dict[str, Any] | None:
         has_companion_panel=has_companion_panel,
         has_hud=has_hud,
         has_extension=has_extension,
+        sound_pack_count=len(sound_packs),
+        has_ship_pets=has_ship_pets,
     )
 
     entry: dict[str, Any] = {
@@ -192,6 +271,8 @@ def _build_entry(game_dir: Path, author_dir: Path) -> dict[str, Any] | None:
         "has_companion_panel": has_companion_panel,
         "has_hud": has_hud,
         "has_extension": has_extension,
+        "has_sound_packs": has_sound_packs,
+        "has_ship_pets": has_ship_pets,
         "features": features,
         "stats": stats,
     }
@@ -217,6 +298,9 @@ def _build_entry(game_dir: Path, author_dir: Path) -> dict[str, Any] | None:
         entry["extension_files"] = {
             rel_path: f"{base_raw}/{rel_path}" for rel_path in sorted(py_files.keys())
         }
+
+    if has_sound_packs:
+        entry["sound_packs"] = sound_packs
 
     return entry
 

@@ -677,6 +677,524 @@ class ValidateModulesTests(unittest.TestCase):
         self.assertEqual(rc_signed, 0, msg=err_signed)
         self.assertIn("1 signed extension(s)", out_signed)
 
+    def test_game_agnostic_sound_packs_validate_and_index(self) -> None:
+        valid_sha_a = "a" * 64
+        valid_sha_b = "B" * 64
+        manifest = make_base_manifest()
+        manifest["sound_packs"] = {
+            "music/ambient": {
+                "id": "music/ambient",
+                "label": "Ambient Docking Music",
+                "version": "1.2.0",
+                "subdir": "music/ambient",
+                "category": "music",
+                "description": "Optional CC0 ambient loops.",
+                "license": "CC0-1.0",
+                "tags": ["music", "ambient"],
+                "size_bytes": 12_345_678,
+                "download_url": "https://github.com/Retholtz/Soleneth-Modules/releases/download/sounds-v1/ambient.zip",
+                "sha256": valid_sha_a,
+                "custom_field": "open-ended metadata ok",
+            },
+            "sfx/ui_beeps": {
+                "id": "sfx/ui_beeps",
+                "label": "UI Beeps",
+                "version": "1.0.0",
+                "subdir": "sfx/ui_beeps",
+                "category": "sfx",
+                "license": "CC0",
+                "notes": "Short tooltip note",
+                "download_url": "https://raw.githubusercontent.com/Example/Sounds/main/ui_beeps.zip",
+                "sha256": valid_sha_b,
+            },
+        }
+        self._write_module(self.modules_dir, manifest=manifest)
+
+        rc, out, err = self._run_validator(["--strict"])
+        self.assertEqual(rc, 0, msg=err)
+        self.assertIn("0 error(s), 0 warning(s)", out)
+
+        catalog = build_index.build_catalog()
+        mod = catalog["modules"][0]
+        self.assertTrue(mod["has_sound_packs"])
+        self.assertFalse(mod["has_ship_pets"])
+        self.assertIn("Sound Packs", mod["features"])
+        self.assertNotIn("Ship Pets", mod["features"])
+        self.assertEqual(mod["stats"]["sound_pack_count"], 2)
+        self.assertEqual(sorted(mod["sound_packs"].keys()), ["music/ambient", "sfx/ui_beeps"])
+        music_pack = mod["sound_packs"]["music/ambient"]
+        self.assertEqual(music_pack["category"], "music")
+        self.assertEqual(music_pack["description"], "Optional CC0 ambient loops.")
+        self.assertEqual(music_pack["license"], "CC0-1.0")
+        self.assertEqual(music_pack["tags"], ["music", "ambient"])
+        self.assertEqual(music_pack["size_bytes"], 12_345_678)
+        self.assertEqual(music_pack["sha256"], "a" * 64)
+        self.assertEqual(mod["sound_packs"]["sfx/ui_beeps"]["sha256"], "b" * 64)
+        self.assertEqual(mod["sound_packs"]["sfx/ui_beeps"]["license"], "CC0")
+        self.assertEqual(mod["sound_packs"]["sfx/ui_beeps"]["notes"], "Short tooltip note")
+
+    def test_invalid_sound_packs_fail_validation(self) -> None:
+        manifest = make_base_manifest()
+        manifest["sound_packs"] = {
+            "bad/http": {
+                "id": "bad/http",
+                "version": "1.0.0",
+                "subdir": "bad/http",
+                "download_url": "http://github.com/Retholtz/Soleneth-Modules/releases/download/v1/a.zip",
+                "sha256": "a" * 64,
+            },
+            "bad/host": {
+                "id": "bad/host",
+                "version": "1.0.0",
+                "subdir": "bad/host",
+                "download_url": "https://example.com/a.zip",
+                "sha256": "b" * 64,
+            },
+            "bad/traversal": {
+                "id": "bad/traversal",
+                "version": "1.0.0",
+                "subdir": "../escape",
+                "download_url": "https://github.com/Retholtz/Soleneth-Modules/releases/download/v1/b.zip",
+                "sha256": "c" * 64,
+            },
+            "bad/backslash": {
+                "id": "bad/backslash",
+                "version": "1.0.0",
+                "subdir": "a\\b",
+                "download_url": "https://github.com/Retholtz/Soleneth-Modules/releases/download/v1/c.zip",
+                "sha256": "d" * 64,
+            },
+            "bad/drive": {
+                "id": "bad/drive",
+                "version": "1.0.0",
+                "subdir": "C:/x",
+                "download_url": "https://github.com/Retholtz/Soleneth-Modules/releases/download/v1/d.zip",
+                "sha256": "e" * 64,
+            },
+            "bad/sha": {
+                "id": "bad/sha",
+                "version": "1.0.0",
+                "subdir": "bad/sha",
+                "download_url": "https://github.com/Retholtz/Soleneth-Modules/releases/download/v1/e.zip",
+                "sha256": "not-a-sha",
+            },
+            "bad/mismatch": {
+                "id": "other/id",
+                "version": "1.0.0",
+                "subdir": "bad/mismatch",
+                "download_url": "https://github.com/Retholtz/Soleneth-Modules/releases/download/v1/f.zip",
+                "sha256": "f" * 64,
+            },
+            "dup/one": {
+                "id": "dup/one",
+                "version": "1.0.0",
+                "subdir": "shared/dir",
+                "download_url": "https://github.com/Retholtz/Soleneth-Modules/releases/download/v1/g.zip",
+                "sha256": "1" * 64,
+            },
+            "dup/two": {
+                "id": "dup/two",
+                "version": "1.0.0",
+                "subdir": "Shared/Dir",
+                "download_url": "https://github.com/Retholtz/Soleneth-Modules/releases/download/v1/h.zip",
+                "sha256": "2" * 64,
+            },
+            "bad/size": {
+                "id": "bad/size",
+                "version": "1.0.0",
+                "subdir": "bad/size",
+                "size_bytes": validate_modules.MAX_SOUND_PACK_ZIP_BYTES + 1,
+                "download_url": "https://github.com/Retholtz/Soleneth-Modules/releases/download/v1/i.zip",
+                "sha256": "3" * 64,
+            },
+        }
+        self._write_module(self.modules_dir, manifest=manifest)
+
+        rc, _, err = self._run_validator([])
+        self.assertEqual(rc, 1)
+        self.assertIn("must use https://", err)
+        self.assertIn("host 'example.com'", err)
+        self.assertIn("sound_packs['bad/traversal'].subdir", err)
+        self.assertIn("sound_packs['bad/backslash'].subdir", err)
+        self.assertIn("sound_packs['bad/drive'].subdir", err)
+        self.assertIn("64-character hex digest", err)
+        self.assertIn("must match key 'bad/mismatch'", err)
+        self.assertIn("conflicts with sound_packs['dup/one'].subdir", err)
+        self.assertIn("exceeds 50 MB limit", err)
+
+    def test_ship_pets_validation_and_warnings(self) -> None:
+        # Valid ship_pets + matching sound_packs passes --strict
+        valid_manifest = make_base_manifest()
+        valid_manifest["ship_pets"] = {
+            "enabled": True,
+            "default_pet": "cat",
+            "pets": [
+                {
+                    "id": "cat",
+                    "label": "Cat",
+                    "icon": "🐱",
+                    "sound_pack_id": "pets/cat",
+                    "sound_subdir": "pets/cat",
+                }
+            ],
+        }
+        valid_manifest["sound_packs"] = {
+            "pets/cat": {
+                "id": "pets/cat",
+                "label": "Ship Cat",
+                "version": "1.0.0",
+                "subdir": "pets/cat",
+                "download_url": "https://github.com/Retholtz/Soleneth-Modules/releases/download/ed-sounds-v1/Elite_Dangerous_Cat_V1.zip",
+                "sha256": "b254e559ba613c5dbf792893285fae9d29de10dd3f4802df56e537f2ff49f22d",
+            }
+        }
+        self._write_module(self.modules_dir, manifest=valid_manifest)
+        rc_ok, out_ok, err_ok = self._run_validator(["--strict"])
+        self.assertEqual(rc_ok, 0, msg=err_ok)
+        self.assertIn("0 error(s), 0 warning(s)", out_ok)
+
+        catalog = build_index.build_catalog()
+        mod = catalog["modules"][0]
+        self.assertTrue(mod["has_sound_packs"])
+        self.assertTrue(mod["has_ship_pets"])
+        self.assertIn("Sound Packs", mod["features"])
+        self.assertIn("Ship Pets", mod["features"])
+
+        # Invalid ship_pets fails (missing id/label, duplicate id, unknown default_pet, subdir mismatch)
+        bad_manifest = make_base_manifest()
+        bad_manifest["sound_packs"] = valid_manifest["sound_packs"]
+        bad_manifest["ship_pets"] = {
+            "enabled": True,
+            "default_pet": "ghost",
+            "pets": [
+                {
+                    "id": "cat",
+                    "label": "Cat",
+                    "sound_pack_id": "pets/cat",
+                    "sound_subdir": "pets/other",
+                },
+                {
+                    "id": "cat",
+                    "label": "Duplicate Cat",
+                },
+                {
+                    "id": "",
+                    "label": "",
+                },
+            ],
+        }
+        self._write_module(self.modules_dir, manifest=bad_manifest)
+        rc_bad, _, err_bad = self._run_validator([])
+        self.assertEqual(rc_bad, 1)
+        self.assertIn("duplicate id 'cat' in 'ship_pets.pets'", err_bad)
+        self.assertIn("ship_pets.pets[2].id must be a non-empty string", err_bad)
+        self.assertIn("ship_pets.pets[2].label must be a non-empty string", err_bad)
+        self.assertIn("ship_pets.default_pet", err_bad)
+        self.assertIn("does not match sound_packs['pets/cat'].subdir", err_bad)
+
+        # Unlinked sound_pack_id emits warning (0 normally, 1 under --strict)
+        warn_manifest = make_base_manifest()
+        warn_manifest["ship_pets"] = {
+            "enabled": True,
+            "default_pet": "dog",
+            "pets": [
+                {
+                    "id": "dog",
+                    "label": "Dog",
+                    "sound_pack_id": "pets/dog_upcoming",
+                    "sound_subdir": "pets/dog",
+                }
+            ],
+        }
+        self._write_module(self.modules_dir, manifest=warn_manifest)
+        rc_w, out_w, err_w = self._run_validator([])
+        self.assertEqual(rc_w, 0, msg=err_w)
+        self.assertIn("[WARN]", err_w)
+        self.assertIn("pets/dog_upcoming", err_w)
+        self.assertIn("1 warning(s)", out_w)
+
+        rc_ws, _, _ = self._run_validator(["--strict"])
+        self.assertEqual(rc_ws, 1)
+
+    def test_sounds_dir_ignored_for_signed_target_but_rejected_in_repo(self) -> None:
+        ext_root = self.tmp_path / "ext_sounds" / "modules"
+        target_mod = self._write_module(ext_root, author_id="soleneth")
+        (target_mod / "extension.py").write_text("VALUE = 42\n", encoding="utf-8")
+        sign_dir(target_mod, self.private_key, module_id="sample_game")
+
+        sounds_dir = target_mod / "sounds" / "pets" / "cat"
+        sounds_dir.mkdir(parents=True)
+        (sounds_dir / "Cat_Meow_01.opus").write_bytes(b"OggSfakeopus")
+        (sounds_dir / ".sound_pack.json").write_text(
+            json.dumps({"version": "1.0.0", "sha256": "a" * 64}),
+            encoding="utf-8",
+        )
+        # Even a .py placed inside sounds/ must be ignored by discover_python_files.
+        (sounds_dir / "ignored.py").write_text("IGNORED = True\n", encoding="utf-8")
+
+        self.assertEqual(
+            list(sign_extension.discover_python_files(target_mod)),
+            [target_mod / "extension.py"],
+        )
+        rc_t, out_t, err_t = self._run_validator(
+            ["--target", str(target_mod), "--require-signature", "--strict"]
+        )
+        self.assertEqual(rc_t, 0, msg=err_t)
+        self.assertIn("1 signed extension(s)", out_t)
+
+        # Committing sounds/ inside repo modules/ must fail for community folders.
+        repo_mod = self._write_module(self.modules_dir, author_id="community_dev")
+        repo_sounds = repo_mod / "sounds" / "pets" / "cat"
+        repo_sounds.mkdir(parents=True)
+        (repo_sounds / "Cat_Meow_01.opus").write_bytes(b"OggSfakeopus")
+
+        rc_r, _, err_r = self._run_validator([])
+        self.assertEqual(rc_r, 1)
+        self.assertIn("self-hosted in your own GitHub repository", err_r)
+        self.assertIn("sounds/", err_r)
+
+    def test_official_soundpacks_dir_validation_and_index_autopopulate(self) -> None:
+        zip_bytes = b"PK\x03\x04fake-official-soundpack"
+        zip_sha = hashlib.sha256(zip_bytes).hexdigest()
+        official_url = (
+            "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/"
+            "modules/sample_game/soleneth/soundpacks/Pack_V1.zip"
+        )
+        manifest = make_base_manifest(author="Soleneth")
+        manifest["sound_packs"] = {
+            "pets/cat": {
+                "id": "pets/cat",
+                "label": "Official Cat",
+                "version": "1.0.0",
+                "subdir": "pets/cat",
+                "download_url": official_url,
+                "sha256": zip_sha,
+                "license": "Original / Official Soleneth Asset",
+            }
+        }
+        official_dir = self._write_module(self.modules_dir, author_id="soleneth", manifest=manifest)
+        (official_dir / "extension.py").write_text("VALUE = 1\n", encoding="utf-8")
+        sign_dir(official_dir, self.private_key, module_id="sample_game")
+
+        soundpacks_dir = official_dir / "soundpacks"
+        soundpacks_dir.mkdir(parents=True)
+        zip_path = soundpacks_dir / "Pack_V1.zip"
+        zip_path.write_bytes(zip_bytes)
+
+        # Signed official extension + valid soundpacks/*.zip passes --strict
+        self.assertEqual(
+            list(sign_extension.discover_python_files(official_dir)),
+            [official_dir / "extension.py"],
+        )
+        rc_ok, out_ok, err_ok = self._run_validator(["--strict"])
+        self.assertEqual(rc_ok, 0, msg=err_ok)
+        self.assertIn("1 signed extension(s)", out_ok)
+
+        # Missing referenced official zip fails
+        zip_path.unlink()
+        rc_missing, _, err_missing = self._run_validator([])
+        self.assertEqual(rc_missing, 1)
+        self.assertIn("missing official soundpack", err_missing)
+
+        # SHA-256 mismatch against zip on disk fails
+        zip_path.write_bytes(b"PK\x03\x04different-bytes")
+        rc_mismatch, _, err_mismatch = self._run_validator([])
+        self.assertEqual(rc_mismatch, 1)
+        self.assertIn("sha256 mismatch", err_mismatch)
+
+        # Restore matching zip, then check non-.zip file inside soundpacks/ fails
+        zip_path.write_bytes(zip_bytes)
+        bad_file = soundpacks_dir / "stray.opus"
+        bad_file.write_bytes(b"OggS")
+        rc_nonzip, _, err_nonzip = self._run_validator([])
+        self.assertEqual(rc_nonzip, 1)
+        self.assertIn("only .zip archives are allowed inside official soundpacks/", err_nonzip)
+        bad_file.unlink()
+
+        # Oversized official zip (> MAX_SOUND_PACK_ZIP_BYTES) fails
+        orig_max = validate_modules.MAX_SOUND_PACK_ZIP_BYTES
+        try:
+            validate_modules.MAX_SOUND_PACK_ZIP_BYTES = 10
+            rc_big, _, err_big = self._run_validator([])
+            self.assertEqual(rc_big, 1)
+            self.assertIn("exceeds 50 MB limit", err_big)
+        finally:
+            validate_modules.MAX_SOUND_PACK_ZIP_BYTES = orig_max
+
+        # Omitted sha256 on official pack warns (0 normally, 1 under --strict)
+        # and build_index auto-populates sha256 from disk.
+        del manifest["sound_packs"]["pets/cat"]["sha256"]
+        (official_dir / "module.json").write_text(
+            json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+        )
+        rc_warn, out_warn, err_warn = self._run_validator([])
+        self.assertEqual(rc_warn, 0, msg=err_warn)
+        self.assertIn("strongly recommended for official sound packs", err_warn)
+        self.assertIn("1 warning(s)", out_warn)
+
+        catalog = build_index.build_catalog()
+        idx_pack = catalog["modules"][0]["sound_packs"]["pets/cat"]
+        self.assertEqual(idx_pack["sha256"], zip_sha)
+
+        # Verify soundpacks/ also ignored by discover_python_files even if a .py is inside
+        stray_py = soundpacks_dir / "ignored.py"
+        stray_py.write_text("X = 1\n", encoding="utf-8")
+        self.assertEqual(
+            list(sign_extension.discover_python_files(official_dir)),
+            [official_dir / "extension.py"],
+        )
+        self.assertEqual(
+            list(validate_modules.discover_python_files(official_dir).keys()),
+            ["extension.py"],
+        )
+        stray_py.unlink()
+
+    def test_community_soundpacks_restrictions_and_external_url_rules(self) -> None:
+        # Community folder rejects soundpacks/ subfolder, .zip, and audio files
+        comm_dir = self._write_module(self.modules_dir, author_id="community_dev")
+        (comm_dir / "soundpacks").mkdir()
+        (comm_dir / "soundpacks" / "My_Pack.zip").write_bytes(b"PK\x03\x04")
+        (comm_dir / "loose.zip").write_bytes(b"PK\x03\x04")
+        (comm_dir / "clip.opus").write_bytes(b"OggS")
+        rc_comm, _, err_comm = self._run_validator([])
+        self.assertEqual(rc_comm, 1)
+        self.assertIn("soundpacks/' directory is not allowed in community module folders", err_comm)
+        self.assertIn("audio/archive file 'loose.zip' is not allowed", err_comm)
+        self.assertIn("audio/archive file 'clip.opus' is not allowed", err_comm)
+
+        # External URL rules: reject non-.zip, /tree/, /blob/, missing sha256; warn on missing license
+        bad_manifest = make_base_manifest()
+        bad_manifest["sound_packs"] = {
+            "bad/folder": {
+                "id": "bad/folder",
+                "version": "1.0.0",
+                "subdir": "bad/folder",
+                "download_url": "https://github.com/SomeUser/Repo/tree/main/soundpacks",
+                "sha256": "a" * 64,
+                "license": "CC0",
+            },
+            "bad/blob": {
+                "id": "bad/blob",
+                "version": "1.0.0",
+                "subdir": "bad/blob",
+                "download_url": "https://github.com/SomeUser/Repo/blob/main/pack.zip",
+                "sha256": "b" * 64,
+                "license": "CC0",
+            },
+            "bad/nonzip": {
+                "id": "bad/nonzip",
+                "version": "1.0.0",
+                "subdir": "bad/nonzip",
+                "download_url": "https://raw.githubusercontent.com/SomeUser/Repo/main/pack.opus",
+                "sha256": "c" * 64,
+                "license": "CC0",
+            },
+            "bad/nosha": {
+                "id": "bad/nosha",
+                "version": "1.0.0",
+                "subdir": "bad/nosha",
+                "download_url": "https://github.com/SomeUser/Repo/releases/download/v1/pack.zip",
+                "license": "CC0",
+            },
+        }
+        clean_comm = self._write_module(
+            self.modules_dir,
+            module_id="other_game",
+            author_id="community_dev",
+            manifest=bad_manifest,
+        )
+        rc_bad, _, err_bad = self._run_validator([])
+        self.assertEqual(rc_bad, 1)
+        self.assertIn("must point directly to a .zip file", err_bad)
+        self.assertIn("not a GitHub webpage", err_bad)
+        self.assertIn("mandatory (64-character hex digest) for external sound packs", err_bad)
+
+        # Missing license on external pack emits warning (exit 0 normally, exit 1 under --strict)
+        warn_manifest = make_base_manifest(module_id="other_game", executables=["OtherGame.exe"])
+        warn_manifest["sound_packs"] = {
+            "sfx/ext": {
+                "id": "sfx/ext",
+                "version": "1.0.0",
+                "subdir": "sfx/ext",
+                "download_url": "https://github.com/SomeUser/Repo/releases/download/v1/pack.zip",
+                "sha256": "d" * 64,
+            }
+        }
+        (clean_comm / "module.json").write_text(
+            json.dumps(warn_manifest, indent=2) + "\n", encoding="utf-8"
+        )
+        # Clean comm_dir so only other_game runs cleanly
+        for extra in ("soundpacks", "loose.zip", "clip.opus"):
+            p = comm_dir / extra
+            if p.is_dir():
+                for c in p.iterdir():
+                    c.unlink()
+                p.rmdir()
+            elif p.exists():
+                p.unlink()
+        rc_w, out_w, err_w = self._run_validator([])
+        self.assertEqual(rc_w, 0, msg=err_w)
+        self.assertIn("license is recommended for community/external sound packs", err_w)
+        self.assertIn("1 warning(s)", out_w)
+
+        rc_ws, _, _ = self._run_validator(["--strict"])
+        self.assertEqual(rc_ws, 1)
+
+    def test_repo_mode_validates_index_json_sound_packs(self) -> None:
+        self._write_module(self.modules_dir, author_id="community_dev")
+        index_path = self.repo_dir / "index.json"
+
+        # Valid index.json sound_packs passes --strict
+        valid_index = {
+            "schema_version": 1,
+            "modules": [
+                {
+                    "id": "sample_game__community_dev",
+                    "package_id": "sample_game/community_dev",
+                    "sound_packs": {
+                        "sfx/alerts": {
+                            "id": "sfx/alerts",
+                            "label": "Alerts",
+                            "version": "1.0.0",
+                            "subdir": "sfx/alerts",
+                            "download_url": "https://github.com/Retholtz/Soleneth-Modules/releases/download/v1/alerts.zip",
+                            "sha256": "a" * 64,
+                            "license": "CC0",
+                        }
+                    },
+                }
+            ],
+        }
+        index_path.write_text(json.dumps(valid_index, indent=2) + "\n", encoding="utf-8")
+        rc_ok, _, err_ok = self._run_validator(["--strict"])
+        self.assertEqual(rc_ok, 0, msg=err_ok)
+
+        # Invalid download_url and sha256 in index.json fail validation
+        bad_index = {
+            "schema_version": 1,
+            "modules": [
+                {
+                    "id": "sample_game__community_dev",
+                    "package_id": "sample_game/community_dev",
+                    "sound_packs": {
+                        "sfx/alerts": {
+                            "id": "sfx/alerts",
+                            "version": "1.0.0",
+                            "subdir": "sfx/alerts",
+                            "download_url": "http://evil.example/alerts.zip",
+                            "sha256": "short",
+                        }
+                    },
+                }
+            ],
+        }
+        index_path.write_text(json.dumps(bad_index, indent=2) + "\n", encoding="utf-8")
+        rc_bad, _, err_bad = self._run_validator([])
+        self.assertEqual(rc_bad, 1)
+        self.assertIn("index.json", err_bad)
+        self.assertIn("must use https://", err_bad)
+        self.assertIn("64-character hex digest", err_bad)
+
 
 if __name__ == "__main__":
     unittest.main()

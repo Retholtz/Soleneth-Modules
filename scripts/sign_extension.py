@@ -28,13 +28,15 @@ def canonical_payload_bytes(payload: dict[str, Any]) -> bytes:
 
 
 def discover_python_files(module_dir: Path) -> list[Path]:
-    """Return sorted *.py files inside module_dir, excluding __pycache__."""
+    """Return sorted *.py files inside module_dir, excluding __pycache__, sounds/, and soundpacks/."""
     py_files: list[Path] = []
     for path in module_dir.rglob("*.py"):
         if not path.is_file():
             continue
         rel_parts = path.relative_to(module_dir).parts
         if "__pycache__" in rel_parts:
+            continue
+        if rel_parts and rel_parts[0] in ("sounds", "soundpacks"):
             continue
         py_files.append(path)
     py_files.sort(key=lambda p: p.relative_to(module_dir).as_posix())

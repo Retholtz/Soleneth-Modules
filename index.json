@@ -11,7 +11,7 @@
       "version": "1.0.0",
       "description": "Live journal and status telemetry, XML keybind scanner, Spansh/Inara/EDSM intel, voice macros, GalNet news, VR presets, and Companion Deck tabs for Elite Dangerous.",
       "author": "Soleneth",
-      "updated_at": "2026-12-23T17:56:42-05:00",
+      "updated_at": "2026-12-23T18:28:30-05:00",
       "process_names": [
         "EliteDangerous64.exe",
         "EDLaunch.exe"
@@ -21,6 +21,8 @@
       "has_companion_panel": true,
       "has_hud": true,
       "has_extension": true,
+      "has_sound_packs": true,
+      "has_ship_pets": true,
       "features": [
         "Official",
         "Desktop Panel",
@@ -32,7 +34,9 @@
         "Voice Triggers",
         "VR Presets",
         "Character Roster",
-        "Companion Deck"
+        "Companion Deck",
+        "Sound Packs",
+        "Ship Pets"
       ],
       "stats": {
         "telemetry_provider": "native_file",
@@ -43,7 +47,8 @@
         "companion_tab_count": 6,
         "hud_tab_count": 3,
         "character_count": 4,
-        "poi_count": 45
+        "poi_count": 45,
+        "sound_pack_count": 1
       },
       "game_ids": [
         "elite_dangerous",
@@ -71,6 +76,17 @@
         "surface_nav.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/surface_nav.py",
         "system_intel.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/system_intel.py",
         "underworld.py": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/underworld.py"
+      },
+      "sound_packs": {
+        "pets/cat": {
+          "id": "pets/cat",
+          "label": "Elite Dangerous Ship Cat",
+          "version": "1.0.0",
+          "subdir": "pets/cat",
+          "download_url": "https://raw.githubusercontent.com/Retholtz/Soleneth-Modules/main/modules/elite_dangerous/soleneth/soundpacks/Elite_Dangerous_Cat_V1.zip",
+          "sha256": "b254e559ba613c5dbf792893285fae9d29de10dd3f4802df56e537f2ff49f22d",
+          "license": "Original / Official Soleneth Asset"
+        }
       }
     }
   ]
