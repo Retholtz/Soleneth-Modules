@@ -11,7 +11,7 @@
       "version": "1.0.0",
       "description": "Live journal and status telemetry, XML keybind scanner, Spansh/Inara/EDSM intel, voice macros, GalNet news, VR presets, and Companion Deck tabs for Elite Dangerous.",
       "author": "Soleneth",
-      "updated_at": "2026-12-23T18:28:30-05:00",
+      "updated_at": "2026-12-25T10:09:03-05:00",
       "process_names": [
         "EliteDangerous64.exe",
         "EDLaunch.exe"
